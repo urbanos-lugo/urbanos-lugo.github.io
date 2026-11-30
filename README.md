@@ -1043,7 +1043,8 @@ non chama ningunha.
 │   ├── security/
 │   │   ├── csp.ts                  unha política, para a meta e para a cabeceira
 │   │   ├── rateLimit.ts            teito de peticións por enderezo, no servidor Express
-│   │   └── themeInit.ts            o script do tema antes do primeiro pintado, e o seu hash
+│   │   └── themeInit.ts            o script de antes do primeiro pintado (o tema, e se se ve a primeira pantalla), e o seu hash
+│   ├── firstScreen.tsx             a portada de quen entra por primeira vez, renderizada na build dentro das páxinas de paradas
 │   ├── project.ts                  onde vive este proxecto, nun sitio: a ligazón das incidencias, o correo de contacto e o User-Agent
 │   ├── routes.ts                   os slugs das pestanas, nunha soa lista, e o dunha liña
 │   ├── seo.ts                      título, descrición e canónica por pestana e por liña, sitemap, datos estruturados
@@ -1438,11 +1439,11 @@ o navegador di que sabe lelos. Medido contra a build de produción:
 
 | | sen comprimir | gzip | brotli |
 | :--- | ---: | ---: | ---: |
-| Anaco de entrada | 734 KB | 199 KB | **163 KB** |
+| Anaco de entrada | 741 KB | 202 KB | **166 KB** |
 | Anaco compartido, con React | 90 KB | 28 KB | **24 KB** |
 | Folla de estilos | 68 KB | 14 KB | **12 KB** |
-| `index.html` | 5 KB | 2 KB | **2 KB** |
-| **Primeira carga** | **897 KB** | ~243 KB | **~200 KB** |
+| `index.html`, coa primeira pantalla | 71 KB | 10 KB | **8 KB** |
+| **Primeira carga** | **970 KB** | ~254 KB | **~209 KB** |
 | Tipografía | 51 KB | — | 51 KB, en paralelo |
 | Renderizador do mapa, co estilo e a paleta | 1.133 KB | 300 KB | 245 KB, ao abrir un mapa |
 | Estilos do renderizador | 70 KB | 10 KB | 8 KB, ao abrir un mapa |
@@ -1451,7 +1452,9 @@ o navegador di que sabe lelos. Medido contra a build de produción:
 | Rede peonil con alturas | 1.288 KB | 448 KB | 398 KB, ao trazar o primeiro camiño a pé |
 | Worker do planificador, coa súa copia de paradas, liñas, rúas e sitios | 415 KB | 100 KB | 79 KB, ao calcular a primeira ruta |
 
-Medido o 21 de novembro de 2026 sobre a build da rede peonil refrescada (rolda 85), con
+As cinco primeiras filas, medidas o 30 de novembro de 2026 (rolda 98), coa primeira pantalla
+dentro de `index.html`; a mesma build sen ela daba 904, 246 e 203 KB de primeira carga. O resto,
+medido o 21 de novembro de 2026 sobre a build da rede peonil refrescada (rolda 85), con
 Vite 8.3.8 e MapLibre 6.19. As 798 rúas e os 2.179 sitios que atopa Ruta van no anaco de entrada e no
 worker do planificador: sen eles, a build do 20 de novembro medía ~165 KB de primeira carga e
 45 KB de worker. As medidas anteriores, do 31 de outubro (rolda 52) e do 2, o 19, o 20 e o 21 (rolda 82) de
@@ -1789,7 +1792,8 @@ buscador le sempre galego aí, porque non ten elección gardada e o seu navegado
 O título da pestana sae da mesma táboa ca o das copias (`src/seo.ts`), e o dunha liña
 aberta, o da súa páxina, porque un buscador toma o título que pon a páxina ao correr. As
 copias en castelán e inglés, e as das liñas, non van na precaché: sen rede, a navegación
-cae en `index.html` e a app le o idioma e a liña do enderezo.
+cae en `404.html` e a app le o idioma e a liña do enderezo. Non en `index.html`, que leva a
+primeira pantalla da portada (abaixo, en «Verificación») e a amosaría en calquera enderezo.
 
 ### Como está feito
 
@@ -2283,6 +2287,13 @@ o *worker* tamén é lento); e saíndo agora, 1,06–1,29 s en tres voltas segui
 orzamento de 1 s. Non era o código: alternando na mesma máquina e no mesmo cuarto de hora a
 build de `62bc5b7`, a do 26 de outubro, e a de `45be8fd`, a de hoxe, saíron 548–1.182 ms e
 542–802 ms. É unha medida que varía o dobre dunha volta a outra, e só vale alternando.
+
+**A primeira pantalla**, medida o 30 de novembro de 2026 (rolda 98) cunha sonda á parte: o
+«Slow 4G» de DevTools, CPU 4×, 412 × 823, un contexto illado e sen caché en cada carga, e un
+servidor que serve `dist/` como GitHub Pages, só con gzip. En `/es/paradas/`, tres cargas
+alternadas de cada: LCP 3.552–3.728 ms sen ela e 2.120–2.320 ms con ela, e CLS 0 en todas. O
+elemento é o mesmo nas dúas, o texto de benvida da portada baleira: antes pintábao React cando
+corría o anaco de entrada; agora vén no HTML (`src/firstScreen.tsx`) e vese en canto carga a letra.
 
 E «Vou nesta», medido o 1 de novembro de 2026 (rolda 53): o punto do lector salta a cada
 fix cando os fixes chegan seguidos, coma nun bus, e só se desliza despois dunha pausa de

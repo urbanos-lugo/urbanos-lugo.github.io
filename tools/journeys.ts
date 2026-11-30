@@ -926,6 +926,8 @@ const FOLDS = `(() => {
  * its departures in an effect, so every stop opened on "no bus comes" for a frame: in the DOM on
  * any computer, painted on a slow one, and then pushed half the screen down (CLS 0.15 on
  * PageSpeed's desktop run). An empty state is the one dashed card, and input in between excuses it.
+ * The build's first screen (src/firstScreen.tsx) always leaves for React's own: its card counts only
+ * if the head script showed it and React then drew no card saying the same.
  */
 const EMPTY_FLASH = `(() => {
   window.__emptyFlashes = [];
@@ -933,13 +935,23 @@ const EMPTY_FLASH = `(() => {
   for (const type of ['pointerdown', 'keydown', 'input']) addEventListener(type, () => { input++; }, true);
   const shown = new Map();
   const empties = (n) => (n.nodeType !== 1 ? [] : [...(n.matches('.rounded-card.border-dashed') ? [n] : []), ...n.querySelectorAll('.rounded-card.border-dashed')]);
+  const said = (el) => (el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 50);
   new MutationObserver((records) => {
     for (const r of records) {
-      for (const n of r.addedNodes) for (const el of empties(n)) shown.set(el, { at: performance.now(), input });
+      for (const n of r.addedNodes) for (const el of empties(n)) shown.set(el, { at: performance.now(), input, built: !!el.closest('#first-screen') });
       for (const n of r.removedNodes) for (const el of empties(n)) {
         const was = shown.get(el);
         shown.delete(el);
-        if (was && was.input === input && performance.now() - was.at < 2000) window.__emptyFlashes.push((el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 50));
+        if (!was || was.input !== input || performance.now() - was.at >= 2000) continue;
+        if (!was.built) {
+          window.__emptyFlashes.push(said(el));
+          continue;
+        }
+        if (!document.documentElement.hasAttribute('data-first-screen')) continue;
+        const text = said(el);
+        requestAnimationFrame(() => {
+          if (![...document.querySelectorAll('.rounded-card.border-dashed')].some((card) => said(card) === text)) window.__emptyFlashes.push(text);
+        });
       }
     }
   }).observe(document, { childList: true, subtree: true });

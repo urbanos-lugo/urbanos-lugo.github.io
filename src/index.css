@@ -778,6 +778,17 @@
   html.dark {
     color-scheme: dark;
   }
+  /* The stops home a first-time reader gets, written into the stops pages at build (src/firstScreen.tsx): hidden unless the head script says it is what the app will draw, and laid out unseen until the text face has loaded (security/themeInit.ts says why). */
+  #first-screen {
+    display: none;
+  }
+  html[data-first-screen] #first-screen {
+    display: contents;
+    visibility: hidden;
+  }
+  html[data-first-screen='ready'] #first-screen {
+    visibility: visible;
+  }
   body {
     background: var(--c-bg);
     color: var(--c-ink);

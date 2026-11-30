@@ -308,9 +308,11 @@ const OG_LOCALE: Record<PathLang, string> = { gl: 'gl_ES', es: 'es_ES', en: 'en_
  * each searcher theirs. With a line's id, that line's page, whose alternates are the same
  * line in the other two. The root's Galician tags are the anchors, so index.html has to
  * carry exactly `ROOT_HEAD`; tools/test.ts holds the two together. Replaced by functions, so
- * a `$` in a line's name is not read as a pattern.
+ * a `$` in a line's name is not read as a pattern. With `firstScreen`, the app's first screen
+ * goes into #root after the <h1>, hidden until the head script shows it (src/firstScreen.tsx),
+ * and inert: a picture of the app until React replaces it, so nothing typed into it is lost.
  */
-export function pageHtml(html: string, route: string, site: string | null, lang: PathLang = 'gl', line?: string): string {
+export function pageHtml(html: string, route: string, site: string | null, lang: PathLang = 'gl', line?: string, firstScreen?: string): string {
   const head = pageHead(route, lang, line);
   const title = escapeHtml(head.title);
   const description = escapeHtml(head.description);
@@ -324,7 +326,7 @@ export function pageHtml(html: string, route: string, site: string | null, lang:
     .replace(/<meta property="og:locale" content="[^"]*" \/>(\s*<meta property="og:locale:alternate" content="[^"]*" \/>)*/, () =>
       locales.map((l, i) => `<meta property="og:locale${i ? ':alternate' : ''}" content="${l}" />`).join('\n    '),
     )
-    .replace(/(<h1[^>]*>)[^<]*(<\/h1>)/, (_, open: string, close: string) => open + title + close);
+    .replace(/(<h1[^>]*>)[^<]*(<\/h1>)/, (_, open: string, close: string) => open + title + close + (firstScreen ? `<div id="first-screen" inert>${firstScreen}</div>` : ''));
   if (!site) return out;
   const links = [
     `<link rel="canonical" href="${canonicalUrl(site, route, lang, line)}" />`,

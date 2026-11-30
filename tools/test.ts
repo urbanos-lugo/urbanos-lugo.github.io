@@ -16,6 +16,7 @@ import { BUS_STOPS, BUS_LINES } from '../src/data/transitData';
 import { MAX_OPERATOR_REQUESTS_PER_MINUTE, CACHE_TTL_MS as OPERATOR_CACHE_MS, operatorTimesForStop, operatorTimesResponse, parseOperatorTimes } from '../src/services/operatorTimes';
 import { dayWord, daysLabel, dueWord, frequencyLabel } from '../src/utils/serviceLabels';
 import { CSP_HEADER, CSP_META, THEME_INIT_HASH } from '../src/security/csp';
+import { TEXT_FACE, THEME_INIT_SOURCE } from '../src/security/themeInit';
 import { apiUrl } from '../src/services/apiUrl';
 import { createHash } from 'node:crypto';
 import { buildSync } from 'esbuild';
@@ -2610,6 +2611,74 @@ ok('the built page’s one inline script is the one its policy admits', () => {
   const digest = `sha256-${createHash('sha256').update(inline[0], 'utf8').digest('base64')}`;
   assert(digest === THEME_INIT_HASH && CSP_HEADER.includes(`'${digest}'`), `the built page inlines a script whose digest is ${digest}, which the policy does not admit`);
   assert(html.includes(`content="${CSP_META}"`), 'the built page does not carry the policy in its meta tag');
+});
+
+ok('the first screen shows only where the app is about to draw it', () => {
+  // The stops pages carry the first-visit home, hidden, and the head script shows it
+  // (src/firstScreen.tsx). Shown to a reader who keeps saved stops it reads "no saved stops"
+  // until React takes over; on a Galician page opened by a Spanish browser, it is Galician
+  // words the app swaps a second and a half later. So the script has to agree with pickLang.
+  const loaded: ((event: { fontfaces: { family: string }[] }) => void)[] = [];
+  const attributes = new Map<string, string>();
+  const run = (page: { lang: string; search?: string; local?: Record<string, string>; session?: Record<string, string>; browser?: string }) => {
+    attributes.clear();
+    loaded.length = 0;
+    const store = (held: Record<string, string> = {}) => ({ getItem: (key: string) => held[key] ?? null });
+    const root = { lang: page.lang, classList: { remove() {} }, setAttribute: (name: string, value: string) => attributes.set(name, value) };
+    const fonts = { addEventListener: (type: string, handler: (typeof loaded)[number]) => type === 'loadingdone' && loaded.push(handler) };
+    runInContext(
+      THEME_INIT_SOURCE,
+      createContext({ document: { documentElement: root, fonts }, localStorage: store(page.local), sessionStorage: store(page.session), location: { search: page.search ?? '' }, navigator: { language: page.browser ?? '' }, window: { matchMedia: () => ({ matches: true }) } }),
+    );
+    return attributes.has('data-first-screen');
+  };
+  for (const stored of [null, 'gl', 'es', 'en', 'pt'])
+    for (const browser of ['gl-ES', 'es-ES', 'en-GB', 'pt-PT', '']) {
+      const drawsGalician = pickLang({ address: null, crawler: false, stored, browser }) === 'gl';
+      const shown = run({ lang: 'gl', browser, local: stored ? { 'urbanos-lugo-lang': stored } : {} });
+      assert(shown === drawsGalician, `a Galician page, ${stored ?? 'nothing'} stored and a ${browser || 'blank'} browser: the first screen is ${shown ? 'shown' : 'hidden'} where the app draws ${drawsGalician ? 'Galician' : 'another language'}`);
+    }
+  // An address that names its language decides it, whatever the browser says.
+  assert(run({ lang: 'es', browser: 'gl-ES' }) && run({ lang: 'en', browser: 'es-ES' }), 'a Spanish or English page hides its first screen from a browser in another language');
+  // Anything kept from an earlier visit makes the home another screen; an empty list keeps nothing.
+  for (const key of ['urbanos_lugo_fav_stops', 'urbanos_lugo_fav_lines', 'urbanos-lugo-recent-stops']) {
+    assert(!run({ lang: 'es', local: { [key]: '["c1"]' } }), `a reader keeping ${key} gets the first-visit home`);
+    assert(run({ lang: 'es', local: { [key]: '[]' } }), `an empty ${key} hides the first screen`);
+  }
+  assert(!run({ lang: 'es', local: { 'urbanos-lugo-start': 'lines' } }), 'a reader who starts on another tab gets the stops home');
+  assert(!run({ lang: 'es', session: { 'urbanos-lugo-trip': '{}' } }), 'a reader on a trip gets the stops home');
+  assert(!run({ lang: 'es', search: '?parada=1' }), 'a QR link, which opens a board, gets the stops home');
+  // Painted in the fallback face, its paragraph came out a hair smaller than React's, and React's
+  // became a new, later LCP: it is shown when the text face has loaded, and not for another face.
+  assert(run({ lang: 'es' }) && attributes.get('data-first-screen') === '', 'the first screen is shown before its text face has loaded');
+  for (const handler of loaded) handler({ fontfaces: [{ family: '"Atkinson Hyperlegible Mono"' }] });
+  assert(attributes.get('data-first-screen') === '', 'the numbers face loading shows the first screen in the fallback text face');
+  for (const handler of loaded) handler({ fontfaces: [{ family: `"${TEXT_FACE}"` }] });
+  assert(attributes.get('data-first-screen') === 'ready', 'the first screen stays unseen after its text face has loaded');
+});
+
+ok('the first screen ships on the stops pages only, each in its own language', () => {
+  // The service worker answers every other address with 404.html, so a first screen there or on
+  // another tab's page would draw the stops home over that tab. CI runs this file before the
+  // build and again after it; the first run has no pages to read.
+  if (!existsSync(join(root, 'dist', 'index.html'))) return;
+  const page = (dir: string) => readFileSync(join(root, 'dist', dir, 'index.html'), 'utf8');
+  for (const lang of SITE_LANGS)
+    for (const route of SITE_PATHS) {
+      const html = page(pathFor(lang, route));
+      const carried = (html.match(/id="first-screen" inert/g) ?? []).length;
+      const stops = route === '' || route === PATHS.stops;
+      assert(carried === (stops ? 1 : 0), `${lang} ${route || 'root'} carries ${carried} first screens`);
+      if (!stops) continue;
+      assert(html.includes(translations(lang).stopHome.emptyTitle), `the ${lang} ${route || 'root'} first screen is not in its own language`);
+      // Painted in the fallback face it came out smaller than React's, and React's became a new, later LCP.
+      const face = /<link rel="preload" href="\/assets\/([^"]+\.woff2)" as="font" type="font\/woff2" crossorigin \/>/.exec(html)?.[1];
+      assert(face && existsSync(join(root, 'dist', 'assets', face)), `the ${lang} ${route || 'root'} first screen does not preload its text face`);
+    }
+  assert(!readFileSync(join(root, 'dist', '404.html'), 'utf8').includes('id="first-screen"'), '404.html, the offline fallback for every address, carries a first screen');
+  // The head script waits for a face by name; renamed in the stylesheet, the first screen would never show.
+  const css = readdirSync(join(root, 'dist', 'assets')).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(root, 'dist', 'assets', f), 'utf8')).join('');
+  assert([`font-family:${TEXT_FACE}`, `font-family:"${TEXT_FACE}"`, `font-family:'${TEXT_FACE}'`].some((rule) => css.includes(rule)), `no stylesheet declares ${TEXT_FACE}, the face the first screen waits for`);
 });
 
 ok('no script the built page fetches holds its first paint', () => {

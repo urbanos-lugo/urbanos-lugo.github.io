@@ -7328,3 +7328,63 @@ as rúas se renoven soas.
 - Lint, 205 comprobacións, 26 políticas, as tres varridas e a build (dist, 20 MB; eran 9). `audit:browser` enteiro con Chrome
   157: 254 medidas de 170 estados, secuencias e viaxes, 0 achados; o que non chega a 44 px segue sendo os créditos do mapa. Cada
   fallo das teselas, posto de volta (unha que falta, un xogo de medio peso, outros zooms), fai caer a comprobación.
+
+## Rolda 98: a web publicada, medida, e a primeira pantalla dentro do HTML — 30 de novembro de 2026
+
+Pedido: mirar a web publicada coas ferramentas novas (Lighthouse e trazas do Chrome de DevTools, os rexistros do worker en
+Cloudflare) e baixar o LCP da primeira visita se pagaba a pena.
+
+### O que se mirou, o 28 de novembro
+
+- **O worker**, sete días e só lendo: 376 peticións, todas `ok`; dous rexistros de erro, os dous o 22 de novembro, o día do
+  primeiro despregue, 502 en `/api/paradas/gJRz/agora`. Desde entón, ningún.
+- **Sen navegador**: `/`, `/es/` e `/en/` dan 200 co seu `lang`, título e canónica; `robots.txt` e `sitemap.xml` (90 URL) ben;
+  un enderezo que non existe dá 404; HSTS, e a política na meta, porque Pages non deixa poñer cabeceiras. Non hai `llms.txt`.
+- **Lighthouse no teléfono**, en `/` (un navegador en castelán acaba en `/es/paradas/`) e en `/es/mapa/`: 100 en accesibilidade,
+  boas prácticas, SEO e navegación por axentes, sen ningunha auditoría fallada; a consola do mapa, baleira.
+- **LCP en frío**, teléfono, Slow 4G, CPU 4×, sen *service worker*: 3.448, 3.560 e 3.710 ms. O elemento é o texto de benvida da
+  portada baleira, que pinta React despois de baixar e correr o anaco de entrada: 205 KB en gzip, porque Pages non serve brotli.
+  Coa visita repetida, que serve o *service worker*, 915 ms. CrUX non ten datos da páxina.
+
+### A primeira pantalla
+
+- A build renderiza o propio `App` en Node, co cargador de Vite, e escribe a pantalla de quen entra por primeira vez dentro das
+  seis páxinas de paradas (`/`, `/paradas/`, `/es/`, `/es/paradas/`, `/en/`, `/en/stops/`), cada unha no seu idioma
+  (`src/firstScreen.tsx`). Vai agochada e `inert`; o script da cabeceira só a amosa sen `?` no enderezo, sen nada gardado e,
+  nas páxinas galegas sen prefixo, se a app vai falar galego. O respaldo do *service worker* pasa a `404.html`. Por que cada
+  cousa, en DECIDIDO.
+- **O ensaio**, nunha build copiada co HTML da pantalla pegado a man: 3.388 → 1.663 ms co Chrome de DevTools.
+- **Implementada**, a sonda do proxecto deu 3.380 → 3.344. O parágrafo da portada pintábase aos 1.704 ms na letra de reserva
+  (23.391 px²), e o de React, xa na de verdade (23.598 px²), contaba como un LCP novo aos 3,3 s. Precargar a letra non abondou:
+  a portada pintábase aos 1.848–2.076 ms e aínda na de reserva. Agora maquétase sen verse e amósase cando a letra cargou.
+- O ensaio da sonda co HTML pegado deu 3.244: o primeiro número dependía de se a letra chegaba antes ca React.
+
+### Medido, o 30 de novembro
+
+- Sonda á parte (`.claude/`, fóra do repositorio): o Slow 4G de DevTools, CPU 4×, 412 × 823, contexto illado e sen caché, contra
+  un servidor que serve `dist/` como Pages (só gzip). `/es/paradas/`, tres cargas alternadas: sen a pantalla 3.728, 3.572 e
+  3.552 ms; con ela 2.132, 2.320 e 2.120. CLS 0 en todas. O elemento, o mesmo nas dúas e do mesmo tamaño.
+- Bytes da primeira carga: 203 → 209 KB en brotli, 246 → 254 en gzip. Cada páxina de paradas, de 2,4 a uns 10 KB en gzip.
+
+### O que saíu no audit
+
+- **104 «a screen first said it was empty, then filled in»** en `journeys.ts`: contaba a tarxeta baleira da portada, que React
+  substitúe pola súa, igual, tamén cando a portada estaba agochada. Agora conta só se se amosou e React non debuxa outra que diga
+  o mesmo; as de React cóntanse coma antes. As viaxes, dúas veces despois: 0. As que levan paradas gardadas proban de paso que a
+  portada queda agochada: amosada, aquí sairía.
+- **1 na consola**, `ERR_NO_BUFFER_SPACE`, un erro de rede do sistema, en `tarifas`: só eses estados, de novo, 0.
+
+### Search Console (o export do 30 de novembro)
+
+- 55 páxinas indexadas, desde 3 a mediados de outubro, e unhas 900–1.000 impresións ao día. Sen indexar, 12:
+  - 10 «Rastreada: actualmente sin indexar», todas de liña en galego (`/linhas/12/`, `10`, `7`, `8`, `6`, `9`, `5.2`, `5ds`,
+    `5es`, `4.2`), rastrexadas o 28 e coa validación iniciada. Dan 200 e a súa canónica, pero sen JavaScript son a mesma
+    páxina salvo o título e a descrición: 529 palabras cada unha.
+  - 1 «Error de redirección», sen o enderezo no export: pendente.
+  - 1 «Página alternativa con etiqueta canónica adecuada»: `/paradas/` apunta á raíz, como debe.
+- Queda aberto escribir no HTML o contido de cada liña coa mesma maquinaria.
+
+### Comprobado
+
+- Lint, 207 comprobacións, 26 políticas, as tres varridas e a build. `audit:browser` enteiro con Chrome 157: 254 medidas de 170
+  estados, secuencias e viaxes; os 105 de arriba, e despois as viaxes, dúas veces, e `tarifas`, a 0.

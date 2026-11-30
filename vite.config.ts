@@ -3,12 +3,12 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'fs';
 import path from 'path';
-import { defineConfig, type Plugin } from 'vite';
+import { createServer, defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { CSP_META } from './src/security/csp';
 import { THEME_INIT_SOURCE } from './src/security/themeInit';
 import { LINE_PAGES, SITE_LANGS, SITE_PATHS, pageHtml, robotsTxt, siteHeadTags, siteUrl, sitemapXml } from './src/seo';
-import { PATHS, pathFor } from './src/routes';
+import { PATHS, pathFor, type PathLang } from './src/routes';
 
 // GitHub Pages project sites live under /<repo>/, so every asset URL needs that prefix.
 // Set BASE_PATH in the workflow; locally and on a root domain it stays '/'.
@@ -63,10 +63,28 @@ const emitCompressedAssets: Plugin = {
  * alternates too. And one per line, /es/lineas/1.4/, under that line's title: 24 lines in
  * three languages. Runs before emit-compressed-assets on purpose, so the copies get their
  * .br and .gz too.
+ *
+ * The stops pages, each language's root among them, also carry the app's first screen
+ * (src/firstScreen.tsx). It is rendered when the build starts, because closeBundle has to stay
+ * synchronous for the compression that runs beside it. 404.html, the copy the service worker
+ * falls back to for every other address, carries none. Those pages preload the text face too:
+ * painted in the fallback, the first screen's paragraph came out a hair smaller than React's in
+ * the real face, and the browser took React's for a new, later LCP (3.3 s instead of 1.7).
  */
+let firstScreens: Partial<Record<PathLang, string>> = {};
+
 const emitSpaFallback: Plugin = {
   name: 'emit-spa-fallback',
   apply: 'build',
+  async buildStart() {
+    const server = await createServer({ configFile: false, base, mode: 'production', plugins: [react()], server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'error' });
+    try {
+      const { firstScreenHtml } = (await server.ssrLoadModule('/src/firstScreen.tsx')) as typeof import('./src/firstScreen');
+      firstScreens = Object.fromEntries(SITE_LANGS.map((lang) => [lang, firstScreenHtml(`${base}${pathFor(lang, PATHS.stops)}/`, lang)]));
+    } finally {
+      await server.close();
+    }
+  },
   closeBundle() {
     const built = path.resolve(outDir, 'index.html');
     if (!existsSync(built)) return;
@@ -76,8 +94,15 @@ const emitSpaFallback: Plugin = {
       mkdirSync(path.resolve(outDir, dir), { recursive: true });
       writeFileSync(path.resolve(outDir, dir, 'index.html'), page);
     };
+    const face = readdirSync(path.resolve(outDir, 'assets')).find((name) => /^next-.*\.woff2$/.test(name));
+    if (!face) throw new Error('no text face in dist/assets: the first screen would paint in the fallback');
+    const withFace = (page: string) => beforeThemeColor(page, `<link rel="preload" href="${base}assets/${face}" as="font" type="font/woff2" crossorigin />`);
     for (const lang of SITE_LANGS) {
-      for (const route of SITE_PATHS) write(pathFor(lang, route), pageHtml(html, route, site, lang));
+      for (const route of SITE_PATHS) {
+        const stops = route === '' || route === PATHS.stops;
+        const page = pageHtml(html, route, site, lang, undefined, stops ? firstScreens[lang] : undefined);
+        write(pathFor(lang, route), stops ? withFace(page) : page);
+      }
       for (const line of LINE_PAGES) write(pathFor(lang, PATHS.lines, line.slug), pageHtml(html, PATHS.lines, site, lang, line.id));
     }
   },
@@ -194,11 +219,12 @@ export default defineConfig({
         // json is the notices snapshot, public/alerts.json, revisioned so a refresh moves only it.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,json}'],
         // The Spanish and English copies of each page, and the 24 lines' pages, are for crawlers
-        // and first loads; offline, a navigation falls back to index.html and the app reads the
-        // language and the line from the address.
+        // and first loads; offline, a navigation falls back to 404.html and the app reads the
+        // language and the line from the address. Not index.html: that one carries the stops
+        // home's first screen, which every other address would show until React replaced it.
         // Nothing of the map's: it is kept as it is looked at, below, and is for whoever opens one.
         globIgnores: ['es/**', 'en/**', 'linhas/*/**', 'map/**', 'notification-click.js'],
-        navigateFallback: `${base}index.html`,
+        navigateFallback: `${base}404.html`,
         navigateFallbackDenylist: [/\/api\//],
         runtimeCaching: [
           {

@@ -799,12 +799,44 @@ no proxecto e o que mellor lle senta á app. As fotos de antes e despois están 
   dos luns dío aos cincuenta días.
 - **Sen o relevo** (zoom 0 a 6): ningún mapa chega a eses zooms desde que paran a 10 km da última parada.
 
+## A primeira pantalla, dentro do HTML — 30 de novembro de 2026
+
+- **As páxinas de paradas levan a pantalla de quen entra por primeira vez**, a raíz de cada idioma
+  entre elas: a mesma que pinta React, renderizada na build a partir do propio `App`
+  (`src/firstScreen.tsx`), sen unha segunda copia á man. O que marcaba o LCP, o texto de benvida da
+  portada baleira, pintábase cando chegaba e corría todo o JavaScript; agora, cando chegan a folla de
+  estilos e a letra. Medido o 30 de novembro en `/es/paradas/`, teléfono, Slow 4G, CPU 4×, sen caché
+  nin *service worker*, servido coma en GitHub Pages, tres cargas alternadas de cada: LCP 3.572 ms
+  sen ela e 2.132 con ela, CLS 0 nas dúas.
+- **Agarda pola letra do texto.** Pintada na de reserva, o seu parágrafo saía un pouco máis pequeno
+  ca o de React na letra de verdade (23.391 fronte a 23.598 px²), e o navegador tomaba o de React por
+  un LCP novo e máis tarde: 3,3 s no canto de 1,7. Agora maquétase sen verse, para que a letra se
+  pida, e amósase cando cargou; esas páxinas precárgana. Un primeiro ensaio, sen isto, dera 1.663 ms
+  co Chrome de DevTools e 3.244 coa sonda do proxecto: dependía de se a letra chegaba antes ca React.
+- **Vai agochada, e só se ve se é o que a app vai pintar.** O script da cabeceira amósaa se o enderezo
+  non leva `?` (un QR abre un taboleiro), se non hai nada gardado doutra visita (paradas ou liñas
+  gardadas, recentes, outra pestana de inicio, unha viaxe en curso) e, nas páxinas galegas sen prefixo,
+  se o idioma que vai escoller `pickLang` é o galego. Sen JavaScript, ou se o script falla, queda como antes.
+- **É `inert`**: unha foto da app ata que React a substitúe, así que nada do que se toque ou se escriba
+  nela se perde.
+- **O respaldo sen rede do *service worker* pasa a `404.html`**, a mesma app sen primeira pantalla:
+  `index.html` lévaa agora, e amosaría a portada en calquera outro enderezo ata montar React.
+- **Non se hidrata**: React substitúe todo `#root` ao montar, como sempre. Hidratar obrigaría a que a
+  build e o navegador pintasen exactamente o mesmo, reloxo incluído.
+- **A raíz `/` cun navegador en castelán ou inglés segue sen ela**: a app pasa a `/es/` ou `/en/` despois
+  de cargar. Saltar antes, desde o script, mudaría o que ven os buscadores; queda aberto (abaixo).
+- Custo: cada páxina de paradas pasa de 2,4 KB a uns 10 KB en gzip, porque leva tamén o que `App`
+  deixa agochado (os caixóns, as iconas), e precarga a letra do texto (33 KB), que antes se pedía igual
+  despois de arrancar.
+
 ## Quedou aberto
 
 - O filete dos bordos a 1,37:1 (arriba).
 - Cun porto ocupado, `pnpm dev` dío e non para, e o README di que para (rolda 95): parar de verdade, ou
   cambiar a frase.
 - Animacións ou efectos no mapa: non é prioridade e non se fai sen unha razón.
+- A primeira pantalla na raíz `/` para quen ten o navegador en castelán ou inglés: pide saltar a
+  `/es/` ou `/en/` antes de cargar a app, e decidir que lle pasa entón a un buscador.
 - A «duración sen tráfico» da ficha de liña, que o plan da paleta deixou como dúbida —25
   minutos calculados fronte a 38 do cadro—, resolveuse quitando a tarxeta: a ficha da
   liña non amosa hoxe ningunha duración calculada.
