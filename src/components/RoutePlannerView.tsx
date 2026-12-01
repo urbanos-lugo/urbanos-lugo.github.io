@@ -380,7 +380,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
   /**
    * The phone's position, then a plan from it. Refused or missing, the reader is told and
    * nothing is planned: it fell back to Lugo's centre and planned from there under the label
-   * "📍 Mi ubicación" -- the one thing the stops screen refuses to do with a location.
+   * "Mi ubicación" -- the one thing the stops screen refuses to do with a location.
    */
   const withGps = (plan: (coords: [number, number]) => void) => {
     const refused = () => {
@@ -408,7 +408,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
     });
 
   /** The GPS origin is a token, not a name: shown as what it means wherever a place is shown. */
-  const placeLabel = (query: string) => (query === 'my_location' ? `📍 ${t.map.myLocation}` : query);
+  const placeLabel = (query: string) => (query === 'my_location' ? t.map.myLocation : query);
 
   const pick = (role: 'origin' | 'dest') => (name: string) => {
     setActiveInput(null);
@@ -568,10 +568,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
                   text "Calcular ruta" took two lines and «Calculando» one, and at the tap everything
                   under the finger moved up a line, the shortcut just tapped with it. */}
               <button onClick={() => calculate()} aria-busy={calculating} className="btn btn-primary btn-lg relative mt-2 w-full">
-                <span className={`flex items-center gap-2 ${calculating ? 'invisible' : ''}`}>
-                  <span>{t.planner.calculate}</span>
-                  <ArrowRight className="h-4.5 w-4.5 stroke-bold" aria-hidden="true" />
-                </span>
+                <span className={calculating ? 'invisible' : undefined}>{t.planner.calculate}</span>
                 {calculating && (
                   <span className="absolute inset-0 flex items-center justify-center">
                     {t.planner.calculating}

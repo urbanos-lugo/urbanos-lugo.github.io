@@ -170,7 +170,7 @@ export function MapControls(p: MapControlsProps) {
               key={id}
               onClick={() => p.onToggleLayer(id)}
               aria-pressed={p.layers[id]}
-              className={`h-tap rounded-inset font-semibold flex items-center justify-center gap-1 transition-all ${p.layers[id] ? 'bg-bg text-ink shadow-hair' : 'text-ink-3'}`}
+              className={`h-tap rounded-inset font-semibold flex items-center justify-center gap-1 transition-colors ${p.layers[id] ? 'bg-bg text-ink shadow-hair' : 'text-ink-3'}`}
             >
               <Icon className={`w-3 h-3 ${tint}`} />
               <span>{label}</span>
@@ -200,7 +200,7 @@ export function MapControls(p: MapControlsProps) {
           {p.listedLines.map((line) => {
             const isSelected = p.pickedLineIds.includes(line.id);
             return (
-              <div key={line.id} className={`flex items-stretch gap-1 rounded-control text-label transition-all border bg-surface ${isSelected ? 'border-accent font-bold shadow-hair' : 'border-line text-ink-2'}`}>
+              <div key={line.id} className={`flex items-stretch gap-1 rounded-control text-label transition-colors border bg-surface ${isSelected ? 'border-accent font-bold shadow-hair' : 'border-line text-ink-2'}`}>
                 <button onClick={() => p.onSelectLine(line)} aria-pressed={isSelected} className="flex min-h-tap min-w-0 flex-1 items-center gap-2 p-2.5 text-left">
                   <LineBadge number={line.number} color={line.color} size="sm" />
                   {/* Whole: cut, it kept the origin and lost where the line goes, "Opuesto Piscina

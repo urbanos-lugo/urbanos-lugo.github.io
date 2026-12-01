@@ -239,7 +239,7 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
                     aria-current={isCurrent ? 'true' : undefined}
                     {...lineLink(line.id, () => onOpenLine(line), lang)}
                     style={lineTint(line.color)}
-                    className={`line-row tint tint-strong w-full justify-between cursor-pointer transition-all text-left ${isCurrent ? 'border-accent shadow-hair' : 'tint-edge'}`}
+                    className={`line-row tint tint-strong w-full justify-between cursor-pointer transition-colors text-left ${isCurrent ? 'border-accent shadow-hair' : 'tint-edge'}`}
                   >
                     {/* The name keeps a floor of 6rem and goes under the number when both do not fit:
                         with the type at 200% it was cut to its first letter, "R…". */}
@@ -289,12 +289,14 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
               <div className="flex flex-wrap items-center gap-4">
                 <LineBadge number={currentLine.number} color={currentLine.color} size="xl" className="shadow-raised" />
                 <div className="min-w-floor-heading flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="tag bg-surface text-ink-2 uppercase tracking-caps">{t.lines.lineLabel(currentLine.number)}</span>
-                    {currentLine.category === 'hospital' && <span className="tag bg-warn text-warn-ink">{t.lines.categories.hospital}</span>}
-                    {busesOnLine.length > 0 && <RunningBuses count={busesOnLine.length} />}
-                  </div>
-                  <h2 className="text-emph font-bold text-ink mt-1 break-words">{currentLine.name}</h2>
+                  {/* No «Liña N» tag: the badge beside the name already says it. */}
+                  {(currentLine.category === 'hospital' || busesOnLine.length > 0) && (
+                    <div className="mb-1 flex flex-wrap items-center gap-2">
+                      {currentLine.category === 'hospital' && <span className="tag bg-warn text-warn-ink">{t.lines.categories.hospital}</span>}
+                      {busesOnLine.length > 0 && <RunningBuses count={busesOnLine.length} />}
+                    </div>
+                  )}
+                  <h2 className="text-emph font-bold text-ink break-words">{currentLine.name}</h2>
                   {/* The operator's name gives the two termini; this says what lies between. */}
                   <p className="mt-0.5 break-words text-label text-ink-2">{t.lines.passesThrough(mainZones(currentLine).join(' · '))}</p>
                 </div>
@@ -424,7 +426,7 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
 
           <div className="card py-6 px-cap-6">
             <SectionTitle icon={Clock} small as="h3" className="mb-2">
-              {yourStop ? t.lines.timesAtYourStop : t.lines.scheduleTable} &mdash; {yourStop?.name ?? direction.origin} ({departures.length})
+              {yourStop ? t.lines.timesAt(yourStop.name) : t.lines.departuresFrom(direction.origin)} ({departures.length})
             </SectionTitle>
             {skipsYourStop && (
               <p className="mb-2">
@@ -574,14 +576,14 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
                     className="relative group cursor-pointer focus:outline-hidden focus-visible:ring-strong focus-visible:ring-accent rounded-control"
                   >
                     <div
-                      className={`absolute -left-6 top-2.5 w-5 h-5 rounded-pill border-strong border-bg shadow-hair flex items-center justify-center transition-transform group-hover:scale-125 ${
+                      className={`absolute -left-6 top-2.5 w-5 h-5 rounded-pill border-strong border-bg shadow-hair flex items-center justify-center ${
                         busHere ? 'bg-estimated ring-strong ring-estimated' : isFirst || isLast ? 'bg-accent ring-strong ring-accent' : 'bg-ink-3 group-hover:bg-ink-2'
                       }`}
                     />
                     {/* Stacked on a phone: beside the name, the time chip left it about 110 px, and
                         "Fonte dos Ranchos 8 (Cafetería Prados)" took four lines. */}
                     <div
-                      className={`px-cap-3 py-2 rounded-control border transition-all flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2.5 ${busHere ? 'bg-surface/lifted ring-hair ring-official/half shadow-hair' : 'bg-bg hover:bg-surface/wash shadow-hair'} ${isFrom ? 'border-accent' : busHere ? 'border-edge' : 'border-line hover:border-edge'}`}
+                      className={`px-cap-3 py-2 rounded-control border transition-colors flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2.5 ${busHere ? 'bg-surface/lifted ring-hair ring-official/half shadow-hair' : 'bg-bg hover:bg-surface/wash shadow-hair'} ${isFrom ? 'border-accent' : busHere ? 'border-edge' : 'border-line hover:border-edge'}`}
                     >
                       <div className="min-w-0 flex-1">
                         {/* The stop name is not shortened: it is the only thing on the row a reader has to match against a pole. */}

@@ -7388,3 +7388,33 @@ Cloudflare) e baixar o LCP da primeira visita se pagaba a pena.
 
 - Lint, 207 comprobacións, 26 políticas, as tres varridas e a build. `audit:browser` enteiro con Chrome 157: 254 medidas de 170
   estados, secuencias e viaxes; os 105 de arriba, e despois as viaxes, dúas veces, e `tarifas`, a 0.
+
+## Rolda 99: o que sobraba no texto e nos adornos — 1 de decembro de 2026
+
+Dúas skills que buscan o aspecto de interface feita sen decidir (unslop-ui, de felipebasurto, e unslop, de heydamir), pasadas
+pola app só en modo informe. A primeira deu pouco que quitar. Da segunda colleuse o que non choca co vocabulario da casa: as
+etiquetas en maiúsculas espaciadas, as cifras en 900 e a lista tinguida da cor de cada liña quedan, están en `docs/DECIDIDO.md`.
+Os iconos dos seis datos da ficha de liña tamén quedan.
+
+### Cambiado
+
+- **Ficha de liña:** fóra a etiqueta «LIÑA N» enriba do nome; o distintivo grande ao carón xa o di. Sen ningunha etiqueta
+  (nin hospital nin buses en marcha), non queda unha caixa baleira enriba do nome.
+- **Título do horario:** «Saídas desde cabeceira — Xosé Castiñeira (34)» pasa a «Saídas desde Xosé Castiñeira (34)», e o da
+  parada propia, a «Pasos por» e o seu nome. Máis curto e sen guión longo, nos tres idiomas; o README e a guía do lector de
+  pantalla, co título novo.
+- **Botóns:** «Calcular ruta» e «Buscar» do QR, sen a frecha detrás do texto. A frecha de cada fila gardada queda: di que a
+  fila se abre, coma o cheurón das filas de liña.
+- «Ver percorrido no mapa» e «Ver recorrido en el mapa», en minúscula, coma en inglés. O inglés, dous guións longos a dous
+  puntos, coma xa tiñan o galego e o castelán.
+- «📍 A miña localización» queda en «A miña localización».
+- Sete `transition-all` a `transition-colors`: o que cambia neles é a cor, o fondo e o bordo; a sombra chega agora sen
+  transición. O punto do percorrido xa non medra ao pasar o rato pola fila, que xa cambia de fondo e de bordo.
+
+### Comprobado
+
+- Lint, 207 comprobacións, 26 políticas, as tres varridas e a build. `AUDIT_PART=journeys`: 0 achados WCAG, 0 tarefas sen
+  rematar, 0 voltas mal; 72 toques no cuarto de arriba, que se informan sen parar. Ningún é da ficha de liña nin do botón de
+  calcular, os dous sitios que se moveron: son do buscador, do taboleiro, do menú e dos gardados. Contado lendo as entradas,
+  sen unha pasada de base ao carón.
+- A ficha da liña 2 no panel, a 375 px: sen a etiqueta, o título do horario novo, o botón en minúscula e a consola limpa.

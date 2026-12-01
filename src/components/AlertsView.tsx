@@ -91,7 +91,7 @@ function AlertCard({ alert, when, source }: { alert: ServiceAlert; when: string;
   const locale = LOCALE[useLang()];
   const expected = forecastEnd(alert);
   return (
-    <div className={`py-5 px-cap-5 rounded-card border transition-all ${warning ? 'bg-warn/quiet border-warn' : 'bg-surface/quiet border-edge'}`}>
+    <div className={`py-5 px-cap-5 rounded-card border transition-colors ${warning ? 'bg-warn/quiet border-warn' : 'bg-surface/quiet border-edge'}`}>
       {source && <span className="caps-label text-ink-3">{source}</span>}
       <div className="mb-2 mt-1 flex flex-wrap items-center justify-between gap-2">
         <span className={`tag uppercase tracking-caps ${warning ? 'bg-warn text-warn-ink' : 'bg-surface text-accent'}`}>{when}</span>

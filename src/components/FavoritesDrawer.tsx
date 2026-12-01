@@ -32,7 +32,7 @@ function SavedRow({ onOpen, onToggle, removed, removeLabel, children }: { onOpen
   return (
     // The buttons go under the text when both do not fit: beside it at 200% text the stop's
     // zone spilled 54 px out of the row.
-    <div className="py-3.5 px-cap-3.5 rounded-control border border-edge hover:border-accent hover:bg-surface/wash transition-all flex flex-wrap items-center justify-between gap-3 group bg-bg shadow-hair">
+    <div className="py-3.5 px-cap-3.5 rounded-control border border-edge hover:border-accent hover:bg-surface/wash transition-colors flex flex-wrap items-center justify-between gap-3 group bg-bg shadow-hair">
       <button type="button" onClick={onOpen} className="min-w-floor-row flex-1 cursor-pointer text-left">
         {children}
       </button>

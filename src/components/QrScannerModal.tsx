@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { QrCode, ArrowRight, Camera, CameraOff } from 'lucide-react';
+import { QrCode, Camera, CameraOff } from 'lucide-react';
 import { MAX_QUERY_LENGTH } from '../utils/searchUtils';
 import { useDialog } from '../hooks/useDialog';
 import { useT } from '../i18n';
@@ -186,8 +186,7 @@ export function QrScannerModal({ isOpen, onClose, onSelectStop }: QrScannerModal
             </p>
           )}
           <button onClick={() => lookup()} className="btn btn-primary w-full">
-            <span>{t.qr.searchBtn}</span>
-            <ArrowRight className="w-4 h-4" />
+            {t.qr.searchBtn}
           </button>
         </div>
 

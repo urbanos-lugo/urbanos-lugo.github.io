@@ -137,7 +137,7 @@ export function Itinerary({ segments, onSelectStop, onSelectLine }: ItineraryPro
             <div className={`absolute -left-6 top-1.5 w-5 h-5 rounded-pill border-strong border-bg shadow-hair flex items-center justify-center ${NODE[seg.type]}`}>
               <Icon className="w-3 h-3" />
             </div>
-            <div className={`py-4 px-cap-4 rounded-card border transition-all ${CARD[seg.type]}`}>
+            <div className={`py-4 px-cap-4 rounded-card border transition-colors ${CARD[seg.type]}`}>
               {seg.type === 'bus' && seg.line ? <BusStep seg={seg as TripSegment & { line: BusLine }} onSelectStop={onSelectStop} onSelectLine={onSelectLine} /> : <PlainStep seg={seg} />}
             </div>
           </div>

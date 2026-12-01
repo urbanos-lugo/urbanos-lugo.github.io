@@ -610,7 +610,7 @@ das expedicións de hoxe.
 unha liña gardada da portada ou un tramo de Ruta, o percorrido abre no sentido que sube
 nela e a súa fila leva «A túa parada»: cun sentido de 23 paradas na mediana dos 48, e de
 ata 47, a hora da expedición que se amosa nese poste lese sen buscalo. O cadro horario
-tamén se le nela: no canto das «saídas desde cabeceira», os **pasos pola túa parada**, e
+tamén se le nela: o seu título di **«Pasos por» e o nome da parada**, no canto de «Saídas desde» e o da cabeceira, e
 hoxe abre no próximo bus que chega a ela, non no que está na estrada. Ese podía ter pasado
 xa: nun laborable ás 07:10, ás 12:30 e ás 20:45, en 637 dos 3264 casos (cada sentido de
 cada liña en cada parada que non é a primeira nin a última). Se o aviso do operador deixa
@@ -1230,7 +1230,7 @@ A regra chega a todas as pantallas, non só ao taboleiro:
 
 - **O planificador e «Vou nesta»** preguntan á expedición, non á dirección enteira, se
   imprime a parada.
-- **A ficha de liña** marca `~08:00` nas «saídas desde cabeceira» que o cadro non imprime
+- **A ficha de liña** marca `~08:00` nas saídas desde a cabeceira que o cadro non imprime
   —as das dez liñas que publican primeira, última e cadencia, e as das direccións cuxa
   primeira parada non é punto horario— e di por que. Aberta desde unha parada, fai o mesmo
   cos pasos por ela. O punto de «bus aquí» non latexa: é

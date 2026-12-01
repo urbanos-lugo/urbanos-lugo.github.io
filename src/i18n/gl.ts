@@ -496,7 +496,7 @@ export const gl = {
     notToday: 'Hoxe non circula',
     days: 'Días de servizo',
     stopsInDirection: 'Paradas do percorrido',
-    viewOnMap: 'Ver percorrido no Mapa',
+    viewOnMap: 'Ver percorrido no mapa',
     routeLength: 'Lonxitude',
     routeStops: 'Paradas',
     routeDuration: 'Percorrido',
@@ -512,9 +512,9 @@ export const gl = {
     approximatePathTitle: 'Trazado aproximado',
     approximatePath:
       'O trazado deste sentido no mapa non está topografiado: constrúese coa ruta que faría un coche entre as paradas, así que pode desviarse por onde o bus non pasa. As paradas e as horas son as oficiais.',
-    scheduleTable: 'Saídas desde cabeceira',
+    departuresFrom: (origin: string) => `Saídas desde ${origin}`,
     /** The same timetable read at the stop the line was opened from. */
-    timesAtYourStop: 'Pasos pola túa parada',
+    timesAt: (stop: string) => `Pasos por ${stop}`,
     showingRun: 'Expedición amosada',
     runOf: (index: number, total: number) => `${index} de ${total} do día`,
     backToNow: 'agora',
