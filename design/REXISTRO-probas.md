@@ -7426,8 +7426,8 @@ Os iconos dos seis datos da ficha de liña tamén quedan.
   sempre, cabeceiras dobres, o respaldo do *service worker* e o hash da CSP. Ningún fallo. Un límite, lido
   no código e escrito en `docs/DECIDIDO.md`: se a letra chega e o JavaScript non, a foto queda á vista sen
   responder.
-- O PR de Dependabot de `lucide-react` 1.78.0 (aberto o 26 de novembro, verde) queda aberto, para o dono:
-  das iconas que usa a app, ningunha cambia entre a 1.74 e a 1.78 (o cambio da 1.77 só toca variantes do
-  reloxo).
+- O PR de Dependabot de `lucide-react` 1.78.0 (aberto o 26 de novembro, verde) entra na 1.11.0, á palabra
+  do dono, como commit de merge: das iconas que usa a app, ningunha cambia entre a 1.74 e a 1.78 (o
+  cambio da 1.77 só toca variantes do reloxo).
 - As páxinas de liña sen indexar e o «Error de redirección» pasan á lista de pendentes
   (`design/NOTAS-fontes-e-autosuficiencia.md`, punto 2).
