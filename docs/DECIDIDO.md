@@ -818,7 +818,9 @@ no proxecto e o que mellor lle senta á app. As fotos de antes e despois están 
   gardadas, recentes, outra pestana de inicio, unha viaxe en curso) e, nas páxinas galegas sen prefixo,
   se o idioma que vai escoller `pickLang` é o galego. Sen JavaScript, ou se o script falla, queda como antes.
 - **É `inert`**: unha foto da app ata que React a substitúe, así que nada do que se toque ou se escriba
-  nela se perde.
+  nela se perde. Se a letra chega e o JavaScript non (a rede cae a medias), a foto queda á vista sen
+  responder, onde antes quedaba a páxina en branco: ningunha das dúas arranca, e non se lle puxo remedio.
+  Se o que non chega é a letra, a foto non se ve nunca e React pinta coma antes.
 - **O respaldo sen rede do *service worker* pasa a `404.html`**, a mesma app sen primeira pantalla:
   `index.html` lévaa agora, e amosaría a portada en calquera outro enderezo ata montar React.
 - **Non se hidrata**: React substitúe todo `#root` ao montar, como sempre. Hidratar obrigaría a que a

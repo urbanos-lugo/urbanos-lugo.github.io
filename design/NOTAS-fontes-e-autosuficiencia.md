@@ -234,6 +234,12 @@ datos estean mal, e facer fallar a semana por iso ensina a todo o mundo a ignora
    rastrexador non chegaría a elas: o sitemap segue sen lerse en Google, e as paradas da
    páxina dunha liña son `div role="button"`, non ligazóns. Iso tería que cambiar con elas.
    O 448 do punto 8 contouse antes das páxinas de liña.
+   O export do 30 de novembro (rolda 98) trae 55 páxinas indexadas e 10 de liña en galego
+   «rastrexadas, sen indexar»: sen JavaScript son a mesma páxina salvo o título e a descrición.
+   O dono decidiu o 1 de decembro agardar ao export de decembro. Se seguen fóra, o seguinte é
+   escribir no HTML de cada liña, agochado, o nome, as cabeceiras, as paradas como ligazóns e
+   a frecuencia, sen ningunha hora que dependa do reloxo. Queda tamén ler en Search Console o
+   enderezo do único «Error de redirección», que o export non trae.
 3. **Mudar a API de Deno Deploy, antes de abril de 2027.** O 9 de outubro de 2026 Deno
    anunciou que se une a Cloudflare e que Deno Deploy «will continue operating for six months
    before shutting down», sen data exacta: seis meses levan a abril. Ademais, o 20 de novembro a

@@ -7418,3 +7418,16 @@ Os iconos dos seis datos da ficha de liña tamén quedan.
   calcular, os dous sitios que se moveron: son do buscador, do taboleiro, do menú e dos gardados. Contado lendo as entradas,
   sen unha pasada de base ao carón.
 - A ficha da liña 2 no panel, a 375 px: sen a etiqueta, o título do horario novo, o botón en minúscula e a consola limpa.
+
+### A revisión antes da 1.11.0
+
+- Unha lectura á parte (Gemini, por `agy`) do que vai a `main` desde a 1.10.0, coas rexións de risco
+  nomeadas: visitante que volve ou co almacenamento bloqueado, idioma, a pantalla agochada ou á vista para
+  sempre, cabeceiras dobres, o respaldo do *service worker* e o hash da CSP. Ningún fallo. Un límite, lido
+  no código e escrito en `docs/DECIDIDO.md`: se a letra chega e o JavaScript non, a foto queda á vista sen
+  responder.
+- O PR de Dependabot de `lucide-react` 1.78.0 (aberto o 26 de novembro, verde) queda aberto, para o dono:
+  das iconas que usa a app, ningunha cambia entre a 1.74 e a 1.78 (o cambio da 1.77 só toca variantes do
+  reloxo).
+- As páxinas de liña sen indexar e o «Error de redirección» pasan á lista de pendentes
+  (`design/NOTAS-fontes-e-autosuficiencia.md`, punto 2).
