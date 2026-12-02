@@ -48,6 +48,8 @@ interface StopArrivalsViewProps {
   onOpenAlerts?: () => void;
   /** Ruta, with this stop as the destination. */
   onPlanTo: (stop: BusStop) => void;
+  /** Defer mounting the nearby mini map until user interaction (desktop default stop). */
+  deferMiniMap?: boolean;
 }
 
 /** The operator's label for a service, not shouted: they call one AVENIDA where we say 5.1, and the mapping is not published. */
@@ -83,7 +85,7 @@ interface LineGroup {
 }
 
 
-export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSelectStop, onBack, backTo, isFavorite, onToggleFavorite, viaQr, notices = [], changes = null, onOpenAlerts, onPlanTo }: StopArrivalsViewProps) {
+export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSelectStop, onBack, backTo, isFavorite, onToggleFavorite, viaQr, notices = [], changes = null, onOpenAlerts, onPlanTo, deferMiniMap = false }: StopArrivalsViewProps) {
   const t = useT();
   const lang = useLang();
   // The lines here that a notice names; with a notice and none of them named, the strip still shows, since its
@@ -630,7 +632,7 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
             </ul>
           </Disclosure>
         )}
-        <LazyNearbyMiniMap centre={{ lat: selectedStop.lat, lng: selectedStop.lng, label: selectedStop.name, kind: 'stop' }} stops={polesNearby} onSelectStop={onSelectStop} regionLabel={t.arrivals.stopMapRegion} className="mt-2" />
+        <LazyNearbyMiniMap defer={deferMiniMap} centre={{ lat: selectedStop.lat, lng: selectedStop.lng, label: selectedStop.name, kind: 'stop' }} stops={polesNearby} onSelectStop={onSelectStop} regionLabel={t.arrivals.stopMapRegion} className="mt-2" />
       </section>
 
       <Disclosure frame="rule" className="mt-4" summary={t.arrivals.reportPosition}>

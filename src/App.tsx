@@ -313,6 +313,7 @@ export default function App() {
                       changes={noticeChanges}
                       onOpenAlerts={openAlerts}
                       onPlanTo={(stop) => planTo(stop.name)}
+                      deferMiniMap={!boardStop && !stopWasChosen}
                     />
                   </Pane>
                 </div>

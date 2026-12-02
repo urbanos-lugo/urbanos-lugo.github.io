@@ -2,10 +2,10 @@ import { useState, useEffect, useMemo, useReducer, useRef, lazy, Suspense } from
 import { Navigation, MapPin, ArrowDownUp, Clock, Bus, Footprints, AlertCircle, ArrowRight, ChevronDown, Check, Share2 } from 'lucide-react';
 import { useLang, useT } from '../i18n';
 import { BusStop, BusLine, RoutePlanResult } from '../types';
-import { MAX_OPTIONS, planTrips, plannedFrom } from '../utils/planner';
+import { MAX_OPTIONS, plannedFrom } from '../utils/planner';
 import type { PlanJob } from '../utils/plannerJob';
 import { askPlanner, Superseded } from './planner/askPlanner';
-import { changesNow, pastTimetable, runsUntil, setsOff, underNotice, type NoticeChanges } from '../utils/noticeChanges';
+import { changesNow, pastTimetable, runsUntil, setsOff, type NoticeChanges } from '../utils/noticeChanges';
 import { FARES, formatEuros, stopById } from '../data/transitData';
 import { resolveLocationQuery, QUICK_DESTINATIONS } from '../utils/places';
 import { dayWord } from '../utils/serviceLabels';
@@ -16,7 +16,7 @@ import { useClock } from '../hooks/useClock';
 import { useShareLink } from '../hooks/useShareLink';
 import { tripSearch } from '../utils/links';
 import { boardingIsNow, type TripPlace } from '../utils/tripProgress';
-import type { Screen } from '../hooks/useTabRoute';
+import { sideBySide, type Screen } from '../hooks/useTabRoute';
 import { useSeen } from '../hooks/useSeen';
 import { SectionLabel } from './ui/SectionLabel';
 import { EmptyState } from './ui/EmptyState';
@@ -141,11 +141,11 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
   }, [activeInput]);
 
   // Every viable way of making the trip, quickest first, plus which one is on screen.
-  const [planOptions, setPlanOptions] = useState<RoutePlanResult[]>(() => underNotice(changes, new Date(), (skipsStop) => planTrips(DEFAULT_ORIGIN, DEFAULT_DEST, { lang, skipsStop })));
+  const [planOptions, setPlanOptions] = useState<RoutePlanResult[] | null>(null);
   /** The option the reader opened; null until they open one, and then the first row is the answer. */
   const [chosenOption, setChosenOption] = useState<number | null>(null);
   const [endpoints, setEndpoints] = useState<Endpoints>(() => ({ origin: toPoint(resolveLocationQuery(DEFAULT_ORIGIN)), destination: toPoint(resolveLocationQuery(DEFAULT_DEST)) }));
-  const shownOptions = useMemo(() => planOptions.slice(0, MAX_OPTIONS), [planOptions]);
+  const shownOptions = useMemo(() => (planOptions ?? []).slice(0, MAX_OPTIONS), [planOptions]);
 
   // Focus lands on the answer column after every question: the button folds away with the form.
   // Without preventScroll the page dropped onto the map the instant the fold started. The
@@ -179,7 +179,10 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
   const mapSeen = useSeen(mapHolder);
   const [touched, setTouched] = useState(false);
   const touch = () => setTouched(true);
-  useEffect(() => void loadRouteMap().catch(() => undefined), []);
+  useEffect(() => {
+    const desktopReady = planOptions !== null && planOptions.length > 0 && typeof window !== 'undefined' && typeof window.matchMedia === 'function' && sideBySide();
+    if (touched || !!answerShown || desktopReady) void loadRouteMap().catch(() => undefined);
+  }, [touched, answerShown, planOptions]);
 
   /** A clock for the one thing here that changes on its own: whether the first bus is within ten minutes. */
   const now = useClock(30_000);
@@ -216,7 +219,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
   // In the order of what each row prints once its walks are measured, and the headline is the first of them.
   const ranked = useMemo(() => rankMeasured(offeredOptions, (plan) => correctionFor(plan, endpoints, walkPaths)), [offeredOptions, endpoints, walkPaths]);
   const chosen = chosenOption ?? ranked[0]?.idx ?? 0;
-  const planResult = planOptions[chosen] ?? null;
+  const planResult = (planOptions ?? [])[chosen] ?? null;
   const measuredWalk = measuredWalkFor(planResult, endpoints, walkPaths);
   const shown = planResult && withMeasuredWalk(planResult, correction(planResult));
 
@@ -349,6 +352,37 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
     if (from === 'my_location' || to === 'my_location') onEditTrip();
     else calculate(from, to, undefined, true, false, { mode, at });
   }, []);
+
+  // Desktop shows an example trip beside the empty form without blocking mobile tab switches.
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    if (answerShown || goingTo || destinationRequest || planOptions !== null || calculatingRef.current) return;
+    let cancelled = false;
+    const populate = () => {
+      if (cancelled || !sideBySide() || calculatingRef.current) return;
+      afterPaint(async () => {
+        if (cancelled || calculatingRef.current) return;
+        try {
+          const plans = await askPlanner(jobFor(DEFAULT_ORIGIN, DEFAULT_DEST, {}));
+          if (!cancelled && !calculatingRef.current) setPlanOptions(plans);
+        } catch (reason) {
+          if (!(reason instanceof Superseded)) console.error(reason);
+        }
+      });
+    };
+    if (sideBySide()) {
+      populate();
+      return () => {
+        cancelled = true;
+      };
+    }
+    const mq = window.matchMedia('(width >= 64rem)');
+    mq.addEventListener('change', populate);
+    return () => {
+      cancelled = true;
+      mq.removeEventListener('change', populate);
+    };
+  }, [answerShown, goingTo, destinationRequest, planOptions]);
 
   // A question out when the screen changes under it (back, forward, another tab) is dropped: its
   // answer belongs to a screen no longer there. Worked out in the worker, the answer asked again
@@ -670,6 +704,8 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
             <EmptyState icon={MapPin}>
               <p className="text-body text-ink-2">{t.planner.chooseOrigin}</p>
             </EmptyState>
+          ) : planOptions === null ? (
+            <div className="card h-map-card animate-waiting" aria-busy="true" />
           ) : planResult && shown ? (
             /* The column owns the rhythm; the blocks say nothing about spacing. */
             <div className="card space-y-4 py-4 px-cap-4 sm:p-6">

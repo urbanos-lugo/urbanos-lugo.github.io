@@ -7431,3 +7431,46 @@ Os iconos dos seis datos da ficha de liña tamén quedan.
   cambio da 1.77 só toca variantes do reloxo).
 - As páxinas de liña sen indexar e o «Error de redirección» pasan á lista de pendentes
   (`design/NOTAS-fontes-e-autosuficiencia.md`, punto 2).
+
+## Rolda 100: o bloqueo no escritorio, o INP no móbil e os avisos en paralelo — 2 de decembro de 2026
+
+Partindo dos informes de PageSpeed Insights do 2 de decembro de 2026 (`14:38 CET`, instantánea `iagvdno4x5ngnumhgdjc44`):
+no móbil, Rendemento 97 e primeira mostra de CrUX no último mes (LCP 1,8 s e CLS 0,02 en verde, mais **INP 247 ms** que
+deixa as Core Web Vitals sen superar); no escritorio, Rendemento baixara a **71** cun **TBT de 1.170 ms** (8 tarefas longas,
+unha de 989 ms) porque o panel dereito da portada (`Centro / Muralla`), nun reloxo sen saídas coma o dos servidores de
+PageSpeed, deixaba `LazyNearbyMiniMap` dentro do primeiro pantallazo e arrancaba MapLibre GL (`304 KiB` + estilo e
+letras) na carga fría. Tamén se viu a cadea crítica en serie de `/api/alerts` → `/alerts.json` (899 ms).
+
+### Cambiado
+
+- **Mini-mapa da parada por defecto en escritorio (`src/components/Map/LazyNearbyMiniMap.tsx`, `src/components/StopArrivalsView.tsx`, `src/App.tsx`):**
+  engadiuse `defer` (`deferMiniMap={!boardStop && !stopWasChosen}`) para agardar á primeira interacción (`pointerdown`,
+  `keydown`, `wheel`, `touchstart`, `scroll`) antes de montar o mapa, mantendo o oco `h-map-card` para non mover nada
+  (CLS 0). Ademais, cando xa é visible e está listo, o montaxe pasa por `requestAnimationFrame` + `setTimeout(0)` para que
+  o taboleiro pinte antes de baixar MapLibre. En `StopHome` («Preto de min») non se adía.
+- **Ruta sen cálculo síncrono ao abrir (`src/components/RoutePlannerView.tsx`):** eliminouse o `planTrips` síncrono no
+  `useState` inicial (que bloqueaba ao abrir a pestana no móbil); o exemplo de escritorio (`Fonte dos Ranchos` → `HULA`)
+  calcúlase agora en segundo plano vía `askPlanner` só cando `sideBySide()` é certo (ou ao agrandar a xanela), mostrando
+  un marcador con `aria-busy="true"` mentres tanto. `loadRouteMap()` só precarga cando hai interacción ou resposta en
+  escritorio, evitando baixar MapLibre ao abrir `Ruta` no móbil.
+- **Filtro de liñas diferido (`src/components/LinesView.tsx`):** `searchQuery` pasa por `useDeferredValue` e o filtrado de
+  `BUS_LINES` queda memorizado con `useMemo`.
+- **Avisos e instantánea en paralelo (`src/hooks/useServiceAlerts.ts`):** `loadSnapshot()` (`alerts.json`) lánzase á vez que
+  `fetch('/api/alerts')` en lugar de agardar a que este último conteste ou falle.
+
+### Medido e comprobado
+
+- Sonda CDP local en `PORT=3002` (`1350×940`, CPU 1×, reloxo fixado ás 05:30 para deixar o mini-mapa dentro da xanela en
+  `top=693px, bottom=933px`; e móbil `390×844` a 6× CPU):
+  - **Escritorio carga fría (despois):** TBT 24 ms (1 tarefa de 74 ms), CLS 0,0000, 0 lenzos e 0 peticións a MapLibre ou
+    `/map/` antes de interactuar; tras o primeiro clic, o mini-mapa esperta e debuxa os 2 lenzos.
+  - **Móbil abrir `Ruta` (6× CPU):** TBT de 1.472 ms (3 tarefas: 931, 604 e 87 ms) a 848 ms (1 tarefa de 898 ms), e as
+    peticións de mapa ao abrir a pestana pasan de 3 (`RouteMap` + `304 KiB` de MapLibre) a 0.
+  - **Móbil abrir parada desde a busca (6× CPU):** duración máxima do toque de 464 ms a 392 ms (TBT de 388 ms a 339 ms).
+- As cinco portas: `tsc --noEmit`, 207 comprobacións (`tools/runTests.ts`, 10,8 s en 8 copias), 26 políticas
+  (`tools/checkPolicy.ts`), as tres varridas (`check:deep`) e a `build`.
+- `audit:browser` (`AUDIT_STATES=paradas|ruta|linhas`) e `journeys.ts` (106 pasadas sobre 53 viaxes) en `PORT=3002`:
+  0 achados WCAG, de fluxo ou de volta.
+- **Póda de ramas:** `git fetch --prune` borrou 6 referencias remotas antigas de Dependabot e sincronizouse `main` local a
+  `origin/main` (`07f0367`). Quedan en GitHub `origin/dependabot/npm_and_yarn/develop/lucide-react-1.78.0` (xa fusionada) e
+  `origin/dependabot/npm_and_yarn/glob-14.0.7`.

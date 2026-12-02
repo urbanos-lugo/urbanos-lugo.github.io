@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { Bus, Calendar, Check, ChevronRight, Clock, MapPin, Route, Share2, Star, TriangleAlert } from 'lucide-react';
 import { useLang, useT } from '../i18n';
@@ -105,10 +105,20 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
   const directionIndex = chosenDirection?.opening === opening ? chosenDirection.index : fromStopId ? directionBoardingAt(currentLine, fromStopId) : 0;
   const setDirectionIndex = (index: number) => setChosenDirection({ opening, index });
 
-  const query = searchQuery.trim();
-  const visibleLines = BUS_LINES.filter(
-    // A neighbourhood finds the lines with a stop in it: "Fingoi" names none of the lines that serve it.
-    (line) => (categoryFilter === 'all' || line.category === categoryFilter) && (!query || matchesQuery(line.number, query) || matchesQuery(line.name, query) || matchesQuery(line.description, query) || lineZones(line).some(({ zone }) => matchesQuery(zone, query))),
+  const deferredQuery = useDeferredValue(searchQuery.trim());
+  const visibleLines = useMemo(
+    () =>
+      BUS_LINES.filter(
+        // A neighbourhood finds the lines with a stop in it: "Fingoi" names none of the lines that serve it.
+        (line) =>
+          (categoryFilter === 'all' || line.category === categoryFilter) &&
+          (!deferredQuery ||
+            matchesQuery(line.number, deferredQuery) ||
+            matchesQuery(line.name, deferredQuery) ||
+            matchesQuery(line.description, deferredQuery) ||
+            lineZones(line).some(({ zone }) => matchesQuery(zone, deferredQuery))),
+      ),
+    [categoryFilter, deferredQuery],
   );
 
   // The selector can point past the end after a line with fewer directions is chosen.

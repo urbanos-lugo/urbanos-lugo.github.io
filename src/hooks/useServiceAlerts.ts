@@ -106,6 +106,7 @@ export function useServiceAlerts(now: Date): ServiceAlerts {
       setAsked(force);
       askedAt.current = Date.now();
       snapshot = null;
+      const savedPromise = loadSnapshot();
       let unread = false;
       try {
         // Thirty seconds is past the server's honest worst case (6 s for buslugo plus 4 s
@@ -119,13 +120,13 @@ export function useServiceAlerts(now: Date): ServiceAlerts {
         if (unread) throw new Error(answer.status);
         setShown({ data: answer, snapshotAt: null });
         // The council's news is in the copy alone: the server in front of buslugo.com cannot read it.
-        const news = councilNews((await loadSnapshot()).alerts, Date.now());
+        const news = councilNews((await savedPromise).alerts, Date.now());
         if (!councilNews(answer.alerts, Date.now()).length && news.length) setShown((shown) => (shown.data === answer ? { ...shown, data: { ...answer, alerts: [...answer.alerts, ...news] } } : shown));
       } catch {
         if (askedAt.current !== Infinity) askedAt.current = Date.now() - ASK_AGAIN_MS + RETRY_MS;
         // No server (static hosting), or it or the operator is down: what is newest, dated, never
         // passed off as live; and where the server says the operator could not be read, so does the screen.
-        const saved = await loadSnapshot();
+        const saved = await savedPromise;
         setShown((shown) => {
           const { data, snapshotAt } = datedNotices(shown, saved);
           return { data: data && unread ? { ...data, status: 'unreachable' } : data, snapshotAt };
