@@ -129,13 +129,14 @@ export default function App() {
   /** The ride in progress, above the tabs: it goes on whatever screen the reader looks at. */
   const companion = useTripCompanion(lang);
 
-  const screenTitle = ({ stops: t.nav.stops, lines: t.nav.lines, map: t.nav.map, plan: t.nav.plan, info: t.menu.alerts, fares: t.menu.fares } satisfies Record<Tab, string>)[activeTab];
-
   // Each copy of index.html ships its language's head; once the app knows who is reading, the
   // page and the tab title say so, from the same table, because a search engine takes the
   // title the running page sets. The stops tab is the root's screen and has the root's title,
   // and a line's page its line's, as its static copy does.
   const titledLine = activeTab === 'lines' ? screen.line : undefined;
+  const screenTitle = titledLine
+    ? pageHead(PATHS.lines, lang, titledLine).title
+    : ({ stops: t.nav.stops, lines: t.nav.lines, map: t.nav.map, plan: t.nav.plan, info: t.menu.alerts, fares: t.menu.fares } satisfies Record<Tab, string>)[activeTab];
   useEffect(() => {
     document.documentElement.lang = lang;
     document.title = pageHead(activeTab === 'stops' ? '' : PATHS[activeTab], lang, titledLine).title;
@@ -384,7 +385,7 @@ export default function App() {
                 </div>
               )}
               {activeTab === 'info' && <AlertsView alerts={alerts} changes={noticeChanges} favoriteStopIds={favoriteStopIds} onSelectStop={selectStop} />}
-              {activeTab === 'fares' && <FaresView />}
+              {activeTab === 'fares' && <FaresView onOpenLine={openLine} />}
             </ErrorBoundary>
           </main>
 

@@ -100,4 +100,4 @@ export function pickLang(visit: { address: PathLang | null; crawler: boolean; st
  * in its own browser's language.
  */
 export const isCrawler = (userAgent: string): boolean =>
-  /googlebot|google-inspectiontool|bingbot|duckduckbot|applebot|yandexbot|baiduspider|slurp|crawler|spider/i.test(userAgent);
+  /googlebot|google-inspectiontool|google-extended|googleother|bingbot|duckduckbot|applebot|yandexbot|baiduspider|slurp|oai-searchbot|chatgpt-user|perplexitybot|claudebot|claude-searchbot|crawler|spider/i.test(userAgent);

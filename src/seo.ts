@@ -301,6 +301,41 @@ const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '
 /** Open Graph's names for the three, which want a region. */
 const OG_LOCALE: Record<PathLang, string> = { gl: 'gl_ES', es: 'es_ES', en: 'en_GB' };
 
+const TAB_BREADCRUMB: Record<PathLang, Record<Tab, string>> = {
+  gl: { stops: 'Paradas', lines: 'Liñas', map: 'Mapa', plan: 'Ruta', info: 'Avisos', fares: 'Tarifas' },
+  es: { stops: 'Paradas', lines: 'Líneas', map: 'Mapa', plan: 'Ruta', info: 'Avisos', fares: 'Tarifas' },
+  en: { stops: 'Stops', lines: 'Lines', map: 'Map', plan: 'Route', info: 'Notices', fares: 'Fares' },
+};
+
+const LINE_BREADCRUMB: Record<PathLang, (label: string) => string> = {
+  gl: (label) => `Liña ${label}`,
+  es: (label) => `Línea ${label}`,
+  en: (label) => `Line ${label}`,
+};
+
+/** Per-route `BreadcrumbList` JSON-LD for tab and line pages (null on the stops root). */
+export function breadcrumbData(site: string, route: string, lang: PathLang = 'gl', line?: string): string | null {
+  if (!line && (route === '' || route === PATHS.stops)) return null;
+  const homeUrl = `${site}${pathFor(lang, '')}`;
+  const items: { '@type': 'ListItem'; position: number; name: string; item: string }[] = [
+    { '@type': 'ListItem', position: 1, name: 'Urbanos de Lugo', item: homeUrl },
+  ];
+  if (line) {
+    const page = LINE_PAGES.find((l) => l.id === line);
+    if (!page) return null;
+    const label = page.variant ? `${page.number} ${page.variant}` : page.number;
+    items.push(
+      { '@type': 'ListItem', position: 2, name: TAB_BREADCRUMB[lang].lines, item: canonicalUrl(site, PATHS.lines, lang) },
+      { '@type': 'ListItem', position: 3, name: LINE_BREADCRUMB[lang](label), item: canonicalUrl(site, PATHS.lines, lang, line) },
+    );
+  } else {
+    const tab = (Object.keys(PATHS) as Tab[]).find((t) => PATHS[t] === route);
+    if (!tab) return null;
+    items.push({ '@type': 'ListItem', position: 2, name: TAB_BREADCRUMB[lang][tab], item: canonicalUrl(site, route, lang) });
+  }
+  return JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items }).replace(/</g, '\\u003c');
+}
+
 /**
  * The built index.html, re-headed for one route in one language: its `lang`, title,
  * description, Open Graph locale, canonical and static <h1>, and the alternates that tell a
@@ -328,10 +363,12 @@ export function pageHtml(html: string, route: string, site: string | null, lang:
     )
     .replace(/(<h1[^>]*>)[^<]*(<\/h1>)/, (_, open: string, close: string) => open + title + close + (firstScreen ? `<div id="first-screen" inert>${firstScreen}</div>` : ''));
   if (!site) return out;
+  const crumb = breadcrumbData(site, route, lang, line);
   const links = [
     `<link rel="canonical" href="${canonicalUrl(site, route, lang, line)}" />`,
     ...SITE_LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${canonicalUrl(site, route, l, line)}" />`),
     `<link rel="alternate" hreflang="x-default" href="${canonicalUrl(site, route, 'gl', line)}" />`,
+    ...(crumb ? [`<script type="application/ld+json">${crumb}</script>`] : []),
   ];
   return out.replace(`<link rel="canonical" href="${site}" />`, () => links.join('\n    '));
 }

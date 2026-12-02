@@ -1,7 +1,10 @@
-import { CreditCard, Info, Phone, Globe, HelpCircle, Smartphone, type LucideIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { useT } from '../i18n';
-import { FARE_CARDS } from '../data/transitData';
+import { CreditCard, Info, Phone, Globe, HelpCircle, Smartphone } from 'lucide-react';
+import { useMemo, type ReactNode } from 'react';
+import { useLang, useT } from '../i18n';
+import { BUS_LINES, FARE_CARDS } from '../data/transitData';
+import type { BusLine } from '../types';
+import { lineLink } from '../hooks/useTabRoute';
+import { faqLineLabel, linesForDestination, publishedServiceSpan, sundayLines } from '../utils/networkFacts';
 import { AboutProject } from './ui/AboutProject';
 import { NotAffiliated } from './ui/Provenance';
 import { SectionLabel } from './ui/SectionLabel';
@@ -31,10 +34,31 @@ const Bullets = ({ title, lines, hollow = false }: { title: string; lines: strin
 );
 
 /** How the service works: what it costs, what is asked of the people on board, and who to ask when something is wrong. */
-export function FaresView() {
+export function FaresView({ onOpenLine }: { onOpenLine?: (line: BusLine) => void }) {
   const t = useT();
+  const lang = useLang();
   // Only two of the eight card strings interpolate a number, so only those are functions.
   const copy = (value: string | ((minutes: number) => string), minutes = 0) => (typeof value === 'function' ? value(minutes) : value);
+  const facts = useMemo(
+    () => ({
+      hula: linesForDestination('hula'),
+      campus: linesForDestination('campus'),
+      train: linesForDestination('train'),
+      busStation: linesForDestination('busStation'),
+      sunday: sundayLines(),
+      span: publishedServiceSpan(),
+    }),
+    [],
+  );
+  const renderLineLinks = (lines: BusLine[]) => (
+    <div className="mt-1.5 flex flex-wrap gap-x-1 gap-y-0.5">
+      {lines.map((line) => (
+        <a key={line.id} {...lineLink(line.id, () => onOpenLine?.(line), lang)} className="link min-w-tap justify-center">
+          {faqLineLabel(line)}
+        </a>
+      ))}
+    </div>
+  );
 
   return (
     <div className="page page-gutter py-6 space-y-8">
@@ -91,10 +115,39 @@ export function FaresView() {
           <div className="space-y-3">
             {t.faresContent.faqs.map((faq, i) => (
               <div key={i} className="inset-panel">
-                <div className="text-label font-bold text-ink">{faq.q}</div>
-                <div className="text-label text-ink-2 mt-1">{faq.a}</div>
+                <h3 className="text-label font-bold text-ink">{faq.q}</h3>
+                <p className="text-label text-ink-2 mt-1">{faq.a}</p>
               </div>
             ))}
+            <div className="inset-panel">
+              <h3 className="text-label font-bold text-ink">{t.faresContent.networkFaqs.hula.q}</h3>
+              <p className="text-label text-ink-2 mt-1">{t.faresContent.networkFaqs.hula.a(facts.hula.length)}</p>
+              {renderLineLinks(facts.hula)}
+            </div>
+            <div className="inset-panel">
+              <h3 className="text-label font-bold text-ink">{t.faresContent.networkFaqs.campus.q}</h3>
+              <p className="text-label text-ink-2 mt-1">{t.faresContent.networkFaqs.campus.a(facts.campus.length)}</p>
+              {renderLineLinks(facts.campus)}
+            </div>
+            <div className="inset-panel">
+              <h3 className="text-label font-bold text-ink">{t.faresContent.networkFaqs.stations.q}</h3>
+              <p className="text-label text-ink-2 mt-1">{t.faresContent.networkFaqs.stations.a('Pza. Conde Fontao (Estda. FFCC)', 'Rúa Dinán')}</p>
+              <p className="text-note font-semibold text-ink-2 mt-2">{t.faresContent.networkFaqs.stations.trainLabel}</p>
+              {renderLineLinks(facts.train)}
+              <p className="text-note font-semibold text-ink-2 mt-2">{t.faresContent.networkFaqs.stations.busStationLabel}</p>
+              {renderLineLinks(facts.busStation)}
+            </div>
+            <div className="inset-panel">
+              <h3 className="text-label font-bold text-ink">{t.faresContent.networkFaqs.sundayAndNight.q}</h3>
+              <p className="text-label text-ink-2 mt-1">
+                {t.faresContent.networkFaqs.sundayAndNight.a(facts.sunday.length, BUS_LINES.length, facts.span.first, facts.span.last)}
+              </p>
+              {renderLineLinks(facts.sunday)}
+            </div>
+            <div className="inset-panel">
+              <h3 className="text-label font-bold text-ink">{t.faresContent.networkFaqs.realtime.q}</h3>
+              <p className="text-label text-ink-2 mt-1">{t.faresContent.networkFaqs.realtime.a}</p>
+            </div>
           </div>
         </div>
 

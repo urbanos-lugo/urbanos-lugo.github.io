@@ -21,7 +21,8 @@ import { apiUrl } from '../src/services/apiUrl';
 import { createHash } from 'node:crypto';
 import { buildSync } from 'esbuild';
 import { REPO_URL } from '../src/project';
-import { LINE_PAGES, ROOT_HEAD, SITE_LANGS, SITE_PATHS, canonicalUrl, pageHead, pageHtml, robotsTxt, siteHeadTags, siteUrl, sitemapXml, structuredData, websiteData } from '../src/seo';
+import { LINE_PAGES, ROOT_HEAD, SITE_LANGS, SITE_PATHS, breadcrumbData, canonicalUrl, pageHead, pageHtml, robotsTxt, siteHeadTags, siteUrl, sitemapXml, structuredData, websiteData } from '../src/seo';
+import { faqLineLabel, linesForDestination, publishedServiceSpan, sundayLines } from '../src/utils/networkFacts';
 import { CACHE_TTL_MS as ALERTS_CACHE_MS, MIN_OUTBOUND_INTERVAL_MS as ALERTS_MIN_OUTBOUND_MS, extractAlertsFromHtml, extractConcelloNotices } from '../src/services/alertSyncService';
 import { clockDriftFromTimetable, lugoOffsetByRule } from '../src/utils/clock';
 import { MAX_QUERY_LENGTH, calculateRelevanceScore, matchesQuery, matchesWordsEitherWay, normalizeText, withinEditDistance } from '../src/utils/searchUtils';
@@ -3368,6 +3369,18 @@ ok('every tab page has its own title, description and canonical', () => {
       // And the same screen in the other two, which is what lets a search show each reader theirs.
       for (const other of SITE_LANGS) assert(page.includes(`<link rel="alternate" hreflang="${other}" href="${canonicalUrl(site, route, other, line)}" />`), `the ${where} page does not name its ${other} version`);
       assert(page.includes(`<link rel="alternate" hreflang="x-default" href="${canonicalUrl(site, route, 'gl', line)}" />`), `the ${where} page has no x-default`);
+
+      // BreadcrumbList JSON-LD on tabs (2 items) and line pages (3 items), omitted on stops root.
+      const crumbRaw = breadcrumbData(site, route, lang, line);
+      if (!line && (route === '' || route === PATHS.stops)) {
+        assert(crumbRaw === null && !page.includes('"@type":"BreadcrumbList"'), `${where} root emitted a BreadcrumbList`);
+      } else {
+        assert(crumbRaw !== null, `${where} omitted BreadcrumbList`);
+        const crumb = JSON.parse(crumbRaw);
+        assert(crumb['@type'] === 'BreadcrumbList' && crumb.itemListElement.length === (line ? 3 : 2), `${where} breadcrumb has ${crumb.itemListElement.length} items`);
+        assert(crumb.itemListElement[crumb.itemListElement.length - 1].item === canonicalUrl(site, route, lang, line), `${where} breadcrumb tail URL does not match canonical`);
+        assert(page.includes(`<script type="application/ld+json">${crumbRaw}</script>`), `${where} HTML omitted BreadcrumbList JSON-LD`);
+      }
     }
   }
 
@@ -3422,7 +3435,23 @@ ok('an address names its language, and a search engine reads a bare one in Galic
   assert(isCrawler(googlebot) && isCrawler('Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)'), 'Googlebot or Bingbot is not taken for a crawler');
   // Search Console's live test names itself without "Googlebot", and drew a bare address in its own browser's language.
   assert(isCrawler(googlebot.replace('Googlebot/2.1; +http://www.google.com/bot.html', 'Google-InspectionTool/1.0')), 'URL Inspection\'s live test is not taken for a crawler');
+  for (const agent of ['Google-Extended/1.0', 'GoogleOther', 'OAI-SearchBot/1.0', 'ChatGPT-User/1.0', 'PerplexityBot/1.0', 'ClaudeBot/1.0']) {
+    assert(isCrawler(`Mozilla/5.0 (compatible; ${agent})`), `${agent} is not taken for a crawler`);
+  }
   assert(!isCrawler('Mozilla/5.0 (Linux; Android 13; CUBOT KingKong 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36'), 'a phone whose make ends in "bot" is taken for a crawler');
+});
+
+ok('the network FAQs derive real lines and service span from the dataset', () => {
+  const validIds = new Set(BUS_LINES.map((l) => l.id));
+  for (const list of [linesForDestination('hula'), linesForDestination('campus'), linesForDestination('train'), linesForDestination('busStation'), sundayLines()]) {
+    assert(list.length > 0, 'an FAQ destination or Sunday list came back empty');
+    const ids = list.map((l) => l.id);
+    assert(new Set(ids).size === ids.length && ids.every((id) => validIds.has(id)), `FAQ line list holds duplicates or unknown ids: ${ids.join(', ')}`);
+    const labels = list.map(faqLineLabel);
+    assert(new Set(labels).size === labels.length && labels.every(Boolean), `FAQ line labels are not unique: ${labels.join(', ')}`);
+  }
+  const span = publishedServiceSpan();
+  assert(/^\d{2}:\d{2}$/.test(span.first) && /^\d{2}:\d{2}$/.test(span.last) && span.first < span.last, `unexpected service span: ${JSON.stringify(span)}`);
 });
 
 ok('every tab has a path, and the sitemap lists exactly those', () => {

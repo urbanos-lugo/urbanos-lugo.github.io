@@ -326,6 +326,34 @@ export const gl = {
         a: 'Podes recargar a túa tarxeta nos caixeiros automáticos de ABANCA habilitados, nas oficinas municipais do Concello de Lugo e a bordo dos autobuses en efectivo.',
       },
     ],
+    networkFaqs: {
+      hula: {
+        q: 'Que autobús vai ao Hospital Lucus Augusti (HULA)?',
+        a: (count: number) =>
+          `${count} liñas do bus urbano paran na entrada principal do HULA, segundo o cadro horario publicado:`,
+      },
+      campus: {
+        q: 'Que liñas chegan ao Campus Universitario USC e a Veterinaria?',
+        a: (count: number) =>
+          `${count} liñas pasan polo Campus Universitario ou pola Facultade de Veterinaria:`,
+      },
+      stations: {
+        q: 'Que autobús vai á estación de tren ou á estación de autobuses?',
+        a: (trainStop: string, busStop: string) =>
+          `Á estación de tren (Adif) chegan as paradas da contorna de ${trainStop}; á estación de autobuses da Praza da Constitución, as da parada próxima de ${busStop}:`,
+        trainLabel: 'Estación de tren',
+        busStationLabel: 'Estación de autobuses',
+      },
+      sundayAndNight: {
+        q: 'Hai autobús os domingos e festivos ou pola noite?',
+        a: (sundayCount: number, totalLines: number, first: string, last: string) =>
+          `Os domingos e festivos circulan ${sundayCount} das ${totalLines} liñas co horario de domingo. Na rede regular as saídas de cabeceira van das ${first} ás ${last}; non hai bus nocturno regular fóra de servizos especiais publicados en Avisos (coma o San Froilán).`,
+      },
+      realtime: {
+        q: 'De onde saen os horarios e por que non hai GPS en directo?',
+        a: 'Ningunha fonte pública ofrece a posición GPS dos autobuses urbanos de Lugo. Todas as horas proceden do cadro publicado en buslugo.com (HORARIO OFICIAL) ou calcúlanse a partir del (~ ESTIMADO). Ao escanear o QR dun poste tamén se consulta a páxina de tempos dese poste.',
+      },
+    },
     notices: [
       {
         title: 'Cabeceira no casco histórico (liñas 7, 8, 9 e 12)',
@@ -493,7 +521,9 @@ export const gl = {
     viewRunAt: (time: string) => `Ver o percorrido da saída das ${time}`,
     frequency: 'Frecuencia',
     serviceHoursToday: 'Horario hoxe',
+    serviceByDay: 'Horario por día',
     notToday: 'Hoxe non circula',
+    noServiceShort: 'Sen servizo',
     days: 'Días de servizo',
     stopsInDirection: 'Paradas do percorrido',
     viewOnMap: 'Ver percorrido no mapa',

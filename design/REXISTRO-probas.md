@@ -7474,3 +7474,38 @@ letras) na carga fría. Tamén se viu a cadea crítica en serie de `/api/alerts`
 - **Póda de ramas:** `git fetch --prune` borrou 6 referencias remotas antigas de Dependabot e sincronizouse `main` local a
   `origin/main` (`07f0367`). Quedan en GitHub `origin/dependabot/npm_and_yarn/develop/lucide-react-1.78.0` (xa fusionada) e
   `origin/dependabot/npm_and_yarn/glob-14.0.7`.
+
+## Rolda 101: Dependabot (`glob` e `minimatch`), preguntas da rede e SEO para respostas de IA — 2 de decembro de 2026
+
+A rolda 100 pasou os 7 traballos do CI en `develop` (execución `46912541491`). Antes de tocar o SEO fíxose a revisión
+das opcións para aparecer mellor nas respostas de IA de Google: descartouse emitir `<lastmod>` horario en `/avisos/` sen
+saber se o contido cambiou de verdade, e deixouse a pre-renderización estática das 72 páxinas de liña á espera do export
+de decembro (tal como figura en `design/NOTAS-fontes-e-autosuficiencia.md`, punto 2).
+
+### Cambiado
+
+- **Dependabot (`pnpm-workspace.yaml`, `pnpm-lock.yaml`):** subiuse a anulación de `glob` a `>=14.0.6 <15` (resolve
+  `glob@14.0.7`, alerta #12) e engadiuse `minimatch: '>=11.0.7 <12'` (resolve `minimatch@11.0.10`, alerta #13).
+- **`<h1>` propio en cada páxina de liña (`src/App.tsx`):** cando hai unha liña aberta, o `<h1>` oculto conserva o
+  título da liña (`pageHead`) en lugar de baixar a «Liñas» ao montar React. Tamén se pasa `onOpenLine` a `FaresView`.
+- **Ventás oficiais por tipo de día na ficha de liña (`src/components/LinesView.tsx`, `src/i18n/gl.ts`, `src/i18n/es.ts`,
+  `src/i18n/en.ts`):** engadíronse as franxas de saída de cabeceira para Laborables, Sábados e Domingos e festivos
+  (`buildRuns`, co til nos derivados), de xeito que os fins de semana e festivos tamén estean no DOM sen depender do día
+  do rastrexo.
+- **Preguntas frecuentes da rede derivadas dos datos (`src/utils/networkFacts.ts`, `src/components/FaresView.tsx`, `src/i18n/gl.ts`,
+  `src/i18n/es.ts`, `src/i18n/en.ts`):** as preguntas de `FaresView` pasan a `<h3>` + `<p>`, e súmanse 5 preguntas
+  calculadas directamente do conxunto de datos (liñas ao HULA, ao Campus USC / Veterinaria, á estación de tren e á
+  estación de autobuses, servizo en domingos e festivos con franxa 06:50–22:45 e sen bus nocturno regular, e orixe dos
+  tempos sen GPS) con ligazóns `<a>` (`lineLink`, mínimo 44×44 px) ás páxinas de cada liña.
+- **`BreadcrumbList` e rastrexadores de IA (`src/seo.ts`, `src/routes.ts`):** `pageHtml` engade `BreadcrumbList` en
+  JSON-LD nas pestanas (2 niveis) e nas páxinas de liña (3 niveis), omitíndoo na raíz de paradas; `isCrawler` recoñece
+  tamén `Google-Extended`, `GoogleOther`, `OAI-SearchBot`, `ChatGPT-User`, `PerplexityBot` e `ClaudeBot`.
+
+### Comprobado
+
+- Engadíronse comprobacións en `tools/test.ts` para `networkFacts`, `breadcrumbData` e os novos axentes en `isCrawler`.
+- As cinco portas: `tsc --noEmit`, 26 políticas (`tools/checkPolicy.ts`), `build`, 208 comprobacións (`tools/runTests.ts`,
+  11,5 s en 8 copias) e as tres varridas (`check:deep`).
+- `audit:browser` (`AUDIT_PART=states` con `AUDIT_STATES=tarifas|linhas`: 24 medidas sobre 16 estados e 4 pasadas, 5.294
+  textos, 1.478 controis) e `journeys.ts` (106 pasadas sobre 53 viaxes) en `PORT=3002`: 0 achados WCAG 2.2 A/AA, 0
+  obxectivos baixo 44 px, 0 de fluxo ou de volta.

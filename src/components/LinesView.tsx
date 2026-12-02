@@ -132,6 +132,23 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
   const day = pickedDay ?? today;
   const isToday = day === today;
   const runsToday = useMemo(() => buildRuns(currentLine, directionIdx, BUS_STOPS, today), [currentLine, directionIdx, today]);
+  const dayWindows = useMemo(
+    () =>
+      (['laborable', 'sabado', 'domingo'] as const).map((kind) => {
+        const dayRuns = buildRuns(currentLine, directionIdx, BUS_STOPS, kind);
+        if (!dayRuns.length) return { kind, first: null, last: null, firstDerived: false, lastDerived: false };
+        const firstRun = dayRuns[0];
+        const lastRun = dayRuns[dayRuns.length - 1];
+        return {
+          kind,
+          first: formatMinutes(firstRun.minutesByStopIndex[0]),
+          last: formatMinutes(lastRun.minutesByStopIndex[0]),
+          firstDerived: !firstRun.publishedStopIndices.includes(0),
+          lastDerived: !lastRun.publishedStopIndices.includes(0),
+        };
+      }),
+    [currentLine, directionIdx],
+  );
   // Opened from a stop on this way, the timetable is read at that stop, and opens on the next bus
   // to reach it: from the terminus's times, a reader halfway along had to add the ride up. Not at
   // either end: the first is the terminus's own times, and no bus leaves the last.
@@ -370,6 +387,25 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
                 {duration === undefined ? t.lines.routeDurationUnknown : `${duration} ${t.common.min}`}
               </Fact>
             </div>
+
+            <dl aria-label={t.lines.serviceByDay} className="inset-panel grid grid-cols-facts gap-x-4 gap-y-2 bg-surface/quiet sm:grid-cols-3">
+              {dayWindows.map((w) => (
+                <div key={w.kind}>
+                  <dt className="text-label font-bold text-ink-3">{t.lines.dayKinds[w.kind]}</dt>
+                  <dd className="tnum font-mono text-body font-bold text-ink">
+                    {w.first && w.last ? (
+                      <>
+                        <Approx on={w.firstDerived} />
+                        {w.first}–<Approx on={w.lastDerived} />
+                        {w.last}
+                      </>
+                    ) : (
+                      <span className="font-sans font-semibold text-ink-2">{t.lines.noServiceShort}</span>
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
 
             {/* What that notice changes for this line today, read out of its words: until when it runs, which stops it skips or moves. */}
             {(() => {

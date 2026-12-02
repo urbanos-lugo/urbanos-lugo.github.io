@@ -274,6 +274,34 @@ export const es: Dict = {
         a: 'Puedes recargar tu tarjeta en los cajeros automáticos de ABANCA habilitados, en las oficinas municipales del Concello de Lugo y a bordo de los autobuses en efectivo.',
       },
     ],
+    networkFaqs: {
+      hula: {
+        q: '¿Qué autobús va al Hospital Lucus Augusti (HULA)?',
+        a: (count: number) =>
+          `${count} líneas del autobús urbano paran en la entrada principal del HULA, según el cuadro horario publicado:`,
+      },
+      campus: {
+        q: '¿Qué líneas llegan al Campus Universitario USC y a Veterinaria?',
+        a: (count: number) =>
+          `${count} líneas pasan por el Campus Universitario o por la Facultad de Veterinaria:`,
+      },
+      stations: {
+        q: '¿Qué autobús va a la estación de tren o a la estación de autobuses?',
+        a: (trainStop: string, busStop: string) =>
+          `A la estación de tren (Adif) llegan las paradas del entorno de ${trainStop}; a la estación de autobuses de la Praza da Constitución, las de la parada cercana de ${busStop}:`,
+        trainLabel: 'Estación de tren',
+        busStationLabel: 'Estación de autobuses',
+      },
+      sundayAndNight: {
+        q: '¿Hay autobús los domingos y festivos o por la noche?',
+        a: (sundayCount: number, totalLines: number, first: string, last: string) =>
+          `Los domingos y festivos circulan ${sundayCount} de las ${totalLines} líneas con el horario de domingo. En la red regular las salidas de cabecera van de ${first} a ${last}; no hay autobús nocturno regular salvo servicios especiales publicados en Avisos (como San Froilán).`,
+      },
+      realtime: {
+        q: '¿De dónde salen los horarios y por qué no hay GPS en directo?',
+        a: 'Ninguna fuente pública ofrece la posición GPS de los autobuses urbanos de Lugo. Todas las horas proceden del horario publicado en buslugo.com (HORARIO OFICIAL) o se calculan a partir de él (~ ESTIMADO). Al escanear el QR de un poste también se consulta la página de pasos de ese poste.',
+      },
+    },
     notices: [
       {
         title: 'Cabecera en el casco histórico (líneas 7, 8, 9 y 12)',
@@ -434,7 +462,9 @@ export const es: Dict = {
     viewRunAt: (time: string) => `Ver el recorrido de la salida de las ${time}`,
     frequency: 'Frecuencia',
     serviceHoursToday: 'Horario hoy',
+    serviceByDay: 'Horario por día',
     notToday: 'Hoy no circula',
+    noServiceShort: 'Sin servicio',
     days: 'Días de servicio',
     stopsInDirection: 'Paradas del recorrido',
     viewOnMap: 'Ver recorrido en el mapa',

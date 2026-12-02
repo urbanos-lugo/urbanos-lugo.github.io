@@ -285,6 +285,34 @@ export const en: Dict = {
         a: 'At participating ABANCA cash machines, at the city council offices, and in cash on board the bus.',
       },
     ],
+    networkFaqs: {
+      hula: {
+        q: 'Which bus goes to Hospital Lucus Augusti (HULA)?',
+        a: (count: number) =>
+          `${count} city bus lines stop at HULA's main entrance according to the published timetable:`,
+      },
+      campus: {
+        q: 'Which lines serve the USC Campus and Veterinary Faculty?',
+        a: (count: number) =>
+          `${count} lines serve the USC Campus or the Veterinary Faculty:`,
+      },
+      stations: {
+        q: 'Which bus goes to the train station or the coach station?',
+        a: (trainStop: string, busStop: string) =>
+          `The Adif train station is served around ${trainStop}; the Praza da Constitución coach station is served from nearby ${busStop}:`,
+        trainLabel: 'Train station',
+        busStationLabel: 'Coach station',
+      },
+      sundayAndNight: {
+        q: 'Are buses running on Sundays, holidays or at night?',
+        a: (sundayCount: number, totalLines: number, first: string, last: string) =>
+          `On Sundays and public holidays, ${sundayCount} of the ${totalLines} lines run on the Sunday timetable. Regular terminus departures run from ${first} to ${last}; there is no regular night bus outside special services posted in Notices (such as San Froilán).`,
+      },
+      realtime: {
+        q: 'Where do the times come from and why is there no live GPS?',
+        a: 'No public feed publishes GPS positions for Lugo city buses. Every time comes from the timetable published on buslugo.com (HORARIO OFICIAL) or is worked out from it (~ ESTIMADO). Scanning a pole QR also queries that pole’s operator page.',
+      },
+    },
     notices: [
       {
         title: 'Old town terminus (lines 7, 8, 9 and 12)',
@@ -445,7 +473,9 @@ export const en: Dict = {
     viewRunAt: (time: string) => `Show the run that leaves at ${time}`,
     frequency: 'Frequency',
     serviceHoursToday: 'Hours today',
+    serviceByDay: 'Hours by day',
     notToday: 'Not running today',
+    noServiceShort: 'No service',
     days: 'Days of service',
     stopsInDirection: 'Stops along the route',
     viewOnMap: 'Show the route on the map',
