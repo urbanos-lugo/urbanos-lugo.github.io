@@ -1601,6 +1601,24 @@ chega da API pásase pola mesma lectura ca a copia de cada hora: texto onde se e
 texto, e ligazóns só a buslugo.com e concellodelugo.gal. Unha API comprometida pode
 equivocarse nos avisos, pero non romper a pantalla nin levar a outro sitio.
 
+**Criptografía e postura post-cuántica.** Sen contas, contrasinais, analítica nin datos
+persoais en tránsito ou servidor —todo o cálculo faise no navegador sobre horarios
+públicos—, a exposición a *Harvest Now, Decrypt Later* (HNDL) é practicamente nula; a
+única primitiva criptográfica do código é o SHA-256 en compilación e arranque de
+`src/security/csp.ts` para o hash do script do tema na CSP. No transporte, GitHub Pages
+(`urbanos-lugo.github.io`) serve ficheiros públicos baixo o seu TLS xestionado, mentres que
+`worker/index.ts` en Cloudflare Workers xa emprega TLS híbrido `X25519MLKEM768` e
+herdará automaticamente os certificados post-cuánticos de Cloudflare (*Merkle Tree
+Certificates*) en 2027 sen cambios na aplicación. De cara a futuras ampliacións
+([`SECURITY.md`](SECURITY.md#cryptography-and-post-quantum-posture)): se algún día se
+engade **Web Push** ([máis adiante](#que-o-móbil-vibre-coa-aplicación-pechada)), deberá
+deseñarse con **rotación de claves VAPID** (hoxe ECDSA P-256) sen acoplar o formato nin o
+almacenamento por se o estándar evoluciona; e se se monta **backend propio** con base de
+datos, historial, contas ou dominio propio, esixirase proxy inverso con **TLS 1.3 híbrido
+`X25519MLKEM768`** (Cloudflare, Caddy ≥ 2.10 ou Nginx con OpenSSL ≥ 3.5 LTS), **claves e
+tokens rotables con prefixo de versión** e **cifrado simétrico ≥ 256 bits** (p. ex.
+AES-256-GCM ou ChaCha20-Poly1305) en copias de seguridade e sesións.
+
 ### Accesibilidade
 
 `lang` do documento segue o idioma elixido, hai ligazón de salto ao contido e as filas
@@ -2532,14 +2550,17 @@ Como os nosos tempos veñen dun cadro horario e non dun GPS, **a hora do aviso s
 antemán**. Iso é exactamente o que unha alarma local resolve sen servidor ningún, e é o
 único que a web non deixa facer. Se algún día se fai, a mensaxe ten que levar a mesma
 etiqueta de procedencia que a pantalla: un aviso que vibra é unha promesa máis forte ca
-un número que alguén decidiu mirar.
+un número que alguén decidiu mirar. E se se opta por Web Push, cómpre deseñalo con rotación
+de claves VAPID sen acoplamento de formato ([`Seguridade`](#seguridade)).
 
 #### Historial de fiabilidade
 
 "Este bus non pasou", con estatísticas por liña. Necesita base de datos de verdade
 (persistencia, consultas, agregados). Non ten sentido en memoria: perderíase en cada
 despregue, e rexistrar algo que se esvae sería outra forma de mentir. Se algún día se
-monta backend, faise á vez que o anterior.
+monta backend, faise á vez que o anterior, cumprindo os requisitos de transporte híbrido
+PQC, claves rotables con prefixo de versión e cifrado simétrico ≥ 256 bits descritos en
+[`Seguridade`](#seguridade).
 
 #### Un GTFS municipal
 

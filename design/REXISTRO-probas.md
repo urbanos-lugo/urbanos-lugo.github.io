@@ -7509,3 +7509,22 @@ de decembro (tal como figura en `design/NOTAS-fontes-e-autosuficiencia.md`, punt
 - `audit:browser` (`AUDIT_PART=states` con `AUDIT_STATES=tarifas|linhas`: 24 medidas sobre 16 estados e 4 pasadas, 5.294
   textos, 1.478 controis) e `journeys.ts` (106 pasadas sobre 53 viaxes) en `PORT=3002`: 0 achados WCAG 2.2 A/AA, 0
   obxectivos baixo 44 px, 0 de fluxo ou de volta.
+
+## Rolda 102: Postura criptográfica (PQC) e revisión da PR #51 / alerta #14 — 3 de decembro de 2026
+
+Revisouse a postura de seguridade e criptoaxilidade do repositorio sen engadir dependencias nin cambiar código de produción.
+
+### Comprobado no código e nos fluxos
+
+- **`worker/index.ts` e `server.ts`:** sen segredos, sinatura propia nin pezas criptográficas ocultas; a única primitiva criptográfica do repositorio é `createHash('sha256')` en `src/security/csp.ts` para o hash do script do tema na CSP. Cabeceras (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, `Cache-Control: no-store` na API e CORS pechado cando falta `ALLOWED_ORIGIN` no worker), límites de corpo (`512 KB` en lecturas externas, `32 KB` JSON en Express) e `redirect: 'manual'` verificados sen atopar fallos.
+- **Cadea de subministración (`.github/workflows/`, `pnpm-workspace.yaml`):** todas as actions están fixadas a commit SHA con versión comentada, `persist-credentials: false`, permisos mínimos, `wrangler@4.158.0` exacto, `ubuntu-24.04` fixado, `pnpm install --frozen-lockfile` e `allowBuilds: { esbuild: false }`.
+- **Alerta de Dependabot #14 e PR #51 (`terser` `5.50.0` → `5.51.4`, `GHSA-6jpm-p5cq-9q44` / `CVE-2026-140012`):** `terser` entra só en desenvolvemento/compilación vía `workbox-build` (`@rollup/plugin-terser`) e como peer opcional de `vite`; sen sourcemaps de cliente en `vite.config.ts` nin segredos no código público, o risco real é mínimo. A PR #51 toca só `pnpm-lock.yaml`, pasou os 7 traballos do CI en verde e reorientouse de `main` a `develop` antes de fundila en `develop` (`terser@5.51.4` resolto en `pnpm-lock.yaml`).
+
+### Documentado
+
+- **`SECURITY.md`:** engadida a sección *Cryptography and post-quantum posture* co estado actual (exposición HNDL practicamente nula, transporte TLS híbrido `X25519MLKEM768` e futuros *Merkle Tree Certificates* de Cloudflare Workers en `worker/index.ts` fronte a GitHub Pages) e os requisitos para futuro Web Push (rotación de claves VAPID sen acoplamento) ou backend propio (proxy con TLS 1.3 `X25519MLKEM768`, claves/tokens rotables con prefixo de versión e cifrado simétrico ≥ 256 bits).
+- **`README.md`:** resumo equivalente en `Seguridade` e referencias cruzadas en «Que o móbil vibre coa aplicación pechada» e «Historial de fiabilidade».
+
+### Verificación
+
+- As cinco portas en verde despois da última edición: `tsc --noEmit`, `tools/checkPolicy.ts` (26 políticas), `tools/runTests.ts` (208 comprobacións en 8 copias), `check:deep` e `build`.

@@ -84,3 +84,26 @@ build anything. Every action is pinned to a commit, with its version beside it, 
 job that holds the deploy token runs an exact `wrangler`, in the `cloudflare` environment.
 That is where the token belongs, and Settings → Environments lets only `main` deploy from it. `pnpm run check:policy` fails if any of that comes loose
 in the workflows.
+
+## Cryptography and post-quantum posture
+
+- **Current exposure is practically nil.** The app has no accounts, no passwords, no
+  analytics, and no personal data in transit or on a server: everything is computed in the
+  browser from public timetables, so *Harvest Now, Decrypt Later* (HNDL) exposure on user
+  data does not arise. The only cryptographic call in the codebase is SHA-256 at build and
+  server start time (`src/security/csp.ts`) to digest the single inline theme script for the
+  Content Security Policy.
+- **Transport (static site and API worker).** GitHub Pages (`urbanos-lugo.github.io`) serves
+  public static assets under GitHub Pages' managed TLS. The read-only `GET` proxy
+  (`worker/index.ts`) runs on Cloudflare Workers, so it already terminates hybrid
+  post-quantum TLS (`X25519MLKEM768`) and will automatically inherit Cloudflare's
+  post-quantum certificates (Merkle Tree Certificates) in 2027 with no application changes.
+- **Future Web Push.** If server-initiated Web Push is ever added (see `README.md`), design
+  it with **VAPID key rotation** (currently ECDSA P-256) and avoid hard-coupling key
+  formats or storage so it can adopt post-quantum signatures if the standard evolves.
+- **Future backend, database, accounts, or custom domain.** Any future backend holding
+  persistence, history, accounts, or personal data — or any custom domain — must sit behind
+  a reverse proxy terminating **TLS 1.3 with hybrid `X25519MLKEM768`** (Cloudflare,
+  Caddy >= 2.10, or Nginx with OpenSSL >= 3.5 LTS), use **version-prefixed rotatable keys
+  and tokens** for crypto-agility, and protect backups and session or at-rest secrets with
+  **>= 256-bit symmetric encryption** (for example AES-256-GCM or ChaCha20-Poly1305).
