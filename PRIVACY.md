@@ -11,7 +11,7 @@ form one from.
 
 ## Kept on your device, and only there
 
-Seven things are saved in your browser's `localStorage`. They never leave it: nothing in
+Eight things are saved in your browser's `localStorage`. They never leave it: nothing in
 this project reads them and sends them anywhere.
 
 | Key | What it holds |
@@ -23,6 +23,7 @@ this project reads them and sends them anywhere.
 | `urbanos-lugo-lang` | Galician, Spanish or English |
 | `urbanos-lugo-theme` | light, dark or automatic |
 | `urbanos-lugo-start` | the screen the app opens on, if you chose one other than the stops |
+| `urbanos-lugo-feedback-seen` | whether you dismissed or used the home screen feedback prompt |
 
 One of those is not like the others. A stop id means nothing without the dataset it
 indexes into, but `urbanos-lugo-recent-routes` holds the words you typed — and if you
@@ -93,13 +94,18 @@ Opening any web page tells the servers it contacts your IP address. Besides its 
 
 | Host | What for | When |
 | :--- | :--- | :--- |
-| the API, if one is configured (on the published site, `urbanos-lugo-api.urbanos-lugo.workers.dev`) | service notices, and the operator's own minutes behind a QR | each time the app opens, again if it is on screen half an hour later (every two minutes while it does not answer), and when you ask it to check; and on a stop you reached by scanning its pole or by a shared stop link |
+| the API, if one is configured (on the published site, `urbanos-lugo-api.urbanos-lugo.workers.dev`) | service notices, the operator's own minutes behind a QR, and any error report or suggestion you choose to send | each time the app opens, again if it is on screen half an hour later (every two minutes while it does not answer), and when you ask it to check; on a stop you reached by scanning its pole or by a shared stop link; and only when you press "Send" in the feedback form |
 
 That is the whole list. The published site has an API configured, so an ordinary visit
 meets it once, for the notices, and once more for every half hour it stays in use. The map's
 background, its letters and its icons come from this site, as everything else does, so no
 other company learns which part of Lugo you are looking at. The API is not asked to identify
-you, and no identifier of ours travels with any of these requests.
+you, and no identifier of ours travels with any of these requests. If you choose to send
+feedback through the in-app form (`POST /api/feedback`), only the category, the text you
+typed, the interface language, and (when opened from a stop board) that stop's id are sent,
+and the Worker forwards them to GitHub to open an issue in the maintainer's private inbox
+repository; no user account or personal identifier is attached unless you write one in your
+message.
 
 **The typeface used to be on that list** — it came from Google's CDN, so every visit told
 Google you had opened a bus timetable. It is served from this site now

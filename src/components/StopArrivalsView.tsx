@@ -48,6 +48,7 @@ interface StopArrivalsViewProps {
   onOpenAlerts?: () => void;
   /** Ruta, with this stop as the destination. */
   onPlanTo: (stop: BusStop) => void;
+  onOpenFeedback?: (stop: BusStop) => void;
   /** Defer mounting the nearby mini map until user interaction (desktop default stop). */
   deferMiniMap?: boolean;
 }
@@ -85,7 +86,7 @@ interface LineGroup {
 }
 
 
-export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSelectStop, onBack, backTo, isFavorite, onToggleFavorite, viaQr, notices = [], changes = null, onOpenAlerts, onPlanTo, deferMiniMap = false }: StopArrivalsViewProps) {
+export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSelectStop, onBack, backTo, isFavorite, onToggleFavorite, viaQr, notices = [], changes = null, onOpenAlerts, onPlanTo, onOpenFeedback, deferMiniMap = false }: StopArrivalsViewProps) {
   const t = useT();
   const lang = useLang();
   // The lines here that a notice names; with a notice and none of them named, the strip still shows, since its
@@ -638,9 +639,15 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
       <Disclosure frame="rule" className="mt-4" summary={t.arrivals.reportPosition}>
         <p className="text-note text-ink-3">{t.arrivals.positionChecked}</p>
         <p className="mt-1.5 text-note text-ink-3">{t.arrivals.reportNotCouncil}</p>
-        <a href={reportUrl} target="_blank" rel="noopener noreferrer" className="link mt-2">
-          {t.arrivals.reportCta}
-        </a>
+        {onOpenFeedback ? (
+          <button type="button" onClick={() => onOpenFeedback(selectedStop)} className="link mt-2">
+            {t.arrivals.reportCta}
+          </button>
+        ) : (
+          <a href={reportUrl} target="_blank" rel="noopener noreferrer" className="link mt-2">
+            {t.arrivals.reportCta}
+          </a>
+        )}
       </Disclosure>
 
       {anyOverdue && <p className="rule-above mt-4 text-note text-ink-3">{t.common.overdueNote}</p>}

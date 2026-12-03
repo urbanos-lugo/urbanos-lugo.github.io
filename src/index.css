@@ -666,6 +666,7 @@
   .field { min-height: var(--spacing-tap); height: var(--spacing-tap); width: 100%; border: var(--default-border-width) solid var(--c-border); border-radius: var(--radius-control); background-color: var(--c-surface); padding-inline: calc(var(--spacing) * 3.5); font-size: var(--text-body); line-height: var(--text-body--line-height); color: var(--c-ink); }
   .field::placeholder { color: var(--c-ink-3); }
   .field-clock { width: auto; background-color: var(--c-bg); padding-inline: calc(var(--spacing) * 2); font-family: var(--font-mono); }
+  .field-area { height: auto; min-height: calc(var(--spacing) * 28); padding-block: calc(var(--spacing) * 2.5); resize: vertical; }
 
   /* What went wrong with a field or a request, said under it in the warn ink: the camera that
      would not start, a code that matches no stop, a position refused. */

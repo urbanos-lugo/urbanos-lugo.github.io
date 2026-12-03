@@ -57,6 +57,7 @@ import { giveWay, nameAt, nameBox, placeNames, placeOn, sideOf } from '../src/co
 import { syncOfficialAlerts } from '../src/services/alertSyncService';
 import { HOLIDAY_YEARS, buildRuns, dayKind, daysUntilKind, expandHeadway, handoverMinutes, isHoliday, isWithinServiceWindow, lineRunsOn, parseTimeToMinutes, formatMinutes, isoDay, anchorIndex, nextRunAt, scheduledDuration } from '../src/utils/schedule';
 import { MAX_BODY_BYTES, readCapped } from '../src/services/readCapped';
+import { MAX_FEEDBACK_BODY_BYTES, MAX_FEEDBACK_PER_IP, formatFeedbackIssue, resetFeedbackRateLimit, submitFeedback } from '../src/services/feedback';
 import festivos from '../src/data/festivos.json';
 import { holidaysDue } from './checkHolidaysAhead';
 import { noticesReviewDue } from './checkNoticesReviewed';
@@ -2854,12 +2855,15 @@ await okAsync('the worker bundle answers as Cloudflare runs it, with no Node, an
         throw new TypeError('Invalid redirect value, must be one of "follow" or "manual"');
       }
       asked.push(String(input));
+      if (String(input).startsWith('https://api.github.com/repos/')) {
+        return new Response(JSON.stringify({ id: 1, html_url: 'https://github.com/owner/inbox/issues/1' }), { status: 201 });
+      }
       return new Response('<div class="sae-content-info"><div class="sae-content-info-line"><p>13</p></div><div class="sae-content-info-time"><p>7</p></div></div></div>', { status: 200 });
     },
   };
   const sandbox = createContext(web);
   runInContext(outputFiles[0].text, sandbox);
-  const settings = { ALLOWED_ORIGIN: 'https://owner.github.io', DEPLOY_SHA: 'abc1234' };
+  const settings = { ALLOWED_ORIGIN: 'https://owner.github.io', DEPLOY_SHA: 'abc1234', FEEDBACK_REPO: 'owner/inbox', GITHUB_FEEDBACK_TOKEN: 'pat-test' };
   const entry = (sandbox as unknown as { worker: { default: { fetch: (r: Request, env: unknown, ctx: unknown) => Promise<Response> } } }).worker.default;
   const handle = (r: Request) => entry.fetch(r, settings, {});
   const pole = BUS_STOPS.find((s) => poleCode(s))!;
@@ -2880,6 +2884,18 @@ await okAsync('the worker bundle answers as Cloudflare runs it, with no Node, an
   assert(!asked.some((url) => url.includes('concellodelugo.gal')), `the worker asked the council's feed: ${asked.join(', ')}`);
   const malformed = await handle(new Request('https://api.example/api/paradas/%E0%A4%A/agora'));
   assert(malformed.status === 400, `a malformed stop code came back ${malformed.status}, not 400`);
+
+  const preflight = await handle(new Request('https://api.example/api/feedback', { method: 'OPTIONS', headers: { origin: settings.ALLOWED_ORIGIN } }));
+  assert(preflight.status === 204 && preflight.headers.get('access-control-allow-methods') === 'POST, OPTIONS', `feedback preflight came back ${preflight.status}`);
+  const crossOrigin = await handle(new Request('https://api.example/api/feedback', { method: 'POST', headers: { origin: 'https://evil.example', 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'problem', message: 'Falla algo na parada' }) }));
+  assert(crossOrigin.status === 403, `cross-origin feedback came back ${crossOrigin.status}`);
+  const wrongType = await handle(new Request('https://api.example/api/feedback', { method: 'POST', headers: { origin: settings.ALLOWED_ORIGIN, 'content-type': 'text/plain' }, body: 'hola' }));
+  assert(wrongType.status === 415, `text/plain feedback came back ${wrongType.status}`);
+  const tooBig = await handle(new Request('https://api.example/api/feedback', { method: 'POST', headers: { origin: settings.ALLOWED_ORIGIN, 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'problem', message: 'a'.repeat(MAX_FEEDBACK_BODY_BYTES + 10) }) }));
+  assert(tooBig.status === 413, `oversized feedback came back ${tooBig.status}`);
+  const accepted = await handle(new Request('https://api.example/api/feedback', { method: 'POST', headers: { origin: settings.ALLOWED_ORIGIN, 'content-type': 'application/json', 'cf-connecting-ip': '198.51.100.7' }, body: JSON.stringify({ kind: 'suggestion', message: 'Mellorar a busca de rúas', stopId: pole.id, lang: 'gl' }) }));
+  const acceptedBody = await accepted.json() as Record<string, unknown>;
+  assert(accepted.status === 201 && acceptedBody.ok === true && !JSON.stringify(acceptedBody).includes('github.com'), `valid feedback came back ${accepted.status}: ${JSON.stringify(acceptedBody)}`);
 });
 
 /** One request to a local server, path sent as written: a client that normalises `..` away cannot test a guard against it. */
@@ -2989,6 +3005,10 @@ await okAsync('the built server sends its policy and headers, and keeps the rate
     assert(malformed.status === 400 && /json/.test(String(malformed.headers['content-type'])), `a malformed address came back ${malformed.status}`);
     const big = await ask(server.port, '/api/health', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ x: 'y'.repeat(40_000) }) });
     assert(big.status === 413, `a 40 KB body came back ${big.status}`);
+    const badFeedback = await ask(server.port, '/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'problem', message: 'abc' }) });
+    assert(badFeedback.status === 400, `short feedback came back ${badFeedback.status}`);
+    const unconfiguredFeedback = await ask(server.port, '/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'problem', message: 'A parada non coincide co poste.' }) });
+    assert(unconfiguredFeedback.status === 503, `unconfigured feedback came back ${unconfiguredFeedback.status}`);
 
     // The compressed copy is served where it exists, so the next question is not answered by its absence.
     const app = await ask(server.port, '/app.js', { headers: { 'accept-encoding': 'br' } });
@@ -5736,6 +5756,48 @@ ok('the planner answers the same across the worker as on the page', () => {
   const viaTable = answerJob({ ...job, measured });
   assert.deepEqual(viaTable, planTrips('Praza Maior', 'HULA', { arriveBy: 10 * 60, lang: 'gl', now, measuredWalkToStop: (id) => measured[id] }));
   assert.notDeepEqual(viaTable, direct, 'a 25-minute walk to the first stop changed nothing: the table never reached the planner');
+});
+
+await okAsync('feedback formatting, validation, honeypot, rate limits and GitHub delivery', async () => {
+  const stop = BUS_STOPS.find((s) => poleCode(s))!;
+  const issue = formatFeedbackIssue('problem', '```text\n@everyone\n```\nA marquesiña está na outra beirarrúa.', stop, 'gl');
+  assert(issue.title.startsWith(`[Problema] ${stop.name} —`), `unexpected issue title: ${issue.title}`);
+  assert(issue.body.includes('````text\n'), 'backticks inside the message escaped the markdown fence');
+  assert(issue.body.includes(stop.id) && issue.body.includes(poleCode(stop)!), 'stop metadata missing from issue body');
+
+  resetFeedbackRateLimit();
+  const savedFetch = globalThis.fetch;
+  const calls: { url: string; init?: RequestInit }[] = [];
+  globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
+    calls.push({ url: String(input), init });
+    return new Response(JSON.stringify({ html_url: 'https://github.com/urbanos-lugo/buzon/issues/42' }), { status: 201 });
+  }) as typeof fetch;
+  try {
+    const bad = await submitFeedback({ kind: 'other', message: 'hola mundo' }, { token: 't', repo: 'urbanos-lugo/buzon' }, '198.51.100.1');
+    assert.equal(bad.status, 400);
+
+    const bot = await submitFeedback({ kind: 'problem', message: 'spam message', website: 'https://spam.example' }, { token: 't', repo: 'urbanos-lugo/buzon' }, '198.51.100.1');
+    assert.equal(bot.status, 200);
+    assert.equal(calls.length, 0, 'honeypot should not call GitHub');
+
+    const unconfigured = await submitFeedback({ kind: 'suggestion', message: 'Engadir horario de festivos' }, {}, '198.51.100.1');
+    assert.equal(unconfigured.status, 503);
+
+    for (let i = 0; i < MAX_FEEDBACK_PER_IP; i++) {
+      const okRes = await submitFeedback({ kind: 'suggestion', message: `Suxestión válida número ${i + 1}`, stopId: stop.id, lang: 'gl' }, { token: 'pat-xyz', repo: 'urbanos-lugo/buzon' }, '198.51.100.2', 100_000);
+      assert.equal(okRes.status, 201);
+      assert.deepEqual(okRes.body, { ok: true });
+    }
+    assert.equal(calls.length, MAX_FEEDBACK_PER_IP);
+    assert.equal(calls[0].url, 'https://api.github.com/repos/urbanos-lugo/buzon/issues');
+    assert.equal(calls[0].init?.redirect, 'manual');
+
+    const limited = await submitFeedback({ kind: 'suggestion', message: 'Unha cuarta mensaxe seguida' }, { token: 'pat-xyz', repo: 'urbanos-lugo/buzon' }, '198.51.100.2', 100_000);
+    assert.equal(limited.status, 429);
+  } finally {
+    globalThis.fetch = savedFetch;
+    resetFeedbackRateLimit();
+  }
 });
 
 {

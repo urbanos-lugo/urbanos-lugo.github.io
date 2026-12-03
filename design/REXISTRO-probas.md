@@ -7528,3 +7528,18 @@ Revisouse a postura de seguridade e criptoaxilidade do repositorio sen engadir d
 ### Verificación
 
 - As cinco portas en verde despois da última edición: `tsc --noEmit`, `tools/checkPolicy.ts` (26 políticas), `tools/runTests.ts` (208 comprobacións en 8 copias), `check:deep` e `build`.
+
+## Rolda 103: Formulario de avisos e suxestións sen conta (`POST /api/feedback`) — 3 de decembro de 2026
+
+Engadiuse un formulario modal propio para enviar problemas ou suxestións sen conta de GitHub e sen terceiros, mantendo a ligazón `mailto:urbanos-lugo@proton.me` como respaldo automático sen rede ou sen configurar.
+
+### Cambiado
+
+- **Servizo e API (`src/services/feedback.ts`, `src/services/readCapped.ts`, `worker/index.ts`, `server.ts`, `.github/workflows/deploy-worker.yml`, `wrangler.toml`):** `POST /api/feedback` (e `OPTIONS` no worker) con comprobación estrita de `ALLOWED_ORIGIN`, límite de corpo de 4 KB, *honeypot*, límite por IP (3 envíos / 10 min) e global por illamento (30 / hora), corpo cercado en Markdown seguro e creación de issue no repositorio privado de buzón (`FEEDBACK_REPO` + `GITHUB_FEEDBACK_TOKEN`), sen devolver nunca a URL nin o nome do buzón privado ao cliente.
+- **Interface e dicionarios (`src/components/FeedbackModal.tsx`, `src/components/StopHome.tsx`, `src/components/StopArrivalsView.tsx`, `src/components/ui/AboutProject.tsx`, `src/components/MenuDrawer.tsx`, `src/components/FaresView.tsx`, `src/App.tsx`, `src/utils/storage.ts`, `src/index.css`, `src/i18n/{gl,es,en}.ts`):** diálogo modal accesible (`useDialog`, `Segmented` Problema/Suxestión, nota sobre `buslugo.com`, contexto opcional de parada, `.field-area` e respaldo `mailto:`); acceso desde menú, «Tarifas e info» e «parada mal colocada»; e aviso descartable ao pé de `StopHome` que aparece só tras uso demostrado (`saved.length >= 1 || recent.length >= 2`, nunca na primeira visita en frío) e persiste en `urbanos-lugo-feedback-seen`.
+- **Documentación e probas (`PRIVACY.md`, `SECURITY.md`, `README.md`, `tools/test.ts`):** actualizada a táboa de `localStorage` e a descrición da API en `PRIVACY.md`, o modelo de ameazas en `SECURITY.md` e a estrutura/despregue en `README.md`; engadidas comprobacións unitarias, no worker sen Node e en `server.ts`.
+
+### Comprobado
+
+- As cinco portas: `tsc --noEmit`, `tools/checkPolicy.ts` (26 políticas), `build`, `tools/runTests.ts` (209 comprobacións en 8 copias, `13.4 s`) e `check:deep`.
+- `audit:browser` (`AUDIT_STATES=paradas/inicio|paradas/gardadas|paradas/menu|tarifas` + secuencias e viaxes, `PORT=3002`): 22 medidas sobre 15 estados e 4 pasadas (`1.962` textos, `948` controis), **0 achados WCAG 2.2 A/AA**, 0 obxectivos baixo 44 px, 0 incumprimentos de `PRIVACY.md` / `DATA.md` / `SECURITY.md`.

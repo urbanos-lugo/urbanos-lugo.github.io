@@ -1,7 +1,8 @@
 # The API on Cloudflare Workers, deployed by .github/workflows/deploy-worker.yml.
 # What goes up is the bundle `pnpm run worker:build` makes, as it is: the same file the
 # suite runs with no Node in it, so wrangler does not bundle it a second time.
-# ALLOWED_ORIGIN and DEPLOY_SHA are not here: the workflow passes them on every deploy.
+# ALLOWED_ORIGIN, DEPLOY_SHA and FEEDBACK_REPO are not here: the workflow passes them on
+# every deploy, and GITHUB_FEEDBACK_TOKEN lives as a Worker secret in Cloudflare.
 name = "urbanos-lugo-api"
 main = "worker/dist/worker.js"
 no_bundle = true

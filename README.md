@@ -975,6 +975,7 @@ non chama ningunha.
 │   │   ├── AlertsView.tsx          avisos do servizo e cortes anunciados polo Concello
 │   │   ├── FaresView.tsx           tarifas, normas a bordo e contacto
 │   │   ├── FavoritesDrawer.tsx     favoritos
+│   │   ├── FeedbackModal.tsx       formulario de problemas e suxestións sen conta
 │   │   ├── QrScannerModal.tsx      escáner QR
 │   │   ├── ErrorBoundary.tsx       illa un fallo nunha pestana sen tirar a app
 │   │   └── navSections.ts          as seccións, nun sitio: rail, barra e menú
@@ -995,6 +996,7 @@ non chama ningunha.
 │   │   └── transitData.ts          carga dos datos + tarifas
 │   ├── services/
 │   │   ├── alertSyncService.ts     avisos oficiais (só servidor)
+│   │   ├── feedback.ts             envío de avisos e suxestións ao buzón privado en GitHub
 │   │   ├── operatorTimes.ts        os minutos do operador detrás do QR
 │   │   ├── readCapped.ts           teito de 512 KB en cada lectura de fóra
 │   │   ├── stopAlarm.ts            alarma de proximidade á parada
@@ -1404,6 +1406,7 @@ levaba directo a Ruta.
 | `GET` | `/api/alerts` | Avisos oficiais (`?refresh=true` forza) |
 | `GET` | `/api/paradas/:code/agora` | Os minutos que dá a páxina do operador detrás do QR dese poste |
 | `GET` | `/api/fares` | Tarifas |
+| `POST` | `/api/feedback` | Envío de erro ou suxestión ao buzón privado (`FEEDBACK_REPO` + `GITHUB_FEEDBACK_TOKEN`) |
 
 Os QR dos postes apuntan á páxina do operador, non a este servidor.
 
@@ -1994,6 +1997,10 @@ rexéitao: falla pechado, e tampouco garda esa resposta en ningunha caché, que 
 servindo despois de posta a variable. Tamén `DEPLOY_SHA`, e `GET /api/version` devólveo:
 «está xa o worker novo?» é un `curl`. A páxina leva o mesmo dato en `<meta name="build">`
 cando a constrúe o workflow. A API queda en `https://urbanos-lugo-api.<subdominio>.workers.dev`.
+Para activar o formulario de erros e suxestións sen conta (`POST /api/feedback`), basta
+cun repositorio privado de buzón na variable `FEEDBACK_REPO` (p. ex. `urbanos-lugo/buzon`)
+e o seu token *fine-grained* (`Issues: Read and write` só nese repo) como segredo
+`GITHUB_FEEDBACK_TOKEN` no Worker de Cloudflare.
 
 E na build do sitio, a variable de repositorio `API_ORIGIN` co enderezo do despregue. Iso
 fai dúas cousas á vez: as peticións van alí en lugar de a carón da páxina, e ese mesmo

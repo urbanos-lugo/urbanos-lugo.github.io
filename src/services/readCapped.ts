@@ -5,7 +5,7 @@
  */
 export const MAX_BODY_BYTES = 512 * 1024;
 
-export async function readCapped(res: Response, maxBytes = MAX_BODY_BYTES): Promise<string> {
+export async function readCapped(res: Pick<Response, 'body' | 'text'>, maxBytes = MAX_BODY_BYTES): Promise<string> {
   if (!res.body) return (await res.text()).slice(0, maxBytes);
   const reader = res.body.getReader();
   const decoder = new TextDecoder();

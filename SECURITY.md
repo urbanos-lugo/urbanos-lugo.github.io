@@ -19,14 +19,20 @@ that list to what the app writes, screen by screen.
 So the interesting surface is small:
 
 - **The Express server** in `server.ts`, if you self-host it, and **the worker** in
-  `worker/index.ts`, which answers the same two endpoints for the static site when one is
+  `worker/index.ts`, which answers the same endpoints for the static site when one is
   configured, on Cloudflare Workers. Both read outside sources on the browser's behalf, because CORS stops the
   browser doing it: buslugo.com, the operator's own stop page behind the QR stickers, and,
   from `server.ts` only, the council's list of news (the worker stopped asking the council in
   October 2026: from there it never answered). Every one of those reads goes to a fixed host, follows no
   redirect, and is capped at 512 KB and timed out;
   buslugo.com and that list are read at most once a minute, and the stop page at most 120
-  times a minute, per server process or worker instance, however many people ask. Anything
+  times a minute, per server process or worker instance, however many people ask. Both also
+  expose `POST /api/feedback` (`src/services/feedback.ts`), which checks `ALLOWED_ORIGIN`
+  strictly on the worker, caps payloads at 4 KB, discards honeypot submissions, enforces
+  per-IP and per-instance rate limits, fences user text inside Markdown code blocks, and
+  forwards valid reports to a private GitHub inbox repository (`FEEDBACK_REPO`) using a
+  fine-grained token (`GITHUB_FEEDBACK_TOKEN` stored as a Cloudflare Worker secret, scoped
+  only to `Issues: Read and write` on that private repo; never returned to callers). Anything
   that gets either of them to read a file, run a command, hammer an outside host, or spend
   a long time on one request is worth a report. `pnpm dev` listens on localhost only, Vite's
   socket included, because in development Vite serves every file in the working tree, ignored

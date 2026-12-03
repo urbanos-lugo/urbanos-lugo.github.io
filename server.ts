@@ -7,6 +7,7 @@ import { getArrivalsForStop } from './src/utils/arrivals';
 import { getScheduledBuses } from './src/utils/vehicles';
 import { planTrips } from './src/utils/planner';
 import { syncOfficialAlerts } from './src/services/alertSyncService';
+import { submitFeedback } from './src/services/feedback';
 import { operatorTimesResponse } from './src/services/operatorTimes';
 import { MAX_QUERY_LENGTH } from './src/utils/searchUtils';
 import { CSP_HEADER } from './src/security/csp';
@@ -118,6 +119,15 @@ async function startServer() {
     return res.status(status).json(body);
   });
   app.get('/api/fares', (_req, res) => res.json(FARE_INFO));
+  app.post('/api/feedback', async (req, res) => {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const { status, body } = await submitFeedback(
+      req.body,
+      { token: process.env.GITHUB_FEEDBACK_TOKEN, repo: process.env.FEEDBACK_REPO },
+      ip,
+    );
+    return res.status(status).json(body);
+  });
   // Unknown API paths must not fall through to the SPA shell.
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Unknown endpoint' }));
 

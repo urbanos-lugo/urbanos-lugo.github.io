@@ -34,7 +34,7 @@ const Bullets = ({ title, lines, hollow = false }: { title: string; lines: strin
 );
 
 /** How the service works: what it costs, what is asked of the people on board, and who to ask when something is wrong. */
-export function FaresView({ onOpenLine }: { onOpenLine?: (line: BusLine) => void }) {
+export function FaresView({ onOpenLine, onOpenFeedback }: { onOpenLine?: (line: BusLine) => void; onOpenFeedback?: () => void }) {
   const t = useT();
   const lang = useLang();
   // Only two of the eight card strings interpolate a number, so only those are functions.
@@ -189,7 +189,7 @@ export function FaresView({ onOpenLine }: { onOpenLine?: (line: BusLine) => void
               {t.fares.aboutTitle}
             </SectionTitle>
             <div className="flex flex-col gap-1 text-label text-ink-2">
-              <AboutProject />
+              <AboutProject onOpenFeedback={onOpenFeedback} />
             </div>
           </div>
         </div>

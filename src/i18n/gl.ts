@@ -43,7 +43,7 @@ export const gl = {
     unofficial: 'Proxecto non oficial: nin AULUSA / Monbus nin o Concello de Lugo o fan nin o avalan.',
     privacy: 'A túa localización non sae deste dispositivo. Nin sequera para trazar o camiño a pé.',
     sourceCode: 'Código, licenzas e privacidade',
-    reportProblem: 'Avisar dun erro na app',
+    reportProblem: 'Enviar un erro ou suxestión',
     contact: (email: string) => `Contacto: ${email}`,
   },
 
@@ -617,7 +617,7 @@ export const gl = {
     /** The poles on the board's map, as a list a keyboard can reach. */
     polesNearby: 'Outros postes aquí preto',
     reportPosition: 'Esta parada non está onde debería?',
-    reportCta: 'Abrir un aviso no repositorio',
+    reportCta: 'Avisar desde aquí',
     reportNotCouncil:
       'O aviso chega a quen mantén esta aplicación, que non ten relación co Concello de Lugo nin co operador. Calquera trámite oficial hai que facelo con eles.',
     precisionNote:
@@ -697,6 +697,33 @@ export const gl = {
     body: 'Non puidemos amosar esta parte da aplicación. O resto segue funcionando: proba a recargar ou a cambiar de sección.',
     reload: 'Recargar',
     official: 'Consultar en buslugo.com',
+  },
+
+  feedback: {
+    title: 'Enviar un aviso ou suxestión',
+    subtitle: 'Sen conta nin rexistro. Chega directamente a quen mantén a web.',
+    close: 'Pechar formulario',
+    kindLabel: 'Que queres enviar?',
+    problem: 'Problema',
+    suggestion: 'Suxestión',
+    serviceNote: 'Se un bus non pasou ou é unha queixa do servizo, cómpre acudir a buslugo.com; aquí arránxase o que falla ou falta na app.',
+    stopContext: (name: string) => `Parada adxunta: ${name}`,
+    messageLabel: 'Comentario',
+    messagePlaceholder: 'Conta que pasou ou que botaches en falta…',
+    tooShort: (min: number) => `Escribe polo menos ${min} caracteres.`,
+    charCount: (used: number, max: number) => `${used}/${max}`,
+    send: 'Enviar',
+    sending: 'Enviando…',
+    sentTitle: 'Recibido, grazas por avisar.',
+    sentBody: 'O teu comentario quedou rexistrado sen ningún dato persoal.',
+    done: 'Listo',
+    errorOffline: 'Agora mesmo non hai conexión para envialo automaticamente.',
+    errorRateLimit: 'Fixeches varios envíos seguidos. Agarda uns minutos antes de probar outra vez.',
+    errorGeneric: 'Non se puido enviar automaticamente agora mesmo.',
+    mailtoFallback: 'Enviar polo correo electrónico',
+    promptText: 'Viches un erro nos horarios, nunha parada ou tes unha suxestión?',
+    promptCta: 'Escribir sen conta',
+    dismissPrompt: 'Ocultar aviso de comentarios',
   },
 
   common: {

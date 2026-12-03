@@ -29,7 +29,7 @@ export const es: Dict = {
     unofficial: 'Proyecto no oficial: ni AULUSA / Monbus ni el Ayuntamiento de Lugo lo hacen ni lo avalan.',
     privacy: 'Tu ubicación no sale de este dispositivo. Ni siquiera para trazar el camino a pie.',
     sourceCode: 'Código, licencias y privacidad',
-    reportProblem: 'Avisar de un error en la app',
+    reportProblem: 'Enviar un error o sugerencia',
     contact: (email: string) => `Contacto: ${email}`,
   },
 
@@ -548,7 +548,7 @@ export const es: Dict = {
     stopMapTitle: 'Dónde está este poste',
     polesNearby: 'Otros postes aquí cerca',
     reportPosition: '¿Esta parada no está donde debería?',
-    reportCta: 'Abrir un aviso en el repositorio',
+    reportCta: 'Avisar desde aquí',
     reportNotCouncil:
       'El aviso llega a quien mantiene esta aplicación, que no tiene relación con el Concello de Lugo ni con el operador. Cualquier trámite oficial hay que hacerlo con ellos.',
     precisionNote:
@@ -623,6 +623,33 @@ export const es: Dict = {
     body: 'No hemos podido mostrar esta parte de la aplicación. El resto sigue funcionando: prueba a recargar o a cambiar de sección.',
     reload: 'Recargar',
     official: 'Consultar en buslugo.com',
+  },
+
+  feedback: {
+    title: 'Enviar un error o sugerencia',
+    subtitle: 'Sin cuenta ni registro. Llega directamente a quien mantiene la web.',
+    close: 'Cerrar formulario',
+    kindLabel: '¿Qué quieres enviar?',
+    problem: 'Problema',
+    suggestion: 'Sugerencia',
+    serviceNote: 'Si un bus no pasó o es una queja del servicio, hay que acudir a buslugo.com; aquí se arregla lo que falla o falta en la app.',
+    stopContext: (name: string) => `Parada adjunta: ${name}`,
+    messageLabel: 'Comentario',
+    messagePlaceholder: 'Cuenta qué pasó o qué echaste en falta…',
+    tooShort: (min: number) => `Escribe al menos ${min} caracteres.`,
+    charCount: (used: number, max: number) => `${used}/${max}`,
+    send: 'Enviar',
+    sending: 'Enviando…',
+    sentTitle: 'Recibido, gracias por avisar.',
+    sentBody: 'Tu comentario ha quedado registrado sin ningún dato personal.',
+    done: 'Listo',
+    errorOffline: 'Ahora mismo no hay conexión para enviarlo automáticamente.',
+    errorRateLimit: 'Has hecho varios envíos seguidos. Espera unos minutos antes de intentarlo de nuevo.',
+    errorGeneric: 'No se pudo enviar automáticamente ahora mismo.',
+    mailtoFallback: 'Enviar por correo electrónico',
+    promptText: '¿Has visto algún fallo en los horarios, en una parada o tienes una sugerencia?',
+    promptCta: 'Escribir sin cuenta',
+    dismissPrompt: 'Ocultar aviso de comentarios',
   },
 
   common: {

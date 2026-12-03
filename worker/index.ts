@@ -6,7 +6,9 @@
  * unchanged.
  */
 import { syncOfficialAlerts } from '../src/services/alertSyncService';
+import { MAX_FEEDBACK_BODY_BYTES, submitFeedback } from '../src/services/feedback';
 import { operatorTimesResponse } from '../src/services/operatorTimes';
+import { readCapped } from '../src/services/readCapped';
 
 /**
  * How long the edge keeps an answer. The services' own caches live in a module, and an
@@ -15,10 +17,12 @@ import { operatorTimesResponse } from '../src/services/operatorTimes';
  */
 const EDGE_SECONDS = { alerts: 30 * 60, unreachable: 60, operator: 20 };
 
-/** What the deployment passes with every request (deploy-worker.yml). */
+/** What the deployment passes with every request (deploy-worker.yml + Cloudflare secret). */
 interface Settings {
   ALLOWED_ORIGIN?: string;
   DEPLOY_SHA?: string;
+  FEEDBACK_REPO?: string;
+  GITHUB_FEEDBACK_TOKEN?: string;
 }
 
 /** Never store an answer no browser will accept: an answer without a usable allow-origin is not stale, it is unusable. */
@@ -42,6 +46,47 @@ export async function handle(request: Request, env: Settings = {}): Promise<Resp
   const url = new URL(request.url);
   /** The one site allowed to call this. No default on purpose: unset, the response carries no allow-origin and a browser refuses it. */
   const ALLOWED_ORIGIN = env.ALLOWED_ORIGIN ?? '';
+  const sameOrigin = Boolean(ALLOWED_ORIGIN) && request.headers.get('origin') === ALLOWED_ORIGIN;
+
+  if (url.pathname === '/api/feedback') {
+    if (request.method === 'OPTIONS') {
+      if (!sameOrigin) return json({ error: 'Forbidden' }, 403, 0, ALLOWED_ORIGIN);
+      return new Response(null, {
+        status: 204,
+        headers: {
+          'access-control-allow-origin': ALLOWED_ORIGIN,
+          'access-control-allow-methods': 'POST, OPTIONS',
+          'access-control-allow-headers': 'content-type',
+          'access-control-max-age': '86400',
+          vary: 'Origin',
+          'x-content-type-options': 'nosniff',
+        },
+      });
+    }
+    if (request.method !== 'POST') return json({ error: 'Only POST' }, 405, 0, ALLOWED_ORIGIN);
+    if (!sameOrigin) return json({ error: 'Forbidden' }, 403, 0, ALLOWED_ORIGIN);
+    if (!(request.headers.get('content-type') ?? '').toLowerCase().includes('application/json')) {
+      return json({ error: 'Unsupported media type' }, 415, 0, ALLOWED_ORIGIN);
+    }
+    const raw = await readCapped(request, MAX_FEEDBACK_BODY_BYTES + 1);
+    if (new TextEncoder().encode(raw).byteLength > MAX_FEEDBACK_BODY_BYTES) {
+      return json({ error: 'Payload too large' }, 413, 0, ALLOWED_ORIGIN);
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return json({ error: 'Invalid JSON' }, 400, 0, ALLOWED_ORIGIN);
+    }
+    const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
+    const { status, body } = await submitFeedback(
+      parsed,
+      { token: env.GITHUB_FEEDBACK_TOKEN, repo: env.FEEDBACK_REPO },
+      ip,
+    );
+    return json(body, status, 0, ALLOWED_ORIGIN);
+  }
+
   if (request.method !== 'GET') return json({ error: 'Only GET' }, 405, 0, ALLOWED_ORIGIN);
 
   // `caches.open(name)` is the web standard; the allowed origin goes in the key because it goes in the response.

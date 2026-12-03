@@ -10,7 +10,7 @@ const link = 'flex min-h-tap items-center self-start underline decoration-dotted
  * up, so on a computer the reader was never told the app is unofficial, nor shown the code or
  * a way to write. A fragment, so it falls into the column of whichever block holds it.
  */
-export function AboutProject() {
+export function AboutProject({ onOpenFeedback }: { onOpenFeedback?: () => void }) {
   const t = useT();
   return (
     <>
@@ -19,10 +19,16 @@ export function AboutProject() {
       <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className={`mt-0.5 ${link}`}>
         {t.menu.sourceCode}
       </a>
-      {/* The chooser, not a blank issue: it sends a complaint about the service to buslugo.com first. */}
-      <a href={`${REPO_URL}/issues/new/choose`} target="_blank" rel="noopener noreferrer" className={link}>
-        {t.menu.reportProblem}
-      </a>
+      {onOpenFeedback ? (
+        <button type="button" onClick={onOpenFeedback} className={`${link} text-left`}>
+          {t.menu.reportProblem}
+        </button>
+      ) : (
+        /* The chooser, not a blank issue: it sends a complaint about the service to buslugo.com first. */
+        <a href={`${REPO_URL}/issues/new/choose`} target="_blank" rel="noopener noreferrer" className={link}>
+          {t.menu.reportProblem}
+        </a>
+      )}
       <a href={`mailto:${CONTACT_EMAIL}`} className={link}>
         {t.menu.contact(CONTACT_EMAIL)}
       </a>

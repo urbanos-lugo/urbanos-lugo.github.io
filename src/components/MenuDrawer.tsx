@@ -17,13 +17,14 @@ interface MenuDrawerProps extends SettingsProps {
   /** To the first screen of the tab the app opens on. */
   onHome: () => void;
   alertCount: number;
+  onOpenFeedback: () => void;
 }
 
 /**
  * Everything consulted now and then, out of the way of everything consulted every time.
  * Favourites are deliberately NOT here: they are the home screen.
  */
-export function MenuDrawer({ open, onClose, onOpenTab, onHome, alertCount, ...settings }: MenuDrawerProps) {
+export function MenuDrawer({ open, onClose, onOpenTab, onHome, alertCount, onOpenFeedback, ...settings }: MenuDrawerProps) {
   const t = useT();
   const lang = useLang();
 
@@ -76,7 +77,12 @@ export function MenuDrawer({ open, onClose, onOpenTab, onHome, alertCount, ...se
         <span>{t.menu.sourceGeometry}</span>
         <span>{t.menu.sourceNoGps}</span>
         <div className="mt-2 flex flex-col gap-1 border-t border-line pt-2">
-          <AboutProject />
+          <AboutProject
+            onOpenFeedback={() => {
+              onClose();
+              onOpenFeedback();
+            }}
+          />
         </div>
       </div>
     </Drawer>

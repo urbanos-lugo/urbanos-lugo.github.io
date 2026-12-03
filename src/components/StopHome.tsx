@@ -11,6 +11,7 @@ import { useLang, useT } from '../i18n';
 import { useClock } from '../hooks/useClock';
 import { LazyNearbyMiniMap } from './Map/LazyNearbyMiniMap';
 import { LineBadge, lineTint } from './ui/LineBadge';
+import { CloseButton, Notice } from './ui/controls';
 import { EmptyState } from './ui/EmptyState';
 import { NameStack } from './ui/NameStack';
 import { Approx } from './ui/Provenance';
@@ -30,6 +31,9 @@ interface StopHomeProps {
   onOpenQrScanner: () => void;
   /** The operator's notices read out, as the board gets them: a saved stop's bus that will not call there is struck through here too. */
   changes?: NoticeChanges | null;
+  showFeedbackPrompt?: boolean;
+  onOpenFeedback?: () => void;
+  onDismissFeedbackPrompt?: () => void;
 }
 
 /** How many departures to show per saved stop before it becomes a wall of numbers. */
@@ -75,7 +79,7 @@ function StopRow({ stop, onSelect, trailing, rank }: { stop: BusStop; onSelect: 
  * already showing their next departures. Saved stops sit above "near me" on purpose:
  * geolocation takes a second, needs a permission and can be refused.
  */
-export function StopHome({ favoriteStopIds, favoriteLineIds, onSelectLine, recentStopIds, onClearRecent, onRestoreRecent, onSelectStop, onOpenQrScanner, changes = null }: StopHomeProps) {
+export function StopHome({ favoriteStopIds, favoriteLineIds, onSelectLine, recentStopIds, onClearRecent, onRestoreRecent, onSelectStop, onOpenQrScanner, changes = null, showFeedbackPrompt, onOpenFeedback, onDismissFeedbackPrompt }: StopHomeProps) {
   const t = useT();
   const lang = useLang();
   const now = useClock(30_000); // the boards below recompute on every render, so a tick is enough
@@ -319,6 +323,21 @@ export function StopHome({ favoriteStopIds, favoriteLineIds, onSelectLine, recen
             />
           ))}
         </ul>
+      )}
+
+      {/* Shown only after demonstrated use (never on a cold first visit) and dismissible permanently. */}
+      {showFeedbackPrompt && onOpenFeedback && onDismissFeedbackPrompt && (saved.length >= 1 || recent.length >= 2) && (
+        <Notice className="mt-6">
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="text-note text-ink-2">{t.feedback.promptText}</p>
+              <button type="button" onClick={onOpenFeedback} className="link mt-0.5">
+                {t.feedback.promptCta}
+              </button>
+            </div>
+            <CloseButton label={t.feedback.dismissPrompt} onClick={onDismissFeedbackPrompt} className="-mr-1.5 -mt-1.5" />
+          </div>
+        </Notice>
       )}
     </div>
   );

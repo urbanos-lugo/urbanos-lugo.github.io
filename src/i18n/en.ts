@@ -40,7 +40,7 @@ export const en: Dict = {
     unofficial: 'Unofficial project: not made or endorsed by AULUSA / Monbus or Lugo city council.',
     privacy: 'Your location stays on this device. Not even to trace the walking route.',
     sourceCode: 'Code, licences and privacy',
-    reportProblem: 'Report a problem with the app',
+    reportProblem: 'Send an error or suggestion',
     contact: (email: string) => `Contact: ${email}`,
   },
 
@@ -559,7 +559,7 @@ export const en: Dict = {
     stopMapTitle: 'Where this pole is',
     polesNearby: 'Other poles close by',
     reportPosition: 'Is this stop in the wrong place?',
-    reportCta: 'Open a report on the repository',
+    reportCta: 'Report from here',
     reportNotCouncil:
       'The report reaches whoever maintains this app, which has no connection to the Concello de Lugo or to the operator. Anything official has to go to them.',
     precisionNote:
@@ -632,6 +632,33 @@ export const en: Dict = {
     body: 'We could not show this part of the app. The rest still works: try reloading, or switch to another section.',
     reload: 'Reload',
     official: 'Check buslugo.com',
+  },
+
+  feedback: {
+    title: 'Send an error or suggestion',
+    subtitle: 'No account needed. It goes straight to who maintains this site.',
+    close: 'Close form',
+    kindLabel: 'What would you like to send?',
+    problem: 'Problem',
+    suggestion: 'Suggestion',
+    serviceNote: 'If a bus did not arrive or you have a complaint about the service, contact buslugo.com; this form is for app errors or suggestions.',
+    stopContext: (name: string) => `Attached stop: ${name}`,
+    messageLabel: 'Comment',
+    messagePlaceholder: 'Tell us what went wrong or what could be improved…',
+    tooShort: (min: number) => `Write at least ${min} characters.`,
+    charCount: (used: number, max: number) => `${used}/${max}`,
+    send: 'Send',
+    sending: 'Sending…',
+    sentTitle: 'Received, thank you.',
+    sentBody: 'Your note has been recorded with no personal data attached.',
+    done: 'Done',
+    errorOffline: 'You are offline, so it could not be sent automatically.',
+    errorRateLimit: 'Too many submissions in a row. Please wait a few minutes and try again.',
+    errorGeneric: 'Could not send automatically right now.',
+    mailtoFallback: 'Send by email instead',
+    promptText: 'Spotted a timetable or stop issue, or have a suggestion?',
+    promptCta: 'Write without an account',
+    dismissPrompt: 'Hide feedback notice',
   },
 
   common: {

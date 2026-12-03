@@ -9,6 +9,7 @@ import { TripCompanionView } from './components/TripCompanionView';
 import { AlertsView } from './components/AlertsView';
 import { FaresView } from './components/FaresView';
 import { FavoritesDrawer } from './components/FavoritesDrawer';
+import { FeedbackModal } from './components/FeedbackModal';
 import { QrScannerModal } from './components/QrScannerModal';
 import { TopBar } from './components/TopBar';
 import { BottomNav } from './components/BottomNav';
@@ -110,6 +111,13 @@ export default function App() {
   const [isFavoritesOpen, setIsFavoritesOpen] = useState(false);
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [feedbackModal, setFeedbackModal] = useState<{ open: boolean; stop?: BusStop }>({ open: false });
+  const [feedbackPromptDismissed, setFeedbackPromptDismissed] = useState(() => readString('urbanos-lugo-feedback-seen') === '1');
+  const openFeedback = (stop?: BusStop) => setFeedbackModal({ open: true, stop });
+  const dismissFeedbackPrompt = () => {
+    setFeedbackPromptDismissed(true);
+    writeString('urbanos-lugo-feedback-seen', '1');
+  };
   const [theme, setTheme] = useTheme();
   const t = translations(lang);
 
@@ -297,6 +305,9 @@ export default function App() {
                       onSelectStop={selectStop}
                       onOpenQrScanner={() => setIsQrModalOpen(true)}
                       changes={noticeChanges}
+                      showFeedbackPrompt={!feedbackPromptDismissed}
+                      onOpenFeedback={() => openFeedback()}
+                      onDismissFeedbackPrompt={dismissFeedbackPrompt}
                     />
                   </Pane>
                   <Pane side="detail" shown={!!boardStop}>
@@ -314,6 +325,7 @@ export default function App() {
                       changes={noticeChanges}
                       onOpenAlerts={openAlerts}
                       onPlanTo={(stop) => planTo(stop.name)}
+                      onOpenFeedback={openFeedback}
                       deferMiniMap={!boardStop && !stopWasChosen}
                     />
                   </Pane>
@@ -385,14 +397,14 @@ export default function App() {
                 </div>
               )}
               {activeTab === 'info' && <AlertsView alerts={alerts} changes={noticeChanges} favoriteStopIds={favoriteStopIds} onSelectStop={selectStop} />}
-              {activeTab === 'fares' && <FaresView onOpenLine={openLine} />}
+              {activeTab === 'fares' && <FaresView onOpenLine={openLine} onOpenFeedback={() => openFeedback()} />}
             </ErrorBoundary>
           </main>
 
           <BottomNav activeTab={activeTab} setActiveTab={goToTab} tripActive={companion.trip !== null} />
         </div>
 
-        <MenuDrawer open={isMenuOpen} onClose={() => setIsMenuOpen(false)} onOpenTab={goToTab} onHome={goHome} alertCount={alerts.announcedIncidents} setLang={setLang} theme={theme} setTheme={setTheme} start={start} setStart={setStart} />
+        <MenuDrawer open={isMenuOpen} onClose={() => setIsMenuOpen(false)} onOpenTab={goToTab} onHome={goHome} alertCount={alerts.announcedIncidents} onOpenFeedback={() => openFeedback()} setLang={setLang} theme={theme} setTheme={setTheme} start={start} setStart={setStart} />
         <FavoritesDrawer
           isOpen={isFavoritesOpen}
           onClose={() => setIsFavoritesOpen(false)}
@@ -404,6 +416,7 @@ export default function App() {
           onToggleFavoriteLine={toggleFavoriteLine}
         />
         <QrScannerModal isOpen={isQrModalOpen} onClose={() => setIsQrModalOpen(false)} onSelectStop={(stop) => selectStop(stop, true)} />
+        <FeedbackModal isOpen={feedbackModal.open} stop={feedbackModal.stop} onClose={() => setFeedbackModal({ open: false })} onSubmitted={dismissFeedbackPrompt} />
       </div>
     </LangContext.Provider>
   );

@@ -26,6 +26,7 @@ export const STORAGE_KEYS = {
   'urbanos-lugo-lang': 'local',
   'urbanos-lugo-theme': 'local',
   'urbanos-lugo-start': 'local',
+  'urbanos-lugo-feedback-seen': 'local',
   'urbanos-lugo-trip': 'session',
   'urbanos-lugo-reloaded-for': 'session',
 } as const satisfies Record<string, Store>;
