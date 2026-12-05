@@ -4,7 +4,7 @@ import { useLang, useT } from '../i18n';
 import { BUS_LINES, FARE_CARDS } from '../data/transitData';
 import type { BusLine } from '../types';
 import { lineLink } from '../hooks/useTabRoute';
-import { faqLineLabel, linesForDestination, publishedServiceSpan, sundayLines } from '../utils/networkFacts';
+import { faqLineLabel, linesForDestination, serviceSpan, sundayLines } from '../utils/networkFacts';
 import { AboutProject } from './ui/AboutProject';
 import { NotAffiliated } from './ui/Provenance';
 import { SectionLabel } from './ui/SectionLabel';
@@ -46,7 +46,7 @@ export function FaresView({ onOpenLine, onOpenFeedback }: { onOpenLine?: (line: 
       train: linesForDestination('train'),
       busStation: linesForDestination('busStation'),
       sunday: sundayLines(),
-      span: publishedServiceSpan(),
+      span: serviceSpan(),
     }),
     [],
   );

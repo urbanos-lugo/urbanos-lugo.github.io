@@ -7543,3 +7543,56 @@ Engadiuse un formulario modal propio para enviar problemas ou suxestións sen co
 
 - As cinco portas: `tsc --noEmit`, `tools/checkPolicy.ts` (26 políticas), `build`, `tools/runTests.ts` (209 comprobacións en 8 copias, `13.4 s`) e `check:deep`.
 - `audit:browser` (`AUDIT_STATES=paradas/inicio|paradas/gardadas|paradas/menu|tarifas` + secuencias e viaxes, `PORT=3002`): 22 medidas sobre 15 estados e 4 pasadas (`1.962` textos, `948` controis), **0 achados WCAG 2.2 A/AA**, 0 obxectivos baixo 44 px, 0 incumprimentos de `PRIVACY.md` / `DATA.md` / `SECURITY.md`.
+
+## Rolda 104: revisión das roldas 100–103, o formulario dentro da auditoría e a primeira saída das FAQ — 5 de decembro de 2026
+
+Revisáronse os catro commits da semana (roldas 100–103, xa en `main` con `d69ffba` e os traballos do CI en verde) e o
+fluxo `notify.yml` do repositorio privado do buzón. O cambio de `AboutProject.tsx` que a sesión anterior deixara sen
+commit entra aquí.
+
+### Atopado e cambiado
+
+- **A primeira saída da rede, un tempo derivado sen `~` (`src/utils/networkFacts.ts`, `tools/test.ts`):** a pregunta
+  «Hai autobús os domingos e festivos ou pola noite?» daba as saídas de cabeceira «das 06:50 ás 22:45». As 06:50 son da
+  1.3 laborable (sentido 1), cuxo primeiro tempo impreso está na parada 27 do percorrido: a da cabeceira calcúlase. A
+  primeira saída de cabeceira que imprime un horario é a das 07:10 (5DS); a última, as 22:45 da 4.2, si é publicada.
+  `publishedServiceSpan`, que non lía o que o seu nome prometía, pasa a `serviceSpan` e pon `~` diante do extremo
+  derivado. A comprobación da rolda 101 esixe agora que un tempo sen `~` sexa unha saída de cabeceira impresa nun
+  horario: co código anterior falla.
+- **HULA:** o filtro collía tamén a zona HULA e «(dir. HULA)», 11 paradas entre elas a estrada da Fonsagrada e Barbaín.
+  As 9 liñas coinciden hoxe coas que paran en «HULA (Ent. Principal)», pero a resposta di «na entrada principal», e o
+  filtro di agora o mesmo; se o operador renomea a parada, a lista queda baleira e a comprobación falla.
+- **O formulario, o único diálogo que a auditoría non abría (`tools/auditBrowser.ts`, `src/components/FeedbackModal.tsx`):**
+  novo estado `tarifas/aviso`, o diálogo aberto e enviado baleiro (o erro anunciado, `aria-invalid`, `aria-describedby`,
+  Tab dentro e Escape). A primeira pasada deu 2 achados 2.5.8 no escritorio: a etiqueta «Comentario» (85×16) era un
+  obxectivo propio e o seu círculo de 24 px tocaba o campo; e 6 obxectivos baixo 44 px na barra da casa, os catro pases.
+  A etiqueta envolve agora o campo, como en `TimeField`: 0 achados e 0 baixo 44 px. Non se envía nada: a lonxitude
+  compróbase antes.
+- **`AboutProject.tsx`:** o botón do formulario leva `.link`, na cor de acento, en lugar do subliñado de puntos dos seus
+  veciños; entra tal como o deixara a sesión anterior, cun comentario do porqué.
+
+### Revisado sen cambios
+
+- **Rolda 100:** o mini-mapa adiado esperta coa primeira interacción e o oco queda reservado; en Ruta, no teléfono a
+  columna da resposta está oculta ata que hai unha, así que o marcador `aria-busy` só se ve no escritorio mentres se
+  calcula o exemplo; `loadSnapshot()` nunca rexeita, polo que lanzalo en paralelo non deixa promesas sen atender.
+- **Rolda 101:** as migas de pan e o `<h1>` das liñas, conforme; a estación de autobuses (8 liñas nun raio de 150 m)
+  coincide coas que paran en «Rúa Dinán».
+- **Rolda 103:** o worker valida orixe, tipo, tamaño (`readCapped` + 4 KB), o JSON e a carga antes de ler a
+  configuración; o token non volve nunca ao cliente. Pechar o menú e abrir o diálogo na mesma pulsación deixa un só
+  paso no historial (`useBackLayer` substitúe o do menú) e o foco remata no diálogo. Os límites por illamento son un
+  atallo xa escrito en `SECURITY.md`.
+- **`notify.yml` en `urbanos-lugo/buzon` (`820388a`):** título e corpo viaxan só por variables de contorno e
+  `--body-file -`, sen interpolación no script, polo que unha issue escrita con intención non executa nada. Desde ese
+  commit aínda non entrou ningunha issue (a última, a #2, é anterior), así que a versión co corpo enteiro está sen probar.
+- **Anotado:** o *honeypot* chámase `website`; un xestor de contrasinais que o enchese descartaría en silencio un envío
+  real (o servidor responde 200 `ok`). Sen ningún caso visto.
+
+### Comprobado
+
+- As cinco portas: `tsc --noEmit`, 209 comprobacións (`tools/runTests.ts`, 11,8 s en 8 copias), 26 políticas
+  (`tools/checkPolicy.ts`), as tres varridas (`check:deep`, 339 respostas comparadas coa mellor) e a `build`.
+- `audit:browser` sobre a build en `PORT=3012`: `AUDIT_STATES=^tarifas/`, 12 medidas sobre 8 estados e 4 pasadas,
+  0 achados WCAG 2.2 A/AA e 0 obxectivos baixo 44 px despois do cambio da etiqueta; e `AUDIT_PART=states` enteiro,
+  260 medidas sobre 174 estados en 411 s, 0 achados WCAG 2.2 A/AA e ningún estado sen alcanzar. `README.md` pasa de
+  «254 medicións de 170 estados» a esas cifras. As secuencias e as viaxes quedan para o CI.

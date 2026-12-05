@@ -130,22 +130,23 @@ export function FeedbackModal({ isOpen, stop, onClose, onSubmitted }: FeedbackMo
               </div>
             )}
 
-            <label htmlFor="feedback-message" className="caps-label">
-              {t.feedback.messageLabel}
+            {/* The field inside its words, as TimeField does: a label of its own was a 16 px target touching the field (2.5.8). */}
+            <label className="block">
+              <span className="caps-label block">{t.feedback.messageLabel}</span>
+              <textarea
+                id="feedback-message"
+                value={message}
+                onChange={(e) => {
+                  setMessage(e.target.value);
+                  if (errorMsg) setErrorMsg('');
+                }}
+                maxLength={MAX_FEEDBACK_LENGTH}
+                placeholder={t.feedback.messagePlaceholder}
+                aria-invalid={errorMsg ? true : undefined}
+                aria-describedby={errorMsg ? 'feedback-error' : undefined}
+                className="field field-area mt-1.5"
+              />
             </label>
-            <textarea
-              id="feedback-message"
-              value={message}
-              onChange={(e) => {
-                setMessage(e.target.value);
-                if (errorMsg) setErrorMsg('');
-              }}
-              maxLength={MAX_FEEDBACK_LENGTH}
-              placeholder={t.feedback.messagePlaceholder}
-              aria-invalid={errorMsg ? true : undefined}
-              aria-describedby={errorMsg ? 'feedback-error' : undefined}
-              className="field field-area mt-1.5"
-            />
             <div className="mt-1 flex justify-end text-label text-ink-3 tnum">
               {t.feedback.charCount(trimmed.length, MAX_FEEDBACK_LENGTH)}
             </div>

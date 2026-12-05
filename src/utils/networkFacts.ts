@@ -10,7 +10,8 @@ import { buildRuns, formatMinutes, lineRunsOn } from './schedule';
 export type KeyDestination = 'hula' | 'campus' | 'train' | 'busStation';
 
 const DESTINATION_MATCH: Record<Exclude<KeyDestination, 'busStation'>, (name: string, zone?: string) => boolean> = {
-  hula: (name, zone) => /\bHULA\b/i.test(name) || /\bHULA\b/i.test(zone ?? ''),
+  // The main entrance, as the answer says: the HULA zone and "(dir. HULA)" also take in the Fonsagrada road and Barbaín.
+  hula: (name) => /^HULA \(Ent\. Principal\)/i.test(name),
   campus: (name, zone) => /Campus|Veterinaria/i.test(name) || zone === 'Campus',
   train: (name) => /Conde Fontao|FFCC/i.test(name),
 };
@@ -33,26 +34,30 @@ export function sundayLines(): BusLine[] {
   return BUS_LINES.filter((line) => lineRunsOn(line, 'domingo'));
 }
 
-/** Earliest and latest published terminus departure across the whole network. */
-export function publishedServiceSpan(): { first: string; last: string } {
-  let min = Infinity;
-  let max = -Infinity;
+/**
+ * Earliest and latest terminus departure across the whole network, a ~ before one worked out
+ * rather than read off the timetable. In December 2026 the earliest was derived (a line whose
+ * timetable starts well past its terminus) and went out unmarked, under a name that said "published".
+ */
+export function serviceSpan(): { first: string; last: string } {
+  let min = { at: Infinity, published: true };
+  let max = { at: -Infinity, published: true };
   for (const line of BUS_LINES) {
     for (const kind of ['laborable', 'sabado', 'domingo'] as const) {
       for (let dir = 0; dir < line.directions.length; dir++) {
         for (const run of buildRuns(line, dir, BUS_STOPS, kind)) {
           const start = run.minutesByStopIndex[0];
           if (start === undefined) continue;
-          if (start < min) min = start;
-          if (start > max) max = start;
+          const published = run.publishedStopIndices.includes(0);
+          // At a tie a published time wins: it is the same minute, and that one is a fact.
+          if (start < min.at || (start === min.at && published)) min = { at: start, published };
+          if (start > max.at || (start === max.at && published)) max = { at: start, published };
         }
       }
     }
   }
-  return {
-    first: Number.isFinite(min) ? formatMinutes(min) : '00:00',
-    last: Number.isFinite(max) ? formatMinutes(max) : '00:00',
-  };
+  const shown = ({ at, published }: { at: number; published: boolean }) => (Number.isFinite(at) ? `${published ? '' : '~'}${formatMinutes(at)}` : '00:00');
+  return { first: shown(min), last: shown(max) };
 }
 
 /** Short label for a line in FAQ link lists, keeping the 11's variants distinct. */

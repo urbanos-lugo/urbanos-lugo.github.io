@@ -1711,7 +1711,7 @@ rápidos, tema, idioma e pestana de entrada) e a navegación usa `aria-current="
 **Conformidade con WCAG 2.2, niveis A e AA.** Os 55 criterios, un por un, en cada
 pantalla e estado: claro e escuro, galego, castelán e inglés, teléfono e escritorio, só
 teclado, texto ao 200 %, 320 px, espazado do texto, teléfono deitado, movemento reducido,
-cores forzadas, sen rede, erros e baleiros: 254 medicións de 170 estados, 0 fallos en
+cores forzadas, sen rede, erros e baleiros: 260 medicións de 174 estados, 0 fallos en
 Windows, e `audit:browser` é unha porta da CI, que o corre no executor de GitHub. Os traballos piden
 `ubuntu-24.04` polo seu nome e non `ubuntu-latest`: outro sistema trae outras letras e
 outro Chrome —ao 200 % a monoespazada do executor xa é máis ancha ca a de Windows—, e

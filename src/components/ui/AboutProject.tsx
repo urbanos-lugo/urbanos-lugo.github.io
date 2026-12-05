@@ -20,7 +20,8 @@ export function AboutProject({ onOpenFeedback }: { onOpenFeedback?: () => void }
         {t.menu.sourceCode}
       </a>
       {onOpenFeedback ? (
-        <button type="button" onClick={onOpenFeedback} className={`${link} text-left`}>
+        /* In the accent, not dotted like its neighbours: the one line here that asks something of the reader went unseen among them. */
+        <button type="button" onClick={onOpenFeedback} className="link self-start text-left">
           {t.menu.reportProblem}
         </button>
       ) : (

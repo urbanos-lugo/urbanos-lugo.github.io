@@ -22,7 +22,7 @@ import { createHash } from 'node:crypto';
 import { buildSync } from 'esbuild';
 import { REPO_URL } from '../src/project';
 import { LINE_PAGES, ROOT_HEAD, SITE_LANGS, SITE_PATHS, breadcrumbData, canonicalUrl, pageHead, pageHtml, robotsTxt, siteHeadTags, siteUrl, sitemapXml, structuredData, websiteData } from '../src/seo';
-import { faqLineLabel, linesForDestination, publishedServiceSpan, sundayLines } from '../src/utils/networkFacts';
+import { faqLineLabel, linesForDestination, serviceSpan, sundayLines } from '../src/utils/networkFacts';
 import { CACHE_TTL_MS as ALERTS_CACHE_MS, MIN_OUTBOUND_INTERVAL_MS as ALERTS_MIN_OUTBOUND_MS, extractAlertsFromHtml, extractConcelloNotices } from '../src/services/alertSyncService';
 import { clockDriftFromTimetable, lugoOffsetByRule } from '../src/utils/clock';
 import { MAX_QUERY_LENGTH, calculateRelevanceScore, matchesQuery, matchesWordsEitherWay, normalizeText, withinEditDistance } from '../src/utils/searchUtils';
@@ -3470,8 +3470,15 @@ ok('the network FAQs derive real lines and service span from the dataset', () =>
     const labels = list.map(faqLineLabel);
     assert(new Set(labels).size === labels.length && labels.every(Boolean), `FAQ line labels are not unique: ${labels.join(', ')}`);
   }
-  const span = publishedServiceSpan();
-  assert(/^\d{2}:\d{2}$/.test(span.first) && /^\d{2}:\d{2}$/.test(span.last) && span.first < span.last, `unexpected service span: ${JSON.stringify(span)}`);
+  const span = serviceSpan();
+  assert(/^~?\d{2}:\d{2}$/.test(span.first) && /^~?\d{2}:\d{2}$/.test(span.last) && span.first.replace('~', '') < span.last.replace('~', ''), `unexpected service span: ${JSON.stringify(span)}`);
+  // The FAQ's first bus went out as 06:50, unmarked, and that time is derived: no timetable prints
+  // it. A time with no ~ has to be a terminus departure the timetable does print.
+  const printed = new Set<string>();
+  for (const line of BUS_LINES) for (const kind of ['laborable', 'sabado', 'domingo'] as const) for (let dir = 0; dir < line.directions.length; dir++) {
+    for (const run of buildRuns(line, dir, BUS_STOPS, kind)) if (run.publishedStopIndices.includes(0)) printed.add(formatMinutes(run.minutesByStopIndex[0]));
+  }
+  for (const time of [span.first, span.last]) assert(time.startsWith('~') || printed.has(time), `the FAQ gives ${time} as a published first or last bus, and no timetable prints it at a terminus`);
 });
 
 ok('every tab has a path, and the sitemap lists exactly those', () => {

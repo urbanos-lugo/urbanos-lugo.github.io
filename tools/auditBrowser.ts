@@ -964,6 +964,7 @@ const words = (d: typeof gl) => ({
   checkedNone: d.fares.checked(0),
   scan: d.qr.scanBtn,
   operatorSays: d.arrivals.operatorSaysTitle,
+  feedback: d.menu.reportProblem,
 });
 type Words = ReturnType<typeof words>;
 export const DICT: Record<Lang, typeof gl> = { gl, es, en };
@@ -1245,6 +1246,20 @@ export const STATES: State[] = [
     expect: `return [...document.querySelectorAll('main [role=status], main [aria-live]')].some((n) => n.textContent.trim()) ? [] : ['the check in progress is not announced'];`,
   },
   { screen: 'tarifas', name: 'tarifas' },
+  // The feedback form, sent empty: the dialog and its error in one state. It shipped with no state
+  // of its own, the one dialog the audit never opened. Nothing is sent: the length is checked first.
+  {
+    screen: 'tarifas',
+    name: 'aviso',
+    dialog: true,
+    setup: `if (!press(seeText(T.feedback))) return 'no feedback button'; await pause(400);
+      const send = document.querySelector('[role=dialog] button[type=submit]'); if (!send) return 'no send button'; send.click(); await pause(400); return true;`,
+    expect: `const f = document.getElementById('feedback-message'); const out = [];
+      const a = document.querySelector('[role=dialog] [role=alert]'); if (!a || !a.textContent.trim()) out.push('the "too short" error is not announced');
+      if (!f || f.getAttribute('aria-invalid') !== 'true') out.push('the message field does not say it is invalid');
+      const by = f && f.getAttribute('aria-describedby'); if (!by || !document.getElementById(by)) out.push('the error is not tied to the field');
+      return out;`,
+  },
   { screen: 'paradas', name: 'noite', night: true, stored: REGULAR },
   { screen: 'paradas', name: 'noite parada', night: true, stored: REGULAR, setup: `${savedBoard} return true;` },
   { screen: 'ruta', name: 'noite planificada', night: true, setup: `${planned} return true;` },
