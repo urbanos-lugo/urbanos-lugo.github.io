@@ -7596,3 +7596,23 @@ commit entra aquí.
   0 achados WCAG 2.2 A/AA e 0 obxectivos baixo 44 px despois do cambio da etiqueta; e `AUDIT_PART=states` enteiro,
   260 medidas sobre 174 estados en 411 s, 0 achados WCAG 2.2 A/AA e ningún estado sen alcanzar. `README.md` pasa de
   «254 medicións de 170 estados» a esas cifras. As secuencias e as viaxes quedan para o CI.
+## Rolda 105: as tres PRs de Dependabot (#52, #53, #54) — 5 de decembro de 2026
+
+- **Que trae cada unha:** #52, `@types/node` 26.6.11, `@types/react` 19.3.3 e `vite` 8.4.0; #53, `lucide-react` 1.78.0 →
+  1.84.0; #54, `maplibre-gl` 6.19.0 → 6.20.0, que trae `@maplibre/geojson-vt` 7.0.1, `maplibre-gl-style-spec` 26.11.0 e
+  `pbf` 5.2.1.
+- **Revisado contra o que usa a app:** das iconas que lucide cambiou entre 1.79 e 1.84 (`party-popper`, `square-sigma`,
+  `list-clock`, as `*-arrow-*` de lucide-icons/lucide#5305 e as `*-reply`), ningunha está nos `import` de `src/`. O
+  manifesto de Vite que agora leva os workers é o de `build.manifest`, que non se usa (o `manifest` de `vite.config.ts` é
+  o do PWA). A sanitización nova das atribucións de MapLibre deixa as tres ligazóns do estilo: na build, en
+  `/es/mapa/`, o pé do mapa segue a dicir OpenFreeMap © OpenMapTiles © OSM con cadansúa ligazón, e os anacos cargados
+  levan 6.20.0.
+- **Como entraron:** as tres tocaban `pnpm-lock.yaml` e cada fusión deixaba a seguinte en conflito. Fundíronse en local,
+  en orde, con `--no-ff`; os conflitos eran o sufixo `@types/react@19.3.0` que #52 xa subira. Resolvéronse tomando o lado
+  de Dependabot co sufixo novo, e `pnpm install --frozen-lockfile` aceptou o resultado. `pnpm install --lockfile-only`
+  non valía: resolvía `lucide-react` á 1.87.0, que ningunha PR propuña nin se revisou.
+- **Aviso novo de Vite 8.4:** `vite.config.ts` importa sen extensión (`./src/seo`, `./src/security/csp` e o que
+  importan), e iso deixará de funcionar cando `configLoader: 'native'` sexa o predeterminado nunha versión maior. Hoxe
+  só avisa; queda para esa subida.
+- **Comprobado:** as cinco portas (`tsc --noEmit`, 209 comprobacións en 11,5 s, 26 políticas, `check:deep`, `build`).
+  A táboa de tamaños do README segue medida con MapLibre 6.19, como ela mesma di.
