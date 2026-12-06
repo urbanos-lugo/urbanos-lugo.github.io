@@ -69,7 +69,7 @@ import { POLE_SEEN_AT_OSM, at, councilRow } from './lib';
 import { suggestionsFor } from '../src/components/planner/PlaceField';
 import { byRank, fareFor, planTrips, MAX_HEADLINE_WALK_MIN, MAX_OPTIONS, TRANSFER_BUFFER_MIN, TRANSFER_BUFFER_ESTIMATED_MIN, WALK_MUST_BEAT_BUS_BY_MIN } from '../src/utils/planner';
 import { answerJob, rejoin } from '../src/utils/plannerJob';
-import { estimateWalk, getNearbyStops, rankLandmarks, rankSites, NEARBY_STOP_LIMIT_METRES, getNearestStopToCoords, findStop, resolveLocationQuery, QUICK_DESTINATIONS, LUGO_LANDMARKS, lineZones, mainZones } from '../src/utils/places';
+import { estimateWalk, getNearbyStops, rankLandmarks, rankSites, NEARBY_STOP_LIMIT_METRES, getNearestStopToCoords, findStop, resolveLocationQuery, QUICK_DESTINATIONS, LUGO_LANDMARKS, lineZones, mainZones, warmSearch } from '../src/utils/places';
 import { busKey, directionBoardingAt, dueWatches, getArrivalsForStop, getNextLineDeparture, networkAtRest, nextServiceAtStop, rowKeys, timingPointStopCount } from '../src/utils/arrivals';
 import { busStopsInOrder, getScheduledBuses } from '../src/utils/vehicles';
 import { squaresOf } from './importSquares';
@@ -2471,6 +2471,23 @@ await okAsync('a place found once is the place a fresh search finds, in every la
     const fresh = ((await import(`../src/utils/places.ts?${lang}`)) as { resolveLocationQuery: typeof resolveLocationQuery }).resolveLocationQuery;
     for (const q of queries) assert.deepStrictEqual(resolveLocationQuery(q, undefined, lang), fresh(q, undefined, lang), `«${q}» in ${lang} is not what a fresh search finds`);
   }
+});
+
+ok('the search warm-up moves on at every step, even out of time, and ends', () => {
+  // Stepped while the page is idle (App.tsx). A step that weighed its budget before doing
+  // anything would, handed one already spent, answer where it started and be asked again
+  // for ever.
+  let next = 0;
+  let steps = 0;
+  while (next >= 0) {
+    const was = next;
+    next = warmSearch(next, 0);
+    assert(next === -1 || next === was + 1, `a step out of time went from ${was} to ${next}`);
+    assert(++steps < 100_000, 'the warm-up never ended');
+  }
+  assert(steps > BUS_STOPS.length, `the warm-up covered ${steps} names, fewer than the stops alone`);
+  assert.equal(warmSearch(0, Infinity), -1, 'one step with all the time it needs did not end');
+  assert.equal(warmSearch(-1, Infinity), -1, 'a finished warm-up asked again did not answer finished');
 });
 
 ok('no two stops share a point', () => {

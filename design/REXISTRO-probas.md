@@ -7616,3 +7616,67 @@ commit entra aquí.
   só avisa; queda para esa subida.
 - **Comprobado:** as cinco portas (`tsc --noEmit`, 209 comprobacións en 11,5 s, 26 políticas, `check:deep`, `build`).
   A táboa de tamaños do README segue medida con MapLibre 6.19, como ela mesma di.
+
+## Rolda 106: o INP do móbil, cambiar de pantalla sen agardar polo debuxo — 6 de decembro de 2026
+
+PageSpeed Insights (móbil) deixa as Core Web Vitals sen superar por unha soa medida: o **INP de campo, 244 ms** (p75
+de 28 días, do 6 de novembro ao 3 de decembro, antes das roldas 100 en diante); Lighthouse dá 97 e no laboratorio non
+pode medir INP. O aviso de duración da caché son as cabeceiras fixas de GitHub Pages.
+
+### A causa, medida
+
+- Sonda CDP sobre a build (`vite preview`), teléfono de 390 × 844, CPU 4×, GPU de verdade (`CDP_GPU=1`), tres voltas por
+  medida e a build de `5a521f8` alternada coa nova na mesma máquina. Toda a duración dos toques era o fotograma
+  despois do clic: o *handler* do clic montaba a pantalla nova enteira antes de que o navegador puidese pintar.
+- Unha traza da primeira visita a Liñas: 294 ms do toque ao pintado, 250,8 deles no propio clic (React montando a
+  pestana), cun recálculo de estilos de 703 elementos forzado dentro del (o `scrollTop` do `useLayoutEffect` de
+  `useTabRoute`) e outro de 837 antes de pintar.
+- **Probado e desfeito:** `content-visibility: hidden` nas pestanas montadas e ocultas, por se o recálculo de estilos
+  ao volver era o custo. Non: o tempo de estilos por toque quedou igual (Paradas 76–132 ms antes, 75–103 despois); os
+  38–41 recálculos que se sumaban por toque eran case todos fotogramas despois do pintado, de 36 elementos.
+
+### Cambiado
+
+- **Cambiar de pantalla é unha transición (`src/hooks/useTabRoute.ts`):** `go()` fai o `setRoute` dentro de
+  `startTransition`: o toque pinta á primeira e React debuxa a pantalla nova sen reter o seguinte. A pantalla na que xa
+  está o historial (un segundo toque mentres se debuxa o primeiro, unha parada aberta outra vez dende a busca) ocupa o
+  seu paso en vez de engadir un paso de volta a si mesma.
+- **O estado que acompaña a pantalla vai na mesma transición (`src/App.tsx`, `together`):** `selectStop`, `openLine`,
+  `planTo`, `showPlaceOnMap`, `viewStopOnMap`, `viewLineOnMap` e o comezo dunha viaxe. Ao revisar a transición viuse
+  que o estado posto ao momento líase contra a pantalla aínda á vista: o efecto que desmarca a parada escollida ao
+  deixar o taboleiro desmarcaba unha parada collida das gardadas antes de que chegase o seu taboleiro.
+- **A busca quecida mentres a páxina non fai nada (`warmSearch` en `src/utils/places.ts`, `prepareForSearch` en
+  `src/utils/searchUtils.ts`, `src/App.tsx`):** a primeira visita a Ruta resolve os dous lugares por defecto do
+  planificador, e esa primeira busca preparaba en frío as formas de todos os nomes (paradas, lugares e rúas): en Node,
+  26,4–29,2 ms en frío, 9,5–15,5 despois de quecer. Era un só bloque do debuxo que a transición non pode partir, e coa
+  transición soa a primeira visita a Ruta víase máis tarde ca antes (584 e 846 ms, fronte a 108 e 115). Faise en pasos
+  de poucos milisegundos con `requestIdleCallback`, e en Safari, que non o ten, un paso curto cada décima de segundo.
+  Comprobación nova: un paso sen tempo segue avanzando e o quecemento remata.
+- **Probado e desfeito:** facer transición tamén do `popstate`. React 19 debuxa ao momento as transicións dentro dun
+  `popstate`, para que o navegador poida restaurar o desprazamento; a volta dende a ficha dunha liña custa o mesmo nas
+  dúas builds (unha tarefa de 76–87 ms na traza).
+
+### Medido e comprobado
+
+- **INP por toque, CPU 4×, dúas parellas de `5a521f8` e a build nova alternadas, tres voltas cada unha:**
+
+  | Toque | Antes | Despois |
+  | :--- | ---: | ---: |
+  | Pestana Liñas | 168–816 ms | 24–40 ms |
+  | Abrir a liña 1.2 dende a lista | 224–1.216 ms | 16–32 ms |
+  | Pestana Ruta | 88–640 ms | 16–24 ms |
+  | Pestana Mapa | 64–240 ms | 16–24 ms |
+  | Pestana Paradas | 120–184 ms | 16–24 ms |
+  | Escoller unha parada na busca | 48–184 ms | 24–48 ms |
+  | Menú (teléfono) | 56–96 ms | 64–96 ms |
+
+- **Do toque á pantalla nova á vista** (o fotograma no que a barra marca a pestana), dúas parellas: igual nas voltas
+  seguintes; nas primeiras visitas, Liñas 96 e 610 ms antes, 94 e 209 despois, e Ruta 212 e 407 antes, 417 e 81
+  despois. Unha primeira visita varía o dobre dunha volta a outra nas dúas builds.
+- As cinco portas nunha árbore separada desde `HEAD` só co parche (outra sesión tiña cambios sen gardar nos
+  dicionarios): `tsc --noEmit`, 210 comprobacións (10,5 s, 8 copias), 26 políticas, as tres varridas e a `build`;
+  `index.js` pasa de 869.133 a 869.993 bytes.
+- `audit:browser` sobre esa build (o servidor construído, porto 3015): 0 achados WCAG 2.2 A/AA en 260 medidas de 174
+  estados (714 s), 0 tarefas sen rematar e 0 voltas mal; 72 toques no cuarto de arriba, os mesmos ca na rolda 99.
+- No panel do navegador, a 375 px: Liñas, a liña 1.2 (aberta no seu alto), a volta pola pestana sen engadir paso ao
+  historial e unha parada escollida na busca; despois, a pestana Mapa abre centrada nesa parada, marcada.

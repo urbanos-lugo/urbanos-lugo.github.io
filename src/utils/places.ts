@@ -8,7 +8,7 @@ import OFFICIAL_PLACES from '../data/official-places.json';
 import STREETS from '../data/streets.json';
 import { Lang, translations } from '../i18n/translations';
 import { BusStop, BusLine } from '../types';
-import { beginsWithWords, matchesQuery, matchesWordsEitherWay, calculateRelevanceScore, normalizeText } from './searchUtils';
+import { beginsWithWords, matchesQuery, matchesWordsEitherWay, calculateRelevanceScore, normalizeText, prepareForSearch } from './searchUtils';
 import { getDistanceMeters } from './geo';
 
 /**
@@ -157,6 +157,30 @@ function rankNamed(list: Named[], q: string): { place: Named; score: number }[] 
 export function rankPlaces(q: string): { place: Named; score: number }[] {
   const streets = rankNamed(STREETS, q);
   return [...rankNamed(NAMED_PLACES, q), ...(streets.length ? streets : rankNamed(STREETS, streetPart(q)))].sort((a, b) => b.score - a.score || typedWhole(b.place.name, q) - typedWhole(a.place.name, q));
+}
+
+/** Every name a search scores, with the area it is also scored by: listed on the first warming step. */
+let searched: [name: string, context?: string][] | null = null;
+
+/**
+ * Works out the forms of every name a search scores, from `next` until the clock passes
+ * `until` (performance.now()), at least one name a step, so a spent budget still moves on.
+ * Answers where the next step starts, or -1 once all are done. The first search met them
+ * all cold: the planner's two default places took 26-29 ms in Node against 4 warm, and on
+ * Ruta's first visit that was one block of the render that a transition cannot split.
+ */
+export function warmSearch(next: number, until: number): number {
+  searched ??= [
+    ...BUS_STOPS.flatMap((s) => [s.name, ...(s.aliases ?? [])].map((name): [string, string?] => [name, s.zone])),
+    ...LUGO_LANDMARKS.map((l): [string, string?] => [l.name, l.zone]),
+    ...NAMED_PLACES.map((p): [string, string?] => [p.name]),
+    ...STREETS.map((s): [string, string?] => [s.name]),
+  ];
+  if (next < 0 || next >= searched.length) return -1;
+  let i = next;
+  do prepareForSearch(...searched[i++]);
+  while (i < searched.length && performance.now() < until);
+  return i < searched.length ? i : -1;
 }
 
 /** Landmarks ranked by relevance to a query, best first. */

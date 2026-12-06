@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
+import { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
 import { PATHS, lineSlug, parsePath, pathFor, type PathLang, type Tab } from '../routes';
 import { lineBySlug, screenFromLink } from '../utils/links';
 
@@ -186,10 +186,17 @@ export function useTabRoute(initial: Tab, lang: PathLang, scroller: RefObject<HT
   const go = useCallback(
     (next: Screen, replace = false) => {
       const layer = !!window.history.state?.layer;
+      // The screen the history is already on -- a second tap while the first is still being
+      // drawn, a stop opened again from the search -- takes its step's place rather than add a
+      // step back to itself.
+      const swap = replace || layer || (isScreen(window.history.state) && sameScreen(window.history.state, next));
       // The scroll of the screen being left, now, not when the pause after the last scroll ends.
-      if (!replace && !layer && scroller.current) window.history.replaceState({ ...window.history.state, scroll: scroller.current.scrollTop }, '');
-      window.history[replace || layer ? 'replaceState' : 'pushState'](next, '', urlFor(next, lang));
-      setRoute({ screen: next, popped: false });
+      if (!swap && scroller.current) window.history.replaceState({ ...window.history.state, scroll: scroller.current.scrollTop }, '');
+      window.history[swap ? 'replaceState' : 'pushState'](next, '', urlFor(next, lang));
+      // Drawn as a transition: the tap paints at once and the next one is not held. A tab
+      // mounted inside the click was the slowest interaction there was (INP, at CPU 4x: the
+      // first Lines tap took 294 ms to paint, 251 of them the click's own render).
+      startTransition(() => setRoute({ screen: next, popped: false }));
     },
     [lang, scroller],
   );

@@ -176,6 +176,12 @@ const nameForms = remembering((name: string) => {
   return { n, nExp, words: nExp.split(' '), plainWords: n.split(/\s+/) };
 });
 
+/** A name's forms, and its area's, worked out before any search asks for them (warmSearch in places.ts). */
+export function prepareForSearch(name: string, context?: string): void {
+  nameForms(name);
+  if (context) searchForm(context);
+}
+
 /** A query's forms and patterns, worked out once for all the names it is scored against. */
 const queryForms = remembering((query: string) => {
   const q = normalizeText(query);

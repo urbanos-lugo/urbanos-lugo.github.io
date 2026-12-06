@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
+import { useState, useEffect, useMemo, useRef, lazy, Suspense, startTransition } from 'react';
 import { Moon } from 'lucide-react';
 import { CloseButton } from './components/ui/controls';
 import { StopArrivalsView } from './components/StopArrivalsView';
@@ -28,6 +28,7 @@ import { PATHS, isCrawler, pickLang, type Tab } from './routes';
 import { navSections, type NavTab } from './components/navSections';
 import { pageHead } from './seo';
 import { networkAtRest } from './utils/arrivals';
+import { warmSearch } from './utils/places';
 import { dayWord } from './utils/serviceLabels';
 import { readString, writeString } from './utils/storage';
 import { sectionedNotices } from './utils/operatorNotices';
@@ -101,6 +102,22 @@ export default function App() {
   useEffect(() => {
     if (activeTab === 'map') setMapEverOpened(true);
   }, [activeTab]);
+
+  // The search's names worked out a few milliseconds at a time while the page has nothing else
+  // to do (warmSearch): the first search, Ruta's opening among them, met them all at once.
+  // Without requestIdleCallback (Safari) a short step every tenth of a second does the same.
+  useEffect(() => {
+    const idle = typeof requestIdleCallback === 'function' ? requestIdleCallback : (step: IdleRequestCallback) => window.setTimeout(() => step({ didTimeout: false, timeRemaining: () => 8 }), 100);
+    const cancel = typeof cancelIdleCallback === 'function' ? cancelIdleCallback : window.clearTimeout;
+    let next = 0;
+    let handle = 0;
+    const step = (deadline: IdleDeadline) => {
+      next = warmSearch(next, performance.now() + deadline.timeRemaining());
+      if (next >= 0) handle = idle(step);
+    };
+    handle = idle(step);
+    return () => cancel(handle);
+  }, []);
 
   // The stops tab opens on the saved-stops home; choosing a stop anywhere switches it to that stop's board.
   const boardStop = screen.stop ? stopById(screen.stop) : undefined;
@@ -177,44 +194,53 @@ export default function App() {
   };
   /** Back to the list: the history's way if the board or the line was put over it. */
   const backToList = (tab: Tab) => (screen.over || screen.from ? window.history.back() : go({ tab }, true));
+  /**
+   * A handler that sets state beside a change of screen, all of it in the screen's transition
+   * (useTabRoute's go): state set at once was read against the screen still on show, and the
+   * effect below un-chose a stop picked from the saved stops before its board arrived.
+   */
+  const together =
+    <A extends unknown[]>(handler: (...args: A) => void) =>
+    (...args: A) =>
+      startTransition(() => handler(...args));
   /** `at`: the stop it was opened from, which the line's route marks. None from the lines' own list or the search. */
-  const openLine = (line: BusLine, at?: BusStop) => {
+  const openLine = together((line: BusLine, at?: BusStop) => {
     setSelectedLine(line);
     openOnTab({ tab: 'lines', line: line.id, ...(at ? { at: at.id } : {}) });
-  };
+  });
   /** `viaQr`: the reader got here off the sticker on that pole. Cleared on every other route in. */
-  const selectStop = (stop: BusStop, viaQr = false) => {
+  const selectStop = together((stop: BusStop, viaQr = false) => {
     setSelectedStop(stop);
     setStopWasChosen(true);
     rememberStop(stop.id);
     openOnTab({ tab: 'stops', stop: stop.id, ...(viaQr ? { qr: true } : {}) });
-  };
+  });
   // Leaving the board un-chooses the stop for the map too, by the app's back or the system's.
   useEffect(() => {
     if (activeTab === 'stops' && !boardStop) setStopWasChosen(false);
   }, [activeTab, boardStop]);
   /** A place as the planner's destination, planned at once from whatever origin is set: the search box's places and a stop's "Como chegar". */
-  const planTo = (query: string) => {
+  const planTo = together((query: string) => {
     setPlaceRequest((prev) => ({ query, nonce: (prev?.nonce ?? 0) + 1 }));
     go({ tab: 'plan' });
-  };
-  const showPlaceOnMap = (place: { name: string; lat: number; lng: number }) => {
+  });
+  const showPlaceOnMap = together((place: { name: string; lat: number; lng: number }) => {
     setMapPlace((prev) => ({ name: place.name, lat: place.lat, lng: place.lng, nonce: (prev?.nonce ?? 0) + 1 }));
     setMapFocus('place');
     // Already there, no move: the sheet takes the search's step (useBackLayer), and a second map screen would be a dead step.
     if (activeTab !== 'map') go({ tab: 'map' });
-  };
-  const viewStopOnMap = (stop: BusStop) => {
+  });
+  const viewStopOnMap = together((stop: BusStop) => {
     setSelectedStop(stop);
     setStopWasChosen(true);
     setMapFocus('stop');
     go({ tab: 'map' });
-  };
-  const viewLineOnMap = (line: BusLine) => {
+  });
+  const viewLineOnMap = together((line: BusLine) => {
     setSelectedLine(line);
     setMapFocus('line');
     go({ tab: 'map' });
-  };
+  });
   const openAlerts = () => go({ tab: 'info' });
 
   // The ride is above the tabs, and the planner's entries under it are no screens any more: back
@@ -378,10 +404,10 @@ export default function App() {
                     onSelectLine={openLine}
                     destinationRequest={placeRequest}
                     // The ride takes the answer's place in the history: back from it leaves the planner.
-                    onStartTrip={(...trip) => {
+                    onStartTrip={together((...trip: Parameters<typeof companion.start>) => {
                       companion.start(...trip);
                       go({ ...screen, ride: true }, true);
-                    }}
+                    })}
                     changes={noticeChanges}
                     onOpenAlerts={openAlerts}
                     answerShown={screen.trip}
