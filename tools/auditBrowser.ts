@@ -2220,12 +2220,12 @@ if (process.argv[1] && /auditBrowser\.ts$/.test(process.argv[1])) {
 }
 // Under CI a run that audited nothing is a failure, or the gate passes by not looking: one that
 // could not start, and one launched in a way the line above does not recognise, which printed
-// nothing and exited 0. Only the photograph and journey tools, which import from here, are let off.
+// nothing and exited 0. Only the photograph, journey and WebKit tools, which import from here, are let off.
 void audit
   .catch((error) => {
     console.error(error);
     process.exitCode = 1;
   })
   .finally(() => {
-    if (!ran && process.env.CI && !/(visualDiff|journeys)\.ts$/.test(process.argv[1] ?? '')) process.exitCode = 1;
+    if (!ran && process.env.CI && !/(visualDiff|journeys|auditWebkit)\.ts$/.test(process.argv[1] ?? '')) process.exitCode = 1;
   });
