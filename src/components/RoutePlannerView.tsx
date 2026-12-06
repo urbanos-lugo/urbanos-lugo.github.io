@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useReducer, useRef, lazy, Suspense } from 'react';
+import { useState, useEffect, useMemo, useReducer, useRef, lazy, Suspense, startTransition } from 'react';
 import { Navigation, MapPin, ArrowDownUp, Clock, Bus, Footprints, AlertCircle, ArrowRight, ChevronDown, Check, Share2 } from 'lucide-react';
 import { useLang, useT } from '../i18n';
 import { BusStop, BusLine, RoutePlanResult } from '../types';
@@ -313,10 +313,15 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
         setChosenOption(null);
         setQuestions((n) => n + 1);
         if (fold) {
-          setFolding(true);
-          ask();
-          lastTrip.current = { from: orig.trim(), to: dest.trim(), mode: time.mode, at: time.at };
-          onAnswer(lastTrip.current, inPlace);
+          const trip = { from: orig.trim(), to: dest.trim(), mode: time.mode, at: time.at };
+          lastTrip.current = trip;
+          // In the route's transition (useTabRoute): counted on its own, the answer was focused
+          // while the route still showed the form, and on a phone a hidden answer takes no focus.
+          startTransition(() => {
+            setFolding(true);
+            ask();
+            onAnswer(trip, inPlace);
+          });
         }
         if (plans.length) rememberRoute({ from: orig.trim(), to: dest.trim() });
         setEndpoints(ends);
@@ -513,11 +518,13 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
             <button
               ref={askedRowRef}
               type="button"
-              onClick={() => {
-                setFolding(true);
-                if (!formOpen) onEditTrip();
-                else if (lastTrip.current) onShowAnswer(lastTrip.current);
-              }}
+              onClick={() =>
+                startTransition(() => {
+                  setFolding(true);
+                  if (!formOpen) onEditTrip();
+                  else if (lastTrip.current) onShowAnswer(lastTrip.current);
+                })
+              }
               aria-expanded={formOpen}
               className="flex min-h-tap w-full scroll-mt-4 flex-wrap items-center gap-x-2 text-left lg:hidden"
             >

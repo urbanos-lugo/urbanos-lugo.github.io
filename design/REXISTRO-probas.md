@@ -7729,3 +7729,35 @@ unha contrastouse aquí coa súa fonte).
 - No conxunto de datos o sábado e o domingo son idénticos (16 liñas, as mesmas horas): visto de paso, sen comprobar
   contra buslugo.
 - O aviso de noite decide coa hora do aparello, non coa de Lugo.
+
+## Rolda 108: a PR de Dependabot #55 (`minimatch` 11.0.10) — 6 de decembro de 2026
+
+- **Que trae:** `minimatch` 11.0.9 → 11.0.10, só no `pnpm-lock.yaml` e dentro do rango que fixa `pnpm-workspace.yaml`
+  (`>=11.0.7 <12`). A 11.0.10 copia as opcións da súa caché a un obxecto sen prototipo e cambia probas e documentación;
+  ningún cambio de API.
+- **Onde se usa:** só ao construír, por `glob` dentro de `workbox-build`, que le os nosos propios patróns. A build nova
+  precachea os mesmos 32 ficheiros ca a de `5a521f8`.
+- **Como entrou:** a PR apuntaba a `main`; fundiuse en `develop` con `--no-ff`, sen conflitos, para chegar a `main` polo
+  CI de `develop` xunto coas roldas 106 e 107. `pnpm install --frozen-lockfile` aceptou o lockfile; sen rede non, porque
+  a tenda local aínda non tiña a 11.0.10.
+- **Comprobado:** 26 políticas, 210 comprobacións e a `build`.
+
+## Rolda 109: o foco tras planificar, que a rolda 106 deixaba caer no CI — 6 de decembro de 2026
+
+- **O que fallou:** o CI de `develop` en `2216eae` (execución 47595102547) parou en `audit (sequences)`: «2.4.3: after
+  planning, focus is on body, not the answer», no teclado do planificador. Os outros cinco anacos pasaron.
+- **Por que:** ao chegar a resposta, `RoutePlannerView` contaba a pregunta (`ask()`, que move o foco á resposta) como
+  estado urxente, e `onAnswer` cambia a ruta, que despraga a resposta, dentro da transición de `go()` (rolda 106). O
+  efecto do foco corría antes de que a ruta chegase, cando no teléfono a columna da resposta aínda era `hidden`, e un
+  elemento sen caixa non colle o foco. É o caso que `together()` evita en `App.tsx`, pero no fillo.
+- **O cambio:** `setFolding`, `ask()` e `onAnswer` van nunha mesma `startTransition`, e o botón que pregada e despraga
+  o formulario, igual.
+- **Medido:** cunha sonda (en teléfono, Praza Maior → HULA, apuntando se a resposta tiña caixa cando se lle pediu o
+  foco). Sen o cambio, a CPU 6×, nas dúas execucións que chegaron a planificar, o primeiro `focus()` deuse sobre a
+  resposta oculta; nas tres a 1× e na outra a 6× a sonda non atopou a suxestión de HULA e non chegou a planificar
+  (escoller a orixe xa planifica contra o destino de serie e pregada o formulario). Co cambio atopouna sempre, e en tres
+  execucións a 1× e tres a 6× o foco deuse sempre sobre a resposta visible.
+- **O audit en local non o reproduce:** `AUDIT_PART=sequences` con `AUDIT_RUNNER=1` pasou sen achados tamén na build
+  sen o cambio; depende do tempo do runner. Co cambio: `sequences` sen achados; `journeys` tres veces: na primeira un
+  achado de fluxo que non se gardou, e nas outras dúas ningún (os 72 toques no cuarto de arriba de sempre).
+- **Comprobado:** `lint`, 210 comprobacións, 26 políticas, `check:deep` e a `build`.
