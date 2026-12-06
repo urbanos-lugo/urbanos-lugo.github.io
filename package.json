@@ -51,6 +51,7 @@
     "measure:browser": "tsx tools/stressBrowser.ts",
     "audit:browser": "tsx tools/auditBrowser.ts",
     "audit:journeys": "tsx tools/journeys.ts",
+    "audit:webkit": "tsx tools/auditWebkit.ts",
     "visual:shoot": "tsx tools/visualDiff.ts shoot",
     "visual:compare": "tsx tools/visualDiff.ts compare"
   },
@@ -71,6 +72,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
+    "playwright-core": "^1.65.2",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "~7.0.2",

@@ -172,8 +172,10 @@ ok('the gates run on every push and proposal, offline, and only the schedule rea
     'pnpm run data:build && git diff --exit-code --stat -- src/data', 'pnpm run build', 'pnpm test',
     'pnpm install --frozen-lockfile', 'pnpm run build',
     'PORT=3002 node dist-server/server.cjs > server.log 2>&1 &\nfor i in $(seq 1 30); do curl -sf http://localhost:3002/ > /dev/null && break; sleep 1; done\npnpm run audit:browser',
+    'pnpm install --frozen-lockfile', 'pnpm exec playwright-core install --with-deps webkit', 'pnpm run build',
+    'PORT=3002 node dist-server/server.cjs > server.log 2>&1 &\nfor i in $(seq 1 30); do curl -sf http://localhost:3002/ > /dev/null && break; sleep 1; done\npnpm run audit:webkit',
     'test "$GATES" = success && test "$AUDIT" = success',
-  ], 'ci.yml no longer runs the gates, this check, the dataset rebuild, the suite against the build and the browser audit, in that order');
+  ], 'ci.yml no longer runs the gates, this check, the dataset rebuild, the suite against the build, the browser audit and its WebKit half, in that order');
   // The audit runs in parts side by side, one runner each. Every pass the audit knows has a part
   // and so do the sequences, or a pass dropped from the matrix stops being audited and nothing
   // fails. And `checks` waits for both jobs and always runs: a required check that is skipped,
@@ -199,7 +201,10 @@ ok('the gates run on every push and proposal, offline, and only the schedule rea
   const cdp = read('tools/cdp.ts');
   assert(/addEventListener\('close', \(\) => \{\s*for \(const waiting of this\.pending\.values\(\)\) waiting\.reject\(/.test(cdp) && /if \(this\.socket\.readyState !== WebSocket\.OPEN\) return Promise\.reject\(/.test(cdp), 'a browser lost mid-run leaves its commands waiting forever again');
   // And it reads nobody's site: every request to another host is refused, and the API answered from fixtures.
-  assert(/if \(url\.host !== audited\) return void page\.send\('Fetch\.failRequest'/.test(audit) && /await page\.send\('Network\.setBypassServiceWorker', \{ bypass: true \}\)/.test(audit), 'the browser audit can reach another host from CI');
+  assert(/if \(url\.host !== audited\) return \{ refused: 'blocked' \};/.test(audit) && /if \('refused' in a\) return quietly\('Fetch\.failRequest'/.test(audit) && /await page\.send\('Network\.setBypassServiceWorker', \{ bypass: true \}\)/.test(audit), 'the browser audit can reach another host from CI');
+  // The WebKit audit answers with the same answerFor, through Playwright, and with no service worker to go around it.
+  const webkitAudit = read('tools/auditWebkit.ts');
+  assert(/const a = answerFor\(new URL\(route\.request\(\)\.url\(\)\), api\);/.test(webkitAudit) && /if \('refused' in a\) return await route\.abort\(/.test(webkitAudit) && /serviceWorkers: 'block'/.test(webkitAudit), 'the WebKit audit can reach another host from CI');
   assert(/pull_request:\s*\n\s*branches: \[main, develop\]/.test(ci) && /push:\s*\n\s*branches-ignore: \[main\]/.test(ci), 'ci.yml no longer runs on every proposal to main and develop and every push but main');
   // What makes "nothing merges without them" true is a ruleset on GitHub that main requires
   // the job called checks; the weekly job asks GitHub that it still does. A renamed job is

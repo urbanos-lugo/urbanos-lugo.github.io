@@ -130,8 +130,8 @@ export interface Finding {
 
 // The runner runs Node on UTC, so there these are 09:12 and 03:00 UTC; AUDIT_RUNNER reads them so.
 if (process.env.AUDIT_RUNNER) process.env.TZ = 'UTC';
-const DAY = new Date(2026, 8, 29, 9, 12).getTime(); // a Tuesday, mid-morning, every line running
-const NIGHT = new Date(2026, 8, 29, 3, 0).getTime(); // the same day before the first bus
+export const DAY = new Date(2026, 8, 29, 9, 12).getTime(); // a Tuesday, mid-morning, every line running
+export const NIGHT = new Date(2026, 8, 29, 3, 0).getTime(); // the same day before the first bus
 
 /**
  * Read from the address's fragment, then removed from it, before the app's own script: the
@@ -140,7 +140,7 @@ const NIGHT = new Date(2026, 8, 29, 3, 0).getTime(); // the same day before the 
  * Geolocation is faked in the page rather than granted to the browser, because the passes
  * run side by side and a permission is the browser's, shared by every page in it.
  */
-const PREPARE = `(() => {
+export const PREPARE = `(() => {
   const at = location.hash.indexOf('#audit=');
   let set;
   if (at >= 0) {
@@ -194,7 +194,7 @@ const PREPARE = `(() => {
   }
 })();`;
 
-interface Prepared {
+export interface Prepared {
   clock: number;
   stored: Record<string, string>;
   geo: 'granted' | 'denied' | 'none';
@@ -225,7 +225,7 @@ const REGULAR = {
 /* The two API answers, as fixtures                                                      */
 /* ------------------------------------------------------------------------------------- */
 
-type Api = 'incidents' | 'quiet' | 'down' | 'offline' | 'slow' | 'unread';
+export type Api = 'incidents' | 'quiet' | 'down' | 'offline' | 'slow' | 'unread';
 
 const iso = new Date(DAY).toISOString();
 /** An operator notice written out line by line, and a council press note: every branch of the notices UI. */
@@ -267,10 +267,31 @@ const AGORA = { code: 'uilP', departures: [{ line: '6', towards: 'HULA', minutes
 
 const audited = new URL(BASE).host;
 
+/** What a request is answered with, whichever browser asked (auditWebkit.ts drives WebKit with the same answers). */
+export type Answer = { through: true } | { refused: 'blocked' | 'offline' } | { empty: true } | { status: number; body: unknown; afterMs?: number };
+
 /**
- * Every request the page makes goes through here. Its own host is let through, the API is
- * answered from the fixtures, and anything else is refused. Service workers are bypassed so
- * no request can leave through one.
+ * Its own host is let through, the API is answered from the fixtures, and anything else is
+ * refused.
+ */
+export function answerFor(url: URL, m: Api, streets = !!process.env.AUDIT_STREETS): Answer {
+  if (url.host !== audited) return { refused: 'blocked' };
+  if (!streets && url.pathname.includes('/map/tiles/')) return { empty: true };
+  if (url.pathname.endsWith('/alerts.json') && m === 'offline') return { refused: 'offline' };
+  if (url.pathname.endsWith('/alerts.json') && m === 'unread') return { status: 200, body: { ...QUIET, fetchedAt: iso } };
+  if (!url.pathname.includes('/api/')) return { through: true };
+  if (m === 'offline') return { refused: 'offline' };
+  if (m === 'down') return { status: 500, body: { error: 'fixture' } };
+  if (url.pathname.includes('/agora')) return { status: 200, body: AGORA };
+  // The operator does not answer whoever is not the reader, and takes its time about it.
+  if (m === 'unread' && !url.searchParams.has('refresh')) return { status: 200, body: { ...QUIET, status: 'unreachable' }, afterMs: 1500 };
+  if (m === 'slow') return { status: 200, body: INCIDENTS, afterMs: Number(process.env.AUDIT_SLOW_MS ?? 3000) };
+  return { status: 200, body: m === 'quiet' || m === 'unread' ? QUIET : INCIDENTS };
+}
+
+/**
+ * Every request the page makes goes through here, answered by answerFor. Service workers are
+ * bypassed so no request can leave through one.
  */
 async function guard(page: Session, mode: () => Api, seen: (url: URL) => void = () => {}, streets = !!process.env.AUDIT_STREETS): Promise<void> {
   await page.send('Network.setBypassServiceWorker', { bypass: true });
@@ -279,28 +300,19 @@ async function guard(page: Session, mode: () => Api, seen: (url: URL) => void = 
     const requestId = p.requestId as string;
     const url = new URL((p.request as { url: string }).url);
     seen(url);
-    const send = (status: number, body: unknown) =>
-      void page
-        .send('Fetch.fulfillRequest', {
-          requestId,
-          responseCode: status,
-          responseHeaders: [{ name: 'Content-Type', value: 'application/json' }],
-          body: Buffer.from(JSON.stringify(body)).toString('base64'),
-        })
-        .catch(() => undefined);
-    if (url.host !== audited) return void page.send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }).catch(() => undefined);
-    if (!streets && url.pathname.includes('/map/tiles/')) return void page.send('Fetch.fulfillRequest', { requestId, responseCode: 200, body: '' }).catch(() => undefined);
-    const m = mode();
-    if (url.pathname.endsWith('/alerts.json') && m === 'offline') return void page.send('Fetch.failRequest', { requestId, errorReason: 'InternetDisconnected' }).catch(() => undefined);
-    if (url.pathname.endsWith('/alerts.json') && m === 'unread') return send(200, { ...QUIET, fetchedAt: iso });
-    if (!url.pathname.includes('/api/')) return void page.send('Fetch.continueRequest', { requestId }).catch(() => undefined);
-    if (m === 'offline') return void page.send('Fetch.failRequest', { requestId, errorReason: 'InternetDisconnected' }).catch(() => undefined);
-    if (m === 'down') return send(500, { error: 'fixture' });
-    if (url.pathname.includes('/agora')) return send(200, AGORA);
-    // The operator does not answer whoever is not the reader, and takes its time about it.
-    if (m === 'unread' && !url.searchParams.has('refresh')) return void setTimeout(() => send(200, { ...QUIET, status: 'unreachable' }), 1500);
-    if (m === 'slow') return void setTimeout(() => send(200, INCIDENTS), Number(process.env.AUDIT_SLOW_MS ?? 3000));
-    send(200, m === 'quiet' || m === 'unread' ? QUIET : INCIDENTS);
+    const quietly = (method: string, params: Record<string, unknown> = {}) => void page.send(method, { requestId, ...params }).catch(() => undefined);
+    const a = answerFor(url, mode(), streets);
+    if ('refused' in a) return quietly('Fetch.failRequest', { errorReason: a.refused === 'blocked' ? 'BlockedByClient' : 'InternetDisconnected' });
+    if ('through' in a) return quietly('Fetch.continueRequest');
+    if ('empty' in a) return quietly('Fetch.fulfillRequest', { responseCode: 200, body: '' });
+    const send = () =>
+      quietly('Fetch.fulfillRequest', {
+        responseCode: a.status,
+        responseHeaders: [{ name: 'Content-Type', value: 'application/json' }],
+        body: Buffer.from(JSON.stringify(a.body)).toString('base64'),
+      });
+    if (a.afterMs) setTimeout(send, a.afterMs);
+    else send();
   });
 }
 
@@ -939,7 +951,7 @@ async function traverse(page: Session, dialog: boolean): Promise<{ findings: Fin
 /** In the page before every setup: find a control by what it says, type into a field, wait for something. */
 
 /** The handful of interface words the setups look for, in the language of the pass. */
-const words = (d: typeof gl) => ({
+export const words = (d: typeof gl) => ({
   menu: d.menu.open,
   favourites: d.favourites.title,
   qr: d.search.qr,
@@ -1293,9 +1305,9 @@ interface Result {
   focus?: { reached: number; of: number };
 }
 
-const noise = /\[vite\]|React DevTools|Download the React/;
+export const noise = /\[vite\]|React DevTools|Download the React/;
 /** What refusing every other host makes the page say, which is this audit's doing and not the app's. */
-const refused = /ERR_BLOCKED_BY_CLIENT|ERR_INTERNET_DISCONNECTED|Failed to fetch|AJAXError|NetworkError|status code 500|500 \(Internal Server Error\)/;
+export const refused = /ERR_BLOCKED_BY_CLIENT|ERR_INTERNET_DISCONNECTED|Failed to fetch|AJAXError|NetworkError|status code 500|500 \(Internal Server Error\)/;
 
 export interface Worker {
   page: Session;
