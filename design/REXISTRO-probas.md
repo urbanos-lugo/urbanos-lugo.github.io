@@ -7791,3 +7791,31 @@ unha contrastouse aquí coa súa fonte).
   suxestión» enviado baleiro).
 - **Comprobado:** `lint`, 210 comprobacións, 26 políticas, `check:deep` e a `build`; na rama, o CI enteiro en verde
   (`d579ee0`) antes de facelo porta.
+
+## Rolda 111: a folla dun lugar buscado no mapa volve tomar o paso da busca — 6 de decembro de 2026
+
+- **O que fallou:** o CI de `develop` en `06f3ae1` (execución 47664990827) parou en `audit (journeys)`; o resto dos
+  traballos, `audit (webkit)` incluído, pasou. En `a place on the map · map tab, search`, nos dous teléfonos, o paso 3
+  non atopou a folla do lugar (`step 3: what it leads to never came`). O mesmo código da app pasara no CI de `b82aacf` e
+  no de `d579ee0`.
+- **Por que:** desde a rolda 106, `showPlaceOnMap` (`src/App.tsx`) ía nunha transición tamén xa no mapa, onde non hai
+  cambio de pantalla. As filas da busca péchanse urxentes en `choose()` (`TopBar.tsx`) e a folla abría un *commit*
+  despois, así que xa non tomaba o paso das filas (`useBackLayer`): saía o `back()` delas e a folla metía un paso novo.
+  Quedaba aberta só se o `popstate` dese `back()` chegaba antes do seu `pushState`; despois, pechábaa. O comentario de
+  `TransitMap.tsx` xa pedía que a folla abrise no mesmo *commit* ca o peche das filas. Está en `main` (`b82aacf`).
+- **Medido** (unha sonda no mapa busca «catedral», toca o monumento e rexistra as chamadas á historia; 1× e 6× de CPU,
+  oito toques por build): na build de `06f3ae1` os oito sacaron o paso das filas (`back`) e a folla meteu un paso novo
+  (`pushState`); co arranxo os oito tomaron o paso das filas (`replaceState`) no mesmo milisegundo en que se pecharon,
+  sen `back`. A folla quedou aberta en todos: nesta máquina non saíu a orde que perde, e por iso só a viu o CI.
+- **O cambio** (de Antigravity, revisado aquí):
+  - `src/App.tsx`: xa no mapa, `showPlaceOnMap` pon o lugar urxente, no mesmo *commit* ca o peche das filas; desde outra
+    lapela segue indo na transición, con `go()`.
+  - `tools/auditWebkit.ts`: cando a app non chega a debuxarse («the app never drew»), tamén garda a captura e o texto en
+    `AUDIT_EVIDENCE`.
+  - Quedou fóra unha terceira parte: envolver `requestIdleCallback`, `cancelIdleCallback` e `clearTimeout` en funcións
+    frecha para non perder o receptor. Chamados soltos en código estrito funcionan en Chrome 157 e en WebKit 27.2, que
+    nin ten `requestIdleCallback` e vai polo `setTimeout`.
+- **Comprobado:** `lint`, 210 comprobacións (12,4 s, 8 copias), 26 políticas, `check:deep` (240.192 taboleiros e
+  513.840 saídas, 1.050 pares e 22.695 traxectos, 339 respostas) e a `build`; `audit:journeys` con `AUDIT_RUNNER=1`
+  sobre esa build: 106 percorridos de 53 en 2 pasadas, 200 s, ningún achado de fluxo nin de volver. Sen
+  `audit:browser` enteiro nin `audit:webkit` en local: córreos o CI.

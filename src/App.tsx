@@ -224,12 +224,19 @@ export default function App() {
     setPlaceRequest((prev) => ({ query, nonce: (prev?.nonce ?? 0) + 1 }));
     go({ tab: 'plan' });
   });
-  const showPlaceOnMap = together((place: { name: string; lat: number; lng: number }) => {
-    setMapPlace((prev) => ({ name: place.name, lat: place.lat, lng: place.lng, nonce: (prev?.nonce ?? 0) + 1 }));
-    setMapFocus('place');
-    // Already there, no move: the sheet takes the search's step (useBackLayer), and a second map screen would be a dead step.
-    if (activeTab !== 'map') go({ tab: 'map' });
-  });
+  const showPlaceOnMap = (place: { name: string; lat: number; lng: number }) => {
+    const set = () => {
+      setMapPlace((prev) => ({ name: place.name, lat: place.lat, lng: place.lng, nonce: (prev?.nonce ?? 0) + 1 }));
+      setMapFocus('place');
+    };
+    // Already on the map, there is no screen transition: set urgently in the same commit as the
+    // search's rows close, so the sheet takes their step (useBackLayer) before their back lands.
+    if (activeTab === 'map') return set();
+    startTransition(() => {
+      set();
+      go({ tab: 'map' });
+    });
+  };
   const viewStopOnMap = together((stop: BusStop) => {
     setSelectedStop(stop);
     setStopWasChosen(true);

@@ -87,6 +87,15 @@ async function visit(browser: Browser, state: State): Promise<Visit> {
       if (!noise.test(text) && !refused.test(text) && !chatter.test(text) && !ours(m)) findings.push(`${m.type()}: ${text}`);
     });
 
+    const saveEvidence = async () => {
+      const evidence = process.env.AUDIT_EVIDENCE;
+      if (!evidence || !findings.length) return;
+      mkdirSync(evidence, { recursive: true });
+      const name = `webkit ${label(state)}`.replace(/[^\w-]+/g, '_');
+      await page.screenshot({ path: join(evidence, `${name}.png`) }).catch(() => undefined);
+      writeFileSync(join(evidence, `${name}.txt`), findings.join('\n') + '\n');
+    };
+
     const prepared: Prepared = {
       clock: state.night ? NIGHT : DAY,
       stored: { ...(state.stored ?? {}), 'urbanos-lugo-lang': 'gl', 'urbanos-lugo-theme': 'light' },
@@ -99,6 +108,7 @@ async function visit(browser: Browser, state: State): Promise<Visit> {
       await page.waitForSelector('main h1', { state: 'attached', timeout: 15_000 });
     } catch {
       findings.push('the app never drew');
+      await saveEvidence();
       return { state: label(state), findings, ms: performance.now() - started };
     }
     await sleep(state.screen === 'mapa' ? 1800 : 900);
@@ -128,13 +138,7 @@ async function visit(browser: Browser, state: State): Promise<Visit> {
     const wide = await page.evaluate<{ scroll: number; width: number }>(`({ scroll: document.documentElement.scrollWidth, width: innerWidth })`);
     if (wide.scroll > wide.width + 1) findings.push(`runs off the side: ${wide.scroll} px of content on a ${wide.width} px screen`);
 
-    const evidence = process.env.AUDIT_EVIDENCE;
-    if (evidence && findings.length) {
-      mkdirSync(evidence, { recursive: true });
-      const name = `webkit ${label(state)}`.replace(/[^\w-]+/g, '_');
-      await page.screenshot({ path: join(evidence, `${name}.png`) }).catch(() => undefined);
-      writeFileSync(join(evidence, `${name}.txt`), findings.join('\n') + '\n');
-    }
+    await saveEvidence();
     return { state: label(state), findings, ms: performance.now() - started };
   } finally {
     await context.close().catch(() => undefined);
