@@ -7819,3 +7819,26 @@ unha contrastouse aquí coa súa fonte).
   513.840 saídas, 1.050 pares e 22.695 traxectos, 339 respostas) e a `build`; `audit:journeys` con `AUDIT_RUNNER=1`
   sobre esa build: 106 percorridos de 53 en 2 pasadas, 200 s, ningún achado de fluxo nin de volver. Sen
   `audit:browser` enteiro nin `audit:webkit` en local: córreos o CI.
+
+## Rolda 112: fóra `upgrade-insecure-requests`, e as ramas xa fundidas — 6 de decembro de 2026
+
+- **A política:** `upgrade-insecure-requests`, que entrara co pase de seguridade do 26 de agosto, sae de
+  `src/security/csp.ts`. No sitio, en https, non tiña nada que levar a https: todas as fontes da política son `'self'`
+  ou a orixe https da API, así que unha petición `http://` xa a rexeita o resto da política. Sobre http mandaba os
+  ficheiros da propia páxina a un porto https onde non hai nada. Medido coa build servida por `server.ts` nos dous
+  casos, sen interceptar nada (unha páxina entregada desde fóra non ten espazo de enderezos, e Chrome rexeita entón os
+  seus ficheiros coma unha petición a unha rede máis privada); «arrinca» é React montado e a folla de estilos aplicada:
+
+  | | Chrome, `127.0.0.1` | Chrome, enderezo da rede | WebKit, `127.0.0.1` | WebKit, enderezo da rede |
+  | :--- | :--- | :--- | :--- | :--- |
+  | Coa directiva | arrinca | **en branco**, 6 ficheiros a https | **en branco**, 5 | **en branco**, 5 |
+  | Sen ela | arrinca | arrinca | arrinca | arrinca |
+
+  Chrome 157 e WebKit 27.2 de Playwright. Nun Safari de verdade segue sen probar, pero xa non hai directiva que probar.
+- **O arnés de WebKit** (`tools/auditWebkit.ts`) perde o bloque que lla quitaba á páxina e á cabeceira sobre http.
+- **Ramas:** borradas en GitHub `webkit-probe` e as dúas de Dependabot que quedaban (#52 e #55, fundidas, as dúas
+  dentro de `develop`); as outras catro `origin/dependabot/*` xa non existían alí, eran referencias locais vellas
+  (`git fetch --prune`). No remoto quedan `develop` e `main`.
+- **`main`:** antes desta rolda, `main` = `develop` = `1a470d2` (roldas 110 e 111), e a publicación en Pages en verde.
+- **Comprobado:** `lint`, 210 comprobacións (11,8 s, 8 copias), 26 políticas, `check:deep` e a `build`. Sen
+  `audit:webkit` en local: córreo o CI.

@@ -51,7 +51,10 @@ const DIRECTIVES = [
   // Sent as a header, this policy is also the service worker's, and a worker's fetch answers to
   // connect-src, as the map worker's does: what either asks for has to be admitted here.
   `connect-src 'self'${apiOrigin}`,
-  'upgrade-insecure-requests',
+  // No upgrade-insecure-requests: every source here is 'self' or the API's https origin, so on
+  // https the lines above already refuse an http:// request and it had nothing to upgrade, while
+  // over http (server.ts self-hosted) it sent the page's own files to an https port that is not
+  // there, in WebKit even on localhost, and the app never started.
 ];
 
 /** For the `<meta>` tag, which ignores `frame-ancestors` and would log an error for every visitor. */

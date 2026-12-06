@@ -52,16 +52,6 @@ async function visit(browser: Browser, state: State): Promise<Visit> {
       const a = answerFor(new URL(route.request().url()), api);
       try {
         if ('refused' in a) return await route.abort(a.refused === 'blocked' ? 'blockedbyclient' : 'internetdisconnected');
-        // The policy's upgrade-insecure-requests sends every resource of http://localhost to
-        // https, where nothing answers: Chromium exempts localhost from it and WebKit does not.
-        // Taken off the page and its header here, over http only; the rest of the policy holds.
-        if ('through' in a && route.request().resourceType() === 'document' && BASE.startsWith('http:')) {
-          const response = await route.fetch();
-          const off = (csp: string) => csp.replace(/;\s*upgrade-insecure-requests/, '');
-          const headers = { ...response.headers() };
-          if (headers['content-security-policy']) headers['content-security-policy'] = off(headers['content-security-policy']);
-          return await route.fulfill({ response, headers, body: off(await response.text()) });
-        }
         if ('through' in a) return await route.continue();
         if ('empty' in a) return await route.fulfill({ status: 200, body: '' });
         if (a.afterMs) await sleep(a.afterMs);
