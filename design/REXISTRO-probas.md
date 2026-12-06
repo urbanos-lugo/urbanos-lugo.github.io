@@ -7761,3 +7761,33 @@ unha contrastouse aquí coa súa fonte).
   sen o cambio; depende do tempo do runner. Co cambio: `sequences` sen achados; `journeys` tres veces: na primeira un
   achado de fluxo que non se gardou, e nas outras dúas ningún (os 72 toques no cuarto de arriba de sempre).
 - **Comprobado:** `lint`, 210 comprobacións, 26 políticas, `check:deep` e a `build`.
+
+## Rolda 110: os estados do teléfono en WebKit, o motor de Safari, como porta do CI — 6 de decembro de 2026
+
+- **Por que:** desde a rolda 31 quedaba «Safari: a auditoría corre en Chromium». `tools/` dirixe Chromium por CDP,
+  que WebKit non fala; Safari en iOS probouse a man en novembro (`docs/PROBA-no-telefono.md`).
+- **Que é:** `tools/auditWebkit.ts` (`pnpm run audit:webkit`) corre os 44 estados de `audit:browser`, que teñen todos
+  versión de teléfono, no WebKit de Playwright (`playwright-core` 1.65.2, WebKit 27.2) cun iPhone 13 emulado. Prepáraos
+  o mesmo `PREPARE` e respóndeos o mesmo `answerFor`, que sae de `guard()` para que os dous audits non poidan responder
+  distinto. En cada estado ten que chegarse a el, cumprirse o seu `expect`, non lanzarse nin escribirse ningún erro e
+  non saír nada polo lado. As medidas WCAG quedan en Chromium.
+- **Na CI:** un traballo `webkit`, e `checks` agarda tamén por el. No executor, na rama: instalar WebKit e as súas
+  bibliotecas 27 s, a `build` 11 s, os 44 estados 80 s, sen achados. En local (Windows), 44 sen achados en 79 s.
+- **O que dixo WebKit:**
+  - Non ten `requestIdleCallback`: alí corre o respaldo da rolda 106. Ten WebGL2; o mapa debuxa e a ficha dunha parada
+    abre cun toque.
+  - `upgrade-insecure-requests` (`src/security/csp.ts`) leva a https os recursos de `http://localhost` en WebKit, e en
+    Chromium non: a primeira execución quedou en «the app never drew» en todos os estados. O audit quítao só da súa
+    copia e só por http; en produción todo vai por https. `pnpm dev` ou un aloxamento sen TLS probablemente quedan en
+    branco en Safari: non comprobado nun Safari de verdade, e a directiva segue como estaba.
+  - Dous avisos que non son da app, filtrados co porqué: o *service worker* que bloquea Playwright, e a nota de WebKit
+    sobre o `Cross-Origin-Opener-Policy` sen `Cross-Origin-Embedder-Policy` que manda `server.ts` (Pages non o manda).
+- **A rede de seguridade do audit:** `auditBrowser.ts` falla un CI que o importa sen auditar, e a primeira execución
+  no executor pasou todos os estados e saíu con 1. `auditWebkit.ts` vai agora con `visualDiff.ts` e `journeys.ts`
+  entre os que o importan.
+- **O que non cobre:** o escritorio, as secuencias e os percorridos; un Safari vello, porque o WebKit de Playwright é
+  máis novo; e nada de iOS.
+- **De paso:** o README dicía corenta e tres estados; son 44 desde a rolda 104 (`tarifas/aviso`, «Enviar un erro ou
+  suxestión» enviado baleiro).
+- **Comprobado:** `lint`, 210 comprobacións, 26 políticas, `check:deep` e a `build`; na rama, o CI enteiro en verde
+  (`d579ee0`) antes de facelo porta.

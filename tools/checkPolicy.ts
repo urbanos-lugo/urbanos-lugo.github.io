@@ -174,7 +174,7 @@ ok('the gates run on every push and proposal, offline, and only the schedule rea
     'PORT=3002 node dist-server/server.cjs > server.log 2>&1 &\nfor i in $(seq 1 30); do curl -sf http://localhost:3002/ > /dev/null && break; sleep 1; done\npnpm run audit:browser',
     'pnpm install --frozen-lockfile', 'pnpm exec playwright-core install --with-deps webkit', 'pnpm run build',
     'PORT=3002 node dist-server/server.cjs > server.log 2>&1 &\nfor i in $(seq 1 30); do curl -sf http://localhost:3002/ > /dev/null && break; sleep 1; done\npnpm run audit:webkit',
-    'test "$GATES" = success && test "$AUDIT" = success',
+    'test "$GATES" = success && test "$AUDIT" = success && test "$WEBKIT" = success',
   ], 'ci.yml no longer runs the gates, this check, the dataset rebuild, the suite against the build, the browser audit and its WebKit half, in that order');
   // The audit runs in parts side by side, one runner each. Every pass the audit knows has a part
   // and so do the sequences, or a pass dropped from the matrix stops being audited and nothing
@@ -184,7 +184,7 @@ ok('the gates run on every push and proposal, offline, and only the schedule rea
   const parts = [...ci.matchAll(/\{ name: [\w-]+, part: (states|sequences|journeys), passes: '([^']*)' \}/g)].map((m) => ({ part: m[1], passes: m[2] }));
   assert(passNames.length >= 4 && passNames.every((n) => parts.some((p) => p.part === 'states' && p.passes && new RegExp(`^(${p.passes})$`).test(n))) && parts.some((p) => p.part === 'sequences') && parts.some((p) => p.part === 'journeys'), `ci.yml's audit parts no longer cover every pass (${passNames.join(', ')}), the sequences and the journeys`);
   assert(/AUDIT_PART: \$\{\{ matrix\.part \}\}/.test(ci) && /AUDIT_PASSES: \$\{\{ matrix\.passes \}\}/.test(ci), 'ci.yml runs every part of the audit as the whole audit');
-  assert(/^ {2}checks:\s*\n\s*needs: \[gates, audit\]\s*\n\s*if: always\(\)/m.test(ci), 'the checks job no longer waits for the gates and every part of the audit, whatever they did');
+  assert(/^ {2}checks:\s*\n\s*needs: \[gates, audit, webkit\]\s*\n\s*if: always\(\)/m.test(ci), 'the checks job no longer waits for the gates, every part of the audit and its WebKit half, whatever they did');
   // The audit is a gate only if a finding fails it and a run that never started fails it too:
   // the guard waits for the run (`.finally`), which is not awaited at the top of its module.
   const audit = read('tools/auditBrowser.ts');

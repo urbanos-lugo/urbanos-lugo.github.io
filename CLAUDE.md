@@ -28,8 +28,9 @@ leftovers; CI installs with `--frozen-lockfile` from `pnpm-lock.yaml`.
 **The five gates.** `.github/workflows/ci.yml` runs these on every push but main's; it
 also rebuilds the dataset, which must change nothing, runs the suite again against
 the build, and audits the built app in a browser against WCAG 2.2 A and AA
-(`audit:browser`, offline: other hosts refused, API fixtures, clock pinned), and
-`pnpm run check:policy` holds that list. Nothing reaches main without them: a GitHub
+(`audit:browser`, offline: other hosts refused, API fixtures, clock pinned) and its
+phone states in WebKit (`audit:webkit`, the same way), and `pnpm run check:policy`
+holds that list. Nothing reaches main without them: a GitHub
 ruleset lets main take only a commit whose `checks` job passed (push develop, wait for its
 green, then main), neither branch takes a force-push or a deletion, and `check-source.yml`
 asks GitHub every Monday that this still holds. A change is not done until all five are
@@ -65,7 +66,10 @@ languages, large text, the phone turned and offline; `JOURNEY_SHOTS=<dir>` photo
 mouse, and Node and the page on UTC. The map's tiles come empty in it but for one sequence;
 `AUDIT_STREETS=1` lets them through. Run it before pushing a harness change. CI runs the audit
 in five parts side by side (`AUDIT_PART=states|sequences|journeys`, with `AUDIT_PASSES` for the
-states), each about two and a half minutes like the runner. A change
+states), each about two and a half minutes like the runner, and a sixth, `pnpm run
+audit:webkit`: the same phone states in Playwright's WebKit (`pnpm exec playwright-core
+install webkit` once), each reached, announcing what it must, nothing thrown or logged,
+nothing off the side; the WCAG measures stay in Chromium. A change
 that should not move a pixel is proved with `pnpm run visual:shoot <dir>` on the build
 before and after (each on its own port, `BASE=`), then `pnpm run visual:compare <before>
 <after> <out>`; about 27 minutes a shoot, and nothing else heavy running meanwhile.

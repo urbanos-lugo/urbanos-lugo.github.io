@@ -1099,6 +1099,7 @@ non chama ningunha.
 │   ├── auditBrowser.ts             WCAG 2.2 A e AA estado por estado: axe-core, sondas propias e Tab
 │   ├── visualDiff.ts               fotografa eses estados en dúas builds e compara píxel a píxel
 │   ├── journeys.ts                 cada tarefa por cada entrada, co dedo: toques, alcance, teclado e volver
+│   ├── auditWebkit.ts              os estados do teléfono en WebKit, o motor de Safari
 │   ├── png.ts                      le as capturas da auditoría, para atopar un punto no mapa pola súa cor
 │   ├── fullAudit.ts                informe de calidade de datos
 │   ├── lib.ts                      o que cada ferramenta levaba repetido: raíz, JSON, estatísticas
@@ -2023,9 +2024,11 @@ da que se proba e se desprega.
 Chrome e Edge 111, Firefox 114, Safari 16.4 (iOS 16.4, marzo de 2023)— e por baixo del a
 app non promete nada. As pezas que ese chan non cobre degrádanse en vez de romper: manter a
 pantalla acesa e `AbortSignal.timeout` pídense só se existen, a vibración é opcional, e sen
-WebGL2 o mapa é un aviso e as listas din o mesmo. Está probado a fondo só en Chromium (as ferramentas de
-`tools/` diríxeno por CDP); Safari en iOS, que é a outra metade dos teléfonos de Lugo,
-e Android próbanse a man, e probáronse nun iPhone e nun Android en novembro de 2026, co
+WebGL2 o mapa é un aviso e as listas din o mesmo. Está probado a fondo en Chromium (as ferramentas de
+`tools/` diríxeno por CDP), e os estados do teléfono pasan tamén por WebKit, o motor de
+Safari, na CI (`audit:webkit`, co WebKit de Playwright: máis novo ca o Safari que ten
+a xente, e sen nada de iOS). Safari en iOS, que é a outra metade dos teléfonos de Lugo, e
+Android próbanse a man, e probáronse nun iPhone e nun Android en novembro de 2026, co
 guión de [`docs/PROBA-no-telefono.md`](docs/PROBA-no-telefono.md).
 
 ```bash
@@ -2243,6 +2246,7 @@ pnpm build && PORT=3002 pnpm start   # noutra terminal
 pnpm run measure:browser             # start | board | second | map | typing | planner | session | ride
 pnpm run audit:browser               # AUDIT_STATES / AUDIT_PASSES estreitan a pasada
 pnpm run audit:journeys              # cada tarefa por cada entrada, nun teléfono pequeno e nun grande
+pnpm run audit:webkit                # os estados do teléfono en WebKit (antes, unha vez: pnpm exec playwright-core install webkit)
 pnpm run stress:network              # a API morta, con erro, lenta; e sen rede
 BASE=http://localhost:3002 pnpm run visual:shoot antes/   # cada estado, fotografado
 pnpm run visual:compare antes/ despois/ diferenzas/       # cada píxel que se moveu entre dúas builds
@@ -2283,7 +2287,13 @@ executor: sen rato, e Node e a páxina en UTC. En CI a auditoría vai en cinco p
 unha na súa máquina: os estados do teléfono en galego (124 s no executor, na CI de `develop`
 do 31 de outubro de 2026), os do castelán e o inglés (139), os do escritorio (138), o que vén
 despois —teclado, mapa, cores forzadas, movemento— (147) e os percorridos (133). Nunha soa
-máquina son doce minutos (715 s, aquí, o mesmo día).
+máquina son doce minutos (715 s, aquí, o mesmo día). Unha sexta parte, `audit:webkit`, pasa
+os estados do teléfono por WebKit, o motor de Safari, preparados e respondidos igual: en cada
+un ten que chegarse ao estado e aparecer o que ten que anunciar, sen ningún erro lanzado nin
+escrito na consola e sen nada que saia polo lado (os 44 en 80 s no executor, na CI do 6 de
+decembro de 2026). As medidas WCAG quedan en Chromium. É o WebKit de Playwright, construído da
+rama principal de WebKit: máis novo ca o Safari que ten a xente e, en Linux, sen nada de iOS,
+así que atopa o que o motor fai distinto, non o que lle falta a un Safari vello.
 `checks`, o traballo que pide `main`, agarda por todas e só pasa cando pasan todas.
 
 O que `pnpm test` non pode ver: un Chromium real, dirixido por `tools/cdp.ts`, acelerado
@@ -2327,7 +2337,7 @@ s por minuto. Segue por riba dos 5 s do orzamento, e o perfil di de que: o mapa
 debuxándose no SwiftShader do navegador da medida, uns cinco cadros por segundo, que nun
 teléfono fai a GPU. Con movemento reducido (medido o 31 de outubro) baixa a 4,4–5,2 s,
 pero alí cambian máis cousas ca o punto. `audit:browser` mide a app contra as WCAG 2.2 nos
-niveis A e AA, estado por estado. Son corenta e tres estados —a portada baleira e a dunha
+niveis A e AA, estado por estado. Son corenta e catro estados —a portada baleira e a dunha
 persoa con paradas gardadas, a busca con e sen resultados, o taboleiro (por hora, por
 liña, a outra hora e aberto desde o QR), «preto de min» con permiso e sen el, o menú, os
 favoritos, o lector de QR e o seu erro, as liñas, o mapa cos buses e coa ficha dunha
@@ -2335,7 +2345,7 @@ parada, o planificador baleiro, coas suxestións abertas, planificado, coas ruta
 borradas, a outra hora, sen ruta e sen GPS, a viaxe agardando o bus e xa nel (o reloxo da
 páxina pasa da saída e respóndese «Si, vou nel»), os avisos con incidencias, sen elas,
 comprobando, co servidor caído, sen rede, co operador sen responder e cunha noite polo medio,
-as tarifas, e a noite na portada, nunha parada
+as tarifas, «Enviar un erro ou suxestión» enviado baleiro, e a noite na portada, nunha parada
 e no planificador—, cada un alcanzado como o alcanza unha persoa, nun teléfono e nun
 escritorio, en galego, castelán e inglés e nos dous temas. O reloxo da páxina vai fixado
 (un martes ás 09:12, e ás 03:00 para a noite), as dúas respostas da API son fixtures e

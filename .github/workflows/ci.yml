@@ -153,8 +153,7 @@ jobs:
   # The audit's phone states in WebKit, the engine under Safari (tools/auditWebkit.ts): reached,
   # announcing what they must, nothing thrown or logged, nothing off the side. Offline the same
   # way, with the same fixtures. Playwright's WebKit is newer than the Safari people have and
-  # this is not iOS, so it finds the engine's differences, not an old Safari's gaps. Not one of
-  # the checks main waits for while its runs on the runner are measured.
+  # this is not iOS, so it finds the engine's differences, not an old Safari's gaps.
   webkit:
     name: audit (webkit)
     runs-on: ubuntu-24.04
@@ -193,7 +192,7 @@ jobs:
           retention-days: 14
 
   checks:
-    needs: [gates, audit]
+    needs: [gates, audit, webkit]
     if: always()
     runs-on: ubuntu-24.04
     steps:
@@ -201,4 +200,5 @@ jobs:
         env:
           GATES: ${{ needs.gates.result }}
           AUDIT: ${{ needs.audit.result }}
-        run: test "$GATES" = success && test "$AUDIT" = success
+          WEBKIT: ${{ needs.webkit.result }}
+        run: test "$GATES" = success && test "$AUDIT" = success && test "$WEBKIT" = success
