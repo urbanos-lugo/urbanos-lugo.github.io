@@ -108,7 +108,7 @@ export const es: Dict = {
         title: 'Tarjeta del Transporte Metropolitano de Galicia (TMG)',
         subtitle: 'Válida en la red urbana de Lugo',
         details: (minutes: number) =>
-          `Si llegas en un bus metropolitano, el urbano va incluido dentro de los ${minutes} min siguientes sin volver a pagar. Más de 41 viajes metropolitanos al mes devuelven el 15% del gasto.`,
+          `Con un bus metropolitano antes o después, el urbano va incluido si cambias dentro de los ${minutes} min (hasta 90 en los viajes más largos). Más de 41 viajes metropolitanos al mes devuelven el 15% del gasto.`,
       },
     },
     alertsTitle: 'Avisos oficiales e incidencias en Lugo',
@@ -132,9 +132,9 @@ export const es: Dict = {
     normalStatusTitle: 'Red de transporte operando con total normalidad',
     normalStatusDesc:
       'No hay incidencias, obras ni desvíos temporales activos comunicados oficialmente por AULUSA / Monbus.',
-    nightWindowTitle: 'Franja horaria nocturna (servicio diurno finalizado)',
-    nightWindowBody:
-      'La mayoría de las líneas del servicio urbano de Lugo finalizan sus recorridos entre las 22:00 y las 22:30. Las primeras salidas de la mañana se reactivan a partir de las 07:00.',
+    nightWindowTitle: 'Franja horaria nocturna',
+    nightWindowBody: (first: string, last: string) =>
+      `Las salidas de cabecera van de las ${first} a las ${last}, según el día y la línea. No hay bus nocturno regular: mira el horario de cada línea.`,
     allLines: 'Todas las líneas',
     checkOnBuslugo: 'Consultar en buslugo.com',
     savedCopy: 'copia guardada',
@@ -190,7 +190,7 @@ export const es: Dict = {
     suggestionsCount: (n: number) => (n === 1 ? '1 sugerencia' : `${n} sugerencias`),
     noRouteFound: 'No se encontró una combinación óptima. Prueba con otra calle o parada cercana.',
     transferFreeNotice:
-      'Recuerda que el transbordo dentro de los 75 minutos es gratuito con la Tarjeta Ciudadana o TMG.',
+      'Recuerda que el transbordo dentro de los 75 minutos es gratuito con la Tarjeta Ciudadana.',
     placeholderOrig: 'Escribe una calle, plaza o parada...',
     placeholderDest: 'Escribe tu destino en Lugo...',
     lineWithStops: (line: string, stops: number) => `Línea ${line} · ${stops} ${stops === 1 ? 'parada' : 'paradas'}`,
@@ -263,15 +263,11 @@ export const es: Dict = {
     faqs: [
       {
         q: '¿Cómo funciona el transbordo gratuito?',
-        a: 'Al pagar con la Tarjeta Ciudadana del Ayuntamiento de Lugo o con la Tarjeta TMG de Galicia, dispones de 75 minutos desde la primera validación para cambiar a cualquier otra línea sin coste adicional.',
-      },
-      {
-        q: '¿Se puede pagar con tarjeta bancaria o móvil?',
-        a: 'Sí, todos los autobuses urbanos cuentan con lector bancario contactless (Visa / Mastercard / Google Pay / Apple Pay) para la compra del billete ordinario a bordo.',
+        a: 'Con la Tarjeta Ciudadana del Ayuntamiento de Lugo el transbordo es gratuito: tienes 75 minutos desde la primera validación para cambiar a otra línea. Con el billete ordinario cada autobús se paga aparte. Con la tarjeta TMG, el urbano va incluido si lo combinas con un autobús metropolitano, antes o después: mira su tarjeta más arriba.',
       },
       {
         q: '¿Dónde se recarga la Tarjeta Ciudadana?',
-        a: 'Puedes recargar tu tarjeta en los cajeros automáticos de ABANCA habilitados, en las oficinas municipales del Concello de Lugo y a bordo de los autobuses en efectivo.',
+        a: 'En las oficinas y los cajeros automáticos de ABANCA, de 5 en 5 euros. En el autobús no se recarga: a bordo se paga el billete ordinario, no se carga la tarjeta. La tarjeta se saca en la oficina de la Tarjeta Ciudadana, en la Ronda da Muralla 197, con cita en el 010.',
       },
     ],
     networkFaqs: {
@@ -428,7 +424,7 @@ export const es: Dict = {
     cameraDenied: 'No se pudo acceder a la cámara. Introduce el código a mano.',
     popularDemos: 'Paradas de ejemplo:',
     howItWorks:
-      'Cada poste de Urbanos de Lugo tiene un código QR único que abre los tiempos de paso de esa parada. Puedes escanearlo aquí o escribir el código impreso.',
+      'Muchos postes de Urbanos de Lugo llevan un código QR que abre los tiempos de paso de esa parada. Puedes escanearlo aquí o escribir el código impreso.',
     notFound: 'No se encontró ninguna parada con el código introducido.',
     inputLabel: 'Código del poste',
   },

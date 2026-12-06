@@ -136,7 +136,7 @@ export const gl = {
         title: 'Tarxeta do Transporte Metropolitano de Galicia (TMG)',
         subtitle: 'Válida na rede urbana de Lugo',
         details: (minutes: number) =>
-          `Se chegas nun bus metropolitano, o urbano vai incluído dentro dos ${minutes} min seguintes sen pagar de novo. Máis de 41 viaxes metropolitanas ao mes devolven o 15% do gasto.`,
+          `Cun bus metropolitano antes ou despois, o urbano vai incluído se cambias dentro dos ${minutes} min (ata 90 nas viaxes máis longas). Máis de 41 viaxes metropolitanas ao mes devolven o 15% do gasto.`,
       },
     },
     alertsTitle: 'Avisos oficiais e incidencias en Lugo',
@@ -164,9 +164,9 @@ export const gl = {
     normalStatusTitle: 'Rede de transporte operando con total normalidade',
     normalStatusDesc:
       'Non hai incidencias, obras nin desvíos temporais activos comunicados oficialmente por AULUSA / Monbus.',
-    nightWindowTitle: 'Franxa horaria nocturna (servizo diurno finalizado)',
-    nightWindowBody:
-      'A maioría das liñas do servizo urbano de Lugo rematan os seus percorridos entre as 22:00 e as 22:30. As primeiras saídas da mañá reactívanse a partir das 07:00.',
+    nightWindowTitle: 'Franxa horaria nocturna',
+    nightWindowBody: (first: string, last: string) =>
+      `As saídas de cabeceira van das ${first} ás ${last}, segundo o día e a liña. Non hai bus nocturno regular: mira o horario de cada liña.`,
     allLines: 'Todas as liñas',
     checkOnBuslugo: 'Consultar en buslugo.com',
     savedCopy: 'copia gardada',
@@ -227,7 +227,7 @@ export const gl = {
     suggestionsCount: (n: number) => (n === 1 ? '1 suxestión' : `${n} suxestións`),
     noRouteFound: 'Non se atopou unha combinación óptima. Proba con outra rúa ou parada próxima.',
     transferFreeNotice:
-      'Lembra que o transbordo dentro dos 75 minutos é gratuíto coa Tarxeta Cidadá ou TMG.',
+      'Lembra que o transbordo dentro dos 75 minutos é gratuíto coa Tarxeta Cidadá.',
     placeholderOrig: 'Escribe unha rúa, praza ou parada...',
     placeholderDest: 'Escribe o teu destino en Lugo...',
     lineWithStops: (line: string, stops: number) => `Liña ${line} · ${stops} ${stops === 1 ? 'parada' : 'paradas'}`,
@@ -315,15 +315,11 @@ export const gl = {
     faqs: [
       {
         q: 'Como funciona o transbordo gratuíto?',
-        a: 'Ao pagar coa Tarxeta Cidadá do Concello de Lugo ou coa Tarxeta TMG de Galicia, dispoñerás de 75 minutos desde a primeira validación para cambiar a calquera outra liña sen custe adicional.',
-      },
-      {
-        q: 'Pódese pagar con tarxeta bancaria ou móbil?',
-        a: 'Si, todos os autobuses urbanos contan con lector bancario contactless (Visa / Mastercard / Google Pay / Apple Pay) para a compra do billete ordinario a bordo.',
+        a: 'Coa Tarxeta Cidadá do Concello de Lugo o transbordo é de balde: tes 75 minutos desde a primeira validación para cambiar a outra liña. Co billete ordinario cada bus págase á parte. Coa tarxeta TMG, o urbano vai incluído se o combinas cun bus metropolitano, antes ou despois: mira a súa tarxeta máis arriba.',
       },
       {
         q: 'Onde se recarga a Tarxeta Cidadá?',
-        a: 'Podes recargar a túa tarxeta nos caixeiros automáticos de ABANCA habilitados, nas oficinas municipais do Concello de Lugo e a bordo dos autobuses en efectivo.',
+        a: 'Nas oficinas e nos caixeiros automáticos de ABANCA, de 5 en 5 euros. No bus non se recarga: a bordo págase o billete ordinario, non se carga a tarxeta. A tarxeta sácase na oficina da Tarxeta Cidadá, na Ronda da Muralla 197, con cita no 010.',
       },
     ],
     networkFaqs: {
@@ -486,7 +482,7 @@ export const gl = {
     cameraDenied: 'Non se puido acceder á cámara. Introduce o código a man.',
     popularDemos: 'Paradas de exemplo:',
     howItWorks:
-      'Cada poste de Urbanos de Lugo ten un código QR único que abre os tempos de paso desa parada. Podes escanealo aquí ou escribir o código impreso.',
+      'Moitos postes de Urbanos de Lugo levan un código QR que abre os tempos de paso desa parada. Podes escanealo aquí ou escribir o código impreso.',
     notFound: 'Non se atopou ningunha parada co código introducido.',
     /** The code field's name, which stays when the example in it goes. */
     inputLabel: 'Código do poste',

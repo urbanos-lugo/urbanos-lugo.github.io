@@ -7680,3 +7680,52 @@ pode medir INP. O aviso de duración da caché son as cabeceiras fixas de GitHub
   estados (714 s), 0 tarefas sen rematar e 0 voltas mal; 72 toques no cuarto de arriba, os mesmos ca na rolda 99.
 - No panel do navegador, a 375 px: Liñas, a liña 1.2 (aberta no seu alto), a volta pola pestana sen engadir paso ao
   historial e unha parada escollida na busca; despois, a pestana Mapa abre centrada nesa parada, marcada.
+
+## Rolda 107: o que a app lle di á xente, contra as fontes — 6 de decembro de 2026
+
+A FAQ de recarga dicía que a Tarxeta Cidadá se recarga a bordo en efectivo. A bordo págase o billete; a tarxeta non
+se recarga. As FAQ viñan da primeira versión (287dea0) sen fonte, así que se revisou todo o texto que afirma algo do
+mundo real: os tres dicionarios, `seo.ts`, `index.html` e `transitData.ts` (o inventario fíxoo agy, 30 frases; cada
+unha contrastouse aquí coa súa fonte).
+
+### Fontes lidas, unha vez e a man
+
+`buslugo.com/tarifas` e `/normativa`; as preguntas frecuentes da Tarxeta Cidadá en `concellodelugo.gal`;
+`tmg.xunta.gal` (área de Lugo, política tarifaria e FAQ); e unha nova de finais de outubro de 2026
+(corresponsables.com) sobre o pago con tarxeta bancaria.
+
+### Cambiado
+
+- **Recarga:** nas oficinas e caixeiros de ABANCA, de 5 en 5 €. O Concello nomea Novagalicia Banco, que é a mesma rede
+  co nome vello. No bus non se recarga. A tarxeta sácase na oficina da Tarxeta Cidadá (Ronda da Muralla 197), con cita
+  no 010. Saen «as oficinas municipais» e «a bordo en efectivo», que ningunha fonte di.
+- **Sae a FAQ da tarxeta bancaria.** Dicía que todos os buses levan lector contactless. A única fonte atopada
+  preséntao como plan do Concello, sen data, e que poida haber algún bus que xa o acepte non se sabe. Sen certeza,
+  non se pon nada.
+- **Transbordo coa TMG:** a FAQ e o aviso do planificador (`planner.transferFreeNotice`) dicían 75 min de balde
+  «coa Tarxeta Cidadá ou TMG». A Xunta di que o urbano vai de balde combinado cun bus metropolitano, antes ou despois,
+  dentro de 60, 75 ou 90 min segundo os saltos. Se coa TMG un urbano tras outro urbano vai incluído, non o publica
+  ninguén, e o texto non o afirma nin o nega. A tarxeta TMG gaña o «antes ou despois» e «ata 90 nas viaxes máis longas».
+- **Aviso de noite en Avisos (22–6 h):** dicía que a maioría das liñas rematan entre as 22:00 e as 22:30 e que as
+  primeiras saen a partir das 07:00. Medido no conxunto de datos: entre semana a 1.3 sae ás ~06:50, só 10 das 24 liñas
+  rematan nesa franxa, e a 4.2 sae ás 22:45 e chega ás 23:10. Agora as horas saen de `serviceSpan()`, como na FAQ de
+  domingos («van das ~06:50 ás 22:45, segundo o día e a liña»), e o título perde «(servizo diurno finalizado)».
+- **QR:** «Cada poste ten un código QR único» pasa a «Moitos postes», porque o código impreso está en 271 das 417
+  paradas.
+- **Aviso de festas en inglés:** afirmaba que hai reforzos; agora di «pode haber», coma en galego e castelán.
+
+### Comprobado, e sen cambios
+
+- Os cinco prezos, contra buslugo. As normas a bordo, contra a normativa. Os 0,45 € da TMG no urbano e os «máis de 41
+  viaxes ao mes, o 15 %», que é o texto literal da Xunta, aínda que a mesma páxina di despois «máis de 40».
+- As descricións do SEO e os avisos de «non oficial».
+- As cinco portas: `tsc --noEmit`, 210 comprobacións (12,6 s, 8 copias), 26 políticas, as tres varridas e a `build`.
+  A páxina de Tarifas viuse no panel en castelán, sen erros na consola. O texto de noite comprobouse xerándoo co cadro
+  horario nos tres idiomas, porque o aviso só aparece de noite. `audit:browser` non se correu.
+
+### Aberto
+
+- Os 75 min da Tarxeta Cidadá seguen sen páxina pública que os diga (xa constaba en NOTAS).
+- No conxunto de datos o sábado e o domingo son idénticos (16 liñas, as mesmas horas): visto de paso, sen comprobar
+  contra buslugo.
+- O aviso de noite decide coa hora do aparello, non coa de Lugo.

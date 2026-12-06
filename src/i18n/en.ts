@@ -119,7 +119,7 @@ export const en: Dict = {
         title: 'Galician Metropolitan Transport card (TMG)',
         subtitle: 'Valid on the Lugo city network',
         details: (minutes: number) =>
-          `If you arrive on a regional bus, the city bus is included for the next ${minutes} min at no extra charge. More than 41 regional trips a month earns 15% of the spend back.`,
+          `With a regional bus before or after, the city bus is included if you change within ${minutes} min (up to 90 on the longest trips). More than 41 regional trips a month earns 15% of the spend back.`,
       },
     },
     alertsTitle: 'Official service notices for Lugo',
@@ -143,9 +143,9 @@ export const en: Dict = {
     normalStatusTitle: 'The network is running normally',
     normalStatusDesc:
       'No incidents, roadworks or temporary diversions have been announced by AULUSA / Monbus.',
-    nightWindowTitle: 'Night hours (daytime service finished)',
-    nightWindowBody:
-      'Most Lugo city lines finish their last run between 22:00 and 22:30. The first morning departures start again from 07:00.',
+    nightWindowTitle: 'Night hours',
+    nightWindowBody: (first: string, last: string) =>
+      `Departures from the first stop run from ${first} to ${last}, depending on the day and the line. There is no regular night bus: check each line's timetable.`,
     allLines: 'All lines',
     checkOnBuslugo: 'Check on buslugo.com',
     savedCopy: 'saved copy',
@@ -201,7 +201,7 @@ export const en: Dict = {
     suggestionsCount: (n: number) => (n === 1 ? '1 suggestion' : `${n} suggestions`),
     noRouteFound: 'No good combination found. Try another street or a nearby stop.',
     transferFreeNotice:
-      'Remember that changing bus within 75 minutes is free with the Tarxeta Cidadá or the TMG card.',
+      'Remember that changing bus within 75 minutes is free with the Tarxeta Cidadá.',
     placeholderOrig: 'Type a street, square or stop...',
     placeholderDest: 'Type your destination in Lugo...',
     lineWithStops: (line: string, stops: number) => `Line ${line} · ${stops} ${stops === 1 ? 'stop' : 'stops'}`,
@@ -274,15 +274,11 @@ export const en: Dict = {
     faqs: [
       {
         q: 'How does the free transfer work?',
-        a: 'If you pay with the Tarxeta Cidadá issued by Lugo city council, or with the Galician TMG card, you have 75 minutes from the first tap to change to any other line at no extra cost.',
-      },
-      {
-        q: 'Can I pay by bank card or phone?',
-        a: 'Yes. Every city bus takes contactless bank cards (Visa / Mastercard / Google Pay / Apple Pay) for a single ticket bought on board.',
+        a: 'With the Tarxeta Cidadá issued by Lugo city council, transfers are free: you have 75 minutes from the first tap to change to another line. With a single ticket, each bus is paid separately. With the TMG card, the city bus is included when you combine it with a regional bus, before or after: see its card above.',
       },
       {
         q: 'Where can I top up the Tarxeta Cidadá?',
-        a: 'At participating ABANCA cash machines, at the city council offices, and in cash on board the bus.',
+        a: 'At ABANCA branches and cash machines, in steps of 5 euros. You cannot top it up on the bus: on board you pay for a single ticket, not a top-up. The card itself is issued at the Tarxeta Cidadá office, Ronda da Muralla 197, by appointment on 010.',
       },
     ],
     networkFaqs: {
@@ -439,7 +435,7 @@ export const en: Dict = {
     cameraDenied: 'Could not use the camera. Type the code instead.',
     popularDemos: 'Example stops:',
     howItWorks:
-      'Every Urbanos de Lugo pole carries a unique QR code that opens the departure times for that stop. You can scan it here, or type the printed code.',
+      'Many Urbanos de Lugo poles carry a QR code that opens the departure times for that stop. You can scan it here, or type the printed code.',
     notFound: 'No stop was found with that code.',
     inputLabel: 'Pole code',
   },
@@ -604,7 +600,7 @@ export const en: Dict = {
 
   nightBanner: {
     closed: (firstDeparture: string, day = '') => `No service · first bus ${day ? `${day} ` : ''}at ${firstDeparture}`,
-    festivals: 'Extra buses on festival nights, no fixed timetable',
+    festivals: 'Festivals may bring extra buses, no fixed timetable',
     extended: (lines: string[], last: string) => `Tonight ${lines.length === 1 ? 'line' : 'lines'} ${lines.join(', ')} ${lines.length === 1 ? 'keeps' : 'keep'} running, until ${last} at the latest`,
     extendedSource: 'From the buslugo.com notice; no official timetable that we know of',
     seeNotices: 'See notices',

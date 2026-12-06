@@ -4,6 +4,7 @@ import { LOCALE, useLang, useT } from '../i18n';
 import { BusStop, ServiceAlert } from '../types';
 import { stopById } from '../data/transitData';
 import { atStop, forecastEnd, type NoticeChanges } from '../utils/noticeChanges';
+import { serviceSpan } from '../utils/networkFacts';
 import { NoticeHere } from './ui/NoticeHere';
 import { Notice } from './ui/controls';
 import { NOTICE_LANG } from '../utils/operatorNotices';
@@ -131,6 +132,8 @@ export function AlertsView({ alerts, changes = null, favoriteStopIds = [], onSel
   /** "Could not read the page" is not the same claim as "nothing is wrong". */
   const unreachable = data?.status === 'unreachable';
   const hour = new Date().getHours();
+  // From the timetable, not typed in: a typed "from 07:00" outlived a 06:50 first bus.
+  const nightSpan = hour >= 22 || hour < 6 ? serviceSpan() : null;
   const monthsSinceReview = Math.floor((Date.now() - new Date(NOTICES_REVIEWED_ON).getTime()) / (1000 * 60 * 60 * 24 * 30.4));
   const structuralNotices: ServiceAlert[] = NOTICE_META.map((meta, i) => ({ ...meta, ...t.faresContent.notices[i], date: NOTICES_REVIEWED_ON, active: true }));
   // A notice names its stops among dozens; which of them are the reader's was theirs to work out.
@@ -153,12 +156,12 @@ export function AlertsView({ alerts, changes = null, favoriteStopIds = [], onSel
 
   return (
     <div className="page page-gutter py-6 space-y-8">
-      {(hour >= 22 || hour < 6) && (
+      {nightSpan && (
         <div className="p-4 rounded-card bg-surface border border-edge shadow-raised flex items-start gap-3">
           <Clock className="w-5 h-5 text-ink-2 shrink-0 mt-0.5" />
           <div className="text-label">
             <div className="text-body font-semibold">{t.fares.nightWindowTitle}</div>
-            <p className="mt-1 text-ink-2 leading-prose">{t.fares.nightWindowBody}</p>
+            <p className="mt-1 text-ink-2 leading-prose">{t.fares.nightWindowBody(nightSpan.first, nightSpan.last)}</p>
           </div>
         </div>
       )}
