@@ -211,11 +211,15 @@ que cruzan, e ningún rótulo do mapa baixa de 4,5. As decisións e as cifras es
 
 O mapa leva **os sitios polos que se busca unha parada, co seu nome**, por chanzos para
 non enchelo: desde o zoom 13, os hospitais, a estación de tren, a de autobuses, o campus e
-as súas escolas, o concello e a Catedral; desde o 15, un pouco máis pequenos, os seis
-parques grandes e os tres museos; desde o 16, as portas da Muralla que trae OSM (Miñá, San
-Pedro e Bispo Aguirre) e os outros 15 parques e xardíns con nome. Son 37 en toda a cidade,
-escollidos e non todos os que hai: 25 parques e prazas, 6 museos e salas e cada igrexa están
-nas teselas. Tamén desde o 16, **o nome de cada praza enriba dela**, sen icona: as teselas
+as súas escolas, o concello e a Catedral; desde o 14, un pouco máis pequenos, os sete centros
+de saúde públicos (coa icona de médico, non a do hospital), os centros comerciais As Termas e
+Carrefour, o Anxo Carro e o Pazo Provincial dos Deportes; desde o 15, os seis parques
+grandes, os tres museos e 26 servizos públicos: os institutos, os xulgados, a comisaría, as
+oficinas con ventá, a biblioteca, a Praza de Abastos, o auditorio, as piscinas e
+polideportivos municipais e o cemiterio; desde o 16, as portas da Muralla que trae OSM (Miñá,
+San Pedro e Bispo Aguirre) e os outros 15 parques e xardíns con nome. Escollidos e non todos
+os que hai: a menos de 300 m dunha parada as teselas teñen 25 parques e prazas, 6 museos e
+salas, cada igrexa, 36 centros de ensino e 23 centros deportivos, e a busca atópaos. Tamén desde o 16, **o nome de cada praza enriba dela**, sen icona: as teselas
 traen unha praza só como a liña do seu bordo, na capa dos nomes das rúas, e o nome líase
 como o da rúa do lado. `tools/importSquares.ts` pide unha vez a OSM as áreas que son prazas
 (`place=square`, e as áreas peonís, os aneis peonís e os parques chamados «Praza…»): 32, co
@@ -298,7 +302,11 @@ preto de ti queda co norte arriba.
 
 **Os nomes das paradas non se pisan.** Desde o zoom 15 escríbense á dereita do punto, á
 esquerda, enriba ou debaixo, onde non tapen outro nome, outra parada nin a túa posición; o
-que non colle non se escribe. E **tocar un nome é tocar a súa
+que non colle non se escribe. **No mapa da rede, ao 15 só levan nome as paradas de tres
+liñas ou máis**, 154 das 417; as outras 263 quedan en punto ata o 16, e ningún nome as tapa.
+Cun nome en cada parada, nos corredores os nomes tapaban todo o demais. Cunha liña escollida
+van todas desde o 15. Van a 12 px e peso 500, na segunda tinta da app: 7,7:1 sobre o seu
+halo de noite e 11,1:1 de día. E **tocar un nome é tocar a súa
 parada**, con 8 px de marxe para o dedo: no mapa da rede abre a súa folla, no pequeno o seu
 taboleiro. O nome é o máis grande que di que parada é un punto. **O mapa da ruta tamén os
 escribe**, desde o mesmo zoom: primeiro onde se sube e onde se baixa, despois as paradas

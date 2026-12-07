@@ -29,7 +29,7 @@ import { MAX_QUERY_LENGTH, calculateRelevanceScore, matchesQuery, matchesWordsEi
 import PLACES from '../src/data/places.json';
 import OFFICIAL_PLACES from '../src/data/official-places.json';
 import { mergePlaces, tidyName } from './importPlaces';
-import { tileId } from './pmtiles';
+import { decodePoints, tileId } from './pmtiles';
 import { RANGES, TILES, unfit } from './importTiles';
 import STREETS from '../src/data/streets.json';
 import { LANGS, translations } from '../src/i18n';
@@ -53,7 +53,8 @@ import { fetchWalkingPath, hopFromOrigin, walkHopKey, walkHopsOf, type WalkPaths
 import { correctionFor, rankMeasured, withMeasuredWalk } from '../src/components/planner/walkCorrection';
 import { projectOnto, routeOnFoot } from '../src/utils/walkRouter';
 import { AROUND_LUGO, TILE_ZOOMS, accuracyCircle, headingFromOrientation, metresBetween, turnToward } from '../src/utils/geo';
-import { giveWay, nameAt, nameBox, placeNames, placeOn, sideOf } from '../src/components/Map/nameLayout';
+import { giveWay, nameAt, nameBox, namedAt, placeNames, placeOn, sideOf } from '../src/components/Map/nameLayout';
+import { DRAW } from '../src/components/Map/palette';
 import { syncOfficialAlerts } from '../src/services/alertSyncService';
 import { HOLIDAY_YEARS, buildRuns, dayKind, daysUntilKind, expandHeadway, handoverMinutes, isHoliday, isWithinServiceWindow, lineRunsOn, parseTimeToMinutes, formatMinutes, isoDay, anchorIndex, nextRunAt, scheduledDuration } from '../src/utils/schedule';
 import { MAX_BODY_BYTES, readCapped } from '../src/services/readCapped';
@@ -5165,8 +5166,26 @@ ok('every tile, letter and icon a map can ask for is here', () => {
   }
   for (const sprite of ['sprite', 'sprite@2x']) {
     const icons = JSON.parse(read(`public/map/${sprite}.json`)) as Record<string, unknown>;
-    for (const kind of ['hospital', 'railway', 'bus', 'town_hall', 'place_of_worship', 'museum', 'park', 'attraction']) assert(icons[kind], `${sprite} has no icon for a ${kind}`);
+    for (const kind of ['hospital', 'railway', 'bus', 'town_hall', 'place_of_worship', 'museum', 'park', 'attraction', 'doctors', 'swimming', 'stadium', 'school', 'police', 'library', 'cemetery', 'shop', 'grocery', 'theatre']) assert(icons[kind], `${sprite} has no icon for a ${kind}`);
     assert(existsSync(at('public', 'map', `${sprite}.png`)), `${sprite}.png is not kept`);
+  }
+});
+
+ok('every place the map draws by name is in its tiles', () => {
+  // The health centres and the public services are drawn by name, since their kind also takes in
+  // the private clinics and the towns around. A name OSM changes would drop its place from the
+  // map with nothing said; the lists in tools/buildMapStyle.ts are to follow it instead.
+  const names = new Set<string>();
+  for (const key of TILES.filter((k) => k.startsWith(`${TILE_ZOOMS.max}/`))) {
+    const [z, x, y] = key.split('/').map(Number);
+    for (const p of decodePoints(readFileSync(at('public', 'map', 'tiles', `${key}.pbf`)), z, x, y)) if (p.layer === 'poi' && p.properties.name) names.add(String(p.properties.name));
+  }
+  const listed = (e: unknown): string[] => (Array.isArray(e) ? (e[0] === 'literal' && Array.isArray(e[1]) ? e[1] : e.flatMap(listed)) : []);
+  for (const [theme, style] of Object.entries(mapStyles())) {
+    const wanted = (style.layers as { id: string; filter?: unknown }[]).filter((l) => l.id.startsWith('urbanos_landmarks')).flatMap((l) => listed(l.filter));
+    assert(wanted.length > 40, `${theme}: only ${wanted.length} places named; the check is not checking`);
+    const gone = wanted.filter((n) => !names.has(n));
+    assert.deepEqual(gone, [], `${theme}: the tiles have no place called ${gone.join(', ')}`);
   }
 });
 
@@ -5724,6 +5743,24 @@ ok('a tap on a stop name written on the map is a tap on that stop', () => {
   }
   // Well away from every name, no name.
   assert.equal(nameAt(written, -50, -50, reach), null);
+});
+
+ok('below zoom 16 the network map names its busier stops and keeps the other dots clear', () => {
+  // A name at every stop from zoom 15 covered everything else in sight along the corridors
+  // (round 114). The stops left unnamed keep their dots: a name written over one of them hides
+  // a stop the reader can still tap.
+  const { zoom, all, busy } = DRAW.names;
+  const { named, clear } = namedAt(BUS_STOPS, zoom, true, DRAW.names);
+  assert(named.length > 0 && clear.length > 0, `named ${named.length}, kept clear ${clear.length}: the rule names all or nothing`);
+  assert(named.every((s) => s.lines.length >= busy), 'a stop with fewer lines was named at zoom 15');
+  const kept = new Set(clear.map(([lat, lng]) => `${lat},${lng}`));
+  const quiet = BUS_STOPS.filter((s) => s.lines.length < busy);
+  assert.equal(quiet.filter((s) => !kept.has(`${s.lat},${s.lng}`)).length, 0, 'an unnamed stop is not kept clear of the names');
+  assert.equal(namedAt(BUS_STOPS, all, true, DRAW.names).named.length, BUS_STOPS.length, `from zoom ${all} a stop went unnamed`);
+  // A line chosen is drawn whole and named whole: its quiet stops are the ones its reader is after.
+  const onLine = BUS_STOPS.filter((s) => s.lines.includes(BUS_LINES[0].id));
+  assert(onLine.some((s) => s.lines.length < busy), 'the first line has no quiet stop to test with');
+  assert.equal(namedAt(onLine, zoom, false, DRAW.names).named.length, onLine.length, 'a line chosen lost names at zoom 15');
 });
 
 ok('a transfer is free with the card inside the 75 minutes and never with the ordinary ticket', () => {

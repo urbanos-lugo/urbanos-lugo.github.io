@@ -54,10 +54,10 @@ const DROP: Record<string, readonly string[]> = {
 /**
  * The places a reader finds a stop by, as the sprite's own icons, on top of the basemap, over
  * the app's lines and under its dots (mapLayers.ts, LAYER_ORDER). Neither published style draws
- * any point of interest. Five kinds, each named in the tiles by class and narrowed by subclass:
- * the class alone takes in clinics and care homes, every bus stop, the community centres and
- * the courts, and a professional association that OSM calls a college.
- * Their class is also the sprite's name for the icon.
+ * any point of interest. Each kind named in the tiles by class and narrowed by subclass or by
+ * name: the class alone takes in the private clinics and care homes, every bus stop, the
+ * community centres, and a professional association that OSM calls a college.
+ * Their class is also the sprite's name for the icon, but for the few the sprite lacks.
  *
  * With their names, as OSM writes them, on the icon's right: an icon alone said "a station"
  * and not which, "a hospital" and not which one. An icon and its name go together or
@@ -66,11 +66,14 @@ const DROP: Record<string, readonly string[]> = {
  * MapLibre knows nothing of, step round these from zoom 15 where they can (StopNames.ts), and
  * are written anyway where they cannot: a stop's name matters more than a landmark's.
  *
- * In three tiers, so the map is not filled with them: what a reader finds a stop by from zoom
- * 13, and the Cathedral with it; the big parks and the museums from 15, a size smaller; the
- * wall's gates from 16, where the old town fills the screen. A higher tier is placed first,
- * so where two meet the lower one gives way. Each one chosen, not each one in the tiles: there
- * are 25 parks and squares, 6 museums and halls, and every church.
+ * In four tiers, so the map is not filled with them: what a reader finds a stop by from zoom
+ * 13, and the Cathedral with it; the health centres, the shopping centres and the two grounds
+ * from 14, a size smaller, where "near me" opens; the big parks, the museums and the public
+ * services from 15, where a stop chosen opens; the wall's gates from 16, where the old town
+ * fills the screen. A higher tier is placed first, so where two meet the lower one gives way.
+ * Each one chosen, not each one in the tiles: there are 25 parks and squares, 6 museums and
+ * halls, every church, 36 schools and 23 sports centres within 300 m of a stop. The rest are
+ * found by search (src/data/places.json), which has every one of them.
  */
 const nameOf = ['coalesce', ['get', 'name'], ''];
 const startsWith = (prefix: string) => ['==', ['slice', nameOf, 0, prefix.length], prefix];
@@ -83,6 +86,62 @@ const startsWith = (prefix: string) => ['==', ['slice', nameOf, 0, prefix.length
  */
 const BIG_PARKS = ['Parque Paulo Fabio', 'Paseo do Miño', 'Parque da Chanca', 'Parque dos Paxariños', 'Parque de Paradai', 'Parque de Rosalía de Castro'];
 
+/**
+ * The public health centres a bus goes to: the seven whose nearest stop measured 19 to 138 m in
+ * the tiles on 7 December 2026. The next public one, Outeiro de Rei's, is 4,345 m from any stop.
+ * In the tiles a health centre is a hospital of subclass clinic, with the private clinics,
+ * which search finds and the map leaves out.
+ */
+const HEALTH_CENTRES = [
+  'Centro Integral de Saúde de Lugo',
+  'Centro de Especialidades da Praza de Ferrol',
+  'Centro Saúde Illas Canarias',
+  'Centro de Saúde de Fingoi',
+  'Centro de Saúde de San Roque',
+  'Centro de Saúde do Sagrado Corazón',
+  'Consultorio de Nadela',
+];
+/** The shopping centres and the two grounds a crowd takes the bus to. */
+const CROWDS = ['Centro Comercial As Termas', 'Centro Comercial Carrefour de Lugo', 'Estadio Anxo Carro', 'Pazo Provincial dos Deportes de Lugo'];
+/**
+ * The public services a reader goes to once and asks the way: the secondary schools, the courts
+ * and the offices with a counter, the library, the market, the auditorium, the municipal pools
+ * and sports halls, the cemetery. By name, not by kind: a kind takes in the towns around, whose
+ * schools and libraries are called the same but for the town. One of each pair OSM has twice in
+ * one building (the Subdelegación's 14 m apart, the market's 34 m as «Mercado Municipal»); the
+ * Seguridade Social's two are 1,784 m apart, so two offices.
+ */
+const SERVICES = [
+  'Instituto de Educación Secundaria Leiras Pulpeiro',
+  'Instituto de Educación Secundaria Lucus Augusti',
+  'Instituto de Educación Secundaria Muralla Romana',
+  'Instituto de Educación Secundaria Nosa Señora dos Ollos Grandes',
+  'Instituto de Educación Secundaria San Xillao',
+  'Instituto de Educación Secundaria Xoán Montes',
+  'Instituto de Educación Secundaria Ánxel Fole',
+  'Centro Integrado de Formación Profesional As Mercedes',
+  'Centro Integrado de Formación Profesional Politécnico de Lugo',
+  'Xulgados',
+  'Audiencia Provincial de Lugo',
+  'Comisaría Provincial de Lugo',
+  'Subdelegación do Goberno',
+  'Deputación Provincial de Lugo',
+  'Delegación de Facenda',
+  'Tesourería Xeral da Seguridade Social',
+  'Tesouraría Xeral da Seguridade Social',
+  'Biblioteca Pública',
+  'Praza de Abastos',
+  'Auditorio Municipal Gustavo Freire',
+  'Piscina Municipal As Pedreiras',
+  'Piscina Municipal de Frigsa',
+  'O Palomar',
+  'Palacio Municipal de Deportes',
+  'Polideportivo Municipal Daniel Cordido',
+  'Cemiterio Municipal San Froilán',
+];
+/** One of `names`, and not a bus stop that happens to share one. */
+const named = (names: string[]) => ['all', ['!=', ['get', 'class'], 'bus'], ['in', nameOf, ['literal', names]]];
+
 const landmarkLayer = (id: string, minzoom: number, size: number, filter: unknown[]): Layer => ({
   id,
   type: 'symbol',
@@ -91,7 +150,15 @@ const landmarkLayer = (id: string, minzoom: number, size: number, filter: unknow
   minzoom,
   filter,
   layout: {
-    'icon-image': ['get', 'class'],
+    // A health centre is not a hospital, and the sprite has no icon for an office or a sports centre.
+    'icon-image': [
+      'case',
+      ['==', ['get', 'subclass'], 'clinic'],
+      'doctors',
+      startsWith('Piscina '),
+      'swimming',
+      ['match', ['get', 'class'], 'office', 'town_hall', 'sports_centre', 'stadium', ['get', 'class']],
+    ],
     // The railway station's name in OSM is the city's, "Lugo", which said no more than the icon.
     'text-field': ['match', ['get', 'class'], 'railway', DRAW.landmarks.railway, ['get', 'name']],
     'text-font': ['Noto Sans Regular'],
@@ -103,7 +170,7 @@ const landmarkLayer = (id: string, minzoom: number, size: number, filter: unknow
   },
 });
 
-const [SQUARES, PARKS, GATES, MORE, MAIN] = DRAW.landmarks.layers;
+const [SQUARES, PARKS, GATES, MORE, AREA, MAIN] = DRAW.landmarks.layers;
 
 /**
  * The squares, from OpenStreetMap's areas (tools/importSquares.ts): the tiles have a square only
@@ -142,7 +209,9 @@ const LANDMARKS: Layer[] = [
     'any',
     ['all', ['==', ['get', 'class'], 'museum'], startsWith('Museo ')],
     ['all', ['==', ['get', 'class'], 'park'], ['in', nameOf, ['literal', BIG_PARKS]]],
+    named(SERVICES),
   ]),
+  landmarkLayer(AREA, 14, DRAW.landmarks.minor, ['any', ['all', ['==', ['get', 'subclass'], 'clinic'], named(HEALTH_CENTRES)], named(CROWDS)]),
   landmarkLayer(MAIN, 13, DRAW.landmarks.size, [
     'any',
     [

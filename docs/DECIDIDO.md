@@ -831,6 +831,65 @@ no proxecto e o que mellor lle senta á app. As fotos de antes e despois están 
   deixa agochado (os caixóns, as iconas), e precarga a letra do texto (33 KB), que antes se pedía igual
   despois de arrancar.
 
+## Os centros de saúde e os servizos públicos no mapa — 7 de decembro de 2026
+
+Do dono do proxecto: que saian no mapa todos os centros de saúde públicos da cidade, e os
+chanzos de abaixo, propostos nesta rolda (113) e aceptados. As listas de nomes son criterio
+da rolda.
+
+- **O Centro Integral de Saúde non saía en ningún zoom.** Nas teselas é un hospital de
+  subclase `clinic`, e o chanzo do 13 só colle a subclase `hospital`. A busca si o atopaba.
+- **Un chanzo novo desde o 14**, o zoom no que abre «cerca de min», a 11 px: os sete centros
+  de saúde públicos, coa icona de médico para que non lean coma un hospital; os centros
+  comerciais As Termas e Carrefour; o Anxo Carro e o Pazo Provincial dos Deportes. Vai
+  despois do chanzo do 13, así que un centro de saúde nunca lle quita o sitio ao nome dun
+  hospital.
+- **Os centros de saúde, por nome.** A subclase `clinic` leva tamén as clínicas privadas
+  (Adeslas, Dinan, Muprespa…) e os centros dos concellos de arredor. Son os sete coa parada
+  máis próxima a entre 19 e 138 m, medido nas teselas o 7 de decembro; o seguinte público, o de
+  Outeiro de Rei, queda a 4.345 m de calquera parada. O consultorio de Nadela entra: ten unha
+  parada co seu nome.
+- **Desde o 15, cos museos e os parques grandes, 26 servizos públicos:** sete institutos e dous
+  CIFP; os xulgados e a Audiencia; a Comisaría Provincial; a Subdelegación, a Deputación,
+  Facenda e as dúas oficinas da Seguridade Social; a Biblioteca Pública, a Praza de Abastos e o
+  Auditorio Gustavo Freire; as piscinas de As Pedreiras e Frigsa, o Palomar, o Palacio
+  Municipal de Deportes e o polideportivo Daniel Cordido; o cemiterio de San Froilán. Por nome
+  e non por clase: a clase colle tamén os institutos e as bibliotecas dos concellos de
+  arredor, que se chaman igual agás polo concello. Dos que OSM ten dúas veces nun edificio vai
+  un: a Subdelegación (14 m), e a praza, tamén chamada «Mercado Municipal» (34 m). As dúas da
+  Seguridade Social están a 1.784 m, e van as dúas.
+- **O resto, só na busca:** colexios de primaria e escolas infantís, igrexas (fóra da
+  Catedral), centros sociais, clínicas privadas, ximnasios e asociacións. Comparada por
+  distancia con `places.json`, `official-places.json` e `LUGO_LANDMARKS`, a busca ten todos os
+  sitios destas clases que as teselas teñen a menos de 300 m dunha parada. Dos servizos
+  públicos fáltanlle só as dúas oficinas de Emprego: a revisión de lugares atopounas noutro
+  sitio (`data/places-checked.json`, `elsewhere`), e por iso tampouco van no mapa.
+- **As iconas que o sprite non ten:** unha oficina leva a do concello, un centro deportivo a do
+  estadio e unha piscina a de nadar.
+- **Cada nome destas listas ten que seguir nas teselas** (`tools/test.ts`): un nome que OSM
+  cambie quitaría o sitio do mapa sen que ninguén o dixese.
+
+## Os nomes das paradas no mapa da rede — 7 de decembro de 2026
+
+Do dono do proxecto, despois de ver catro variantes debuxadas na app ao lado da de entón
+(rolda 114): ao zoom 15 só levan nome as paradas con máis liñas, desde o 16 todas, e a letra
+máis lixeira. O resto é criterio da rolda.
+
+- **Por que.** Desde o 15 cada parada á vista levaba o seu nome en peso 600 e na primeira
+  tinta, e nos corredores por onde van moitas liñas os nomes tapaban todo o demais.
+- **Ao 15, tres liñas ou máis:** 154 das 417 paradas. As outras 263 quedan en punto ata o 16,
+  e ningún nome lles tapa o punto. Cunha liña escollida van todas desde o 15, como xa van
+  todos os seus puntos. O mapa da ruta e o pequeno de «preto de min» non cambian: alí cada
+  parada é a que se busca.
+- **A letra:** peso 500 en vez de 600, na segunda tinta da app. Queda en 12 px e non nos 11
+  da proba que se viu: 12 px é o chan da casa para un texto que hai que ler, e o nome dunha
+  parada é o que máis se le do mapa.
+- **Desbotadas:** un nome por parella de paradas da mesma rúa (perde o número e o paréntese,
+  que son o que distingue unha parada da outra, e un toque no nome abría só unha das dúas,
+  sen dicir o sentido); os nomes só desde o 16 (deixa sen ningún o zoom no que se
+  abre unha parada desde o mapa); e só ao pasar o rato (nun teléfono non hai rato, e os nomes
+  están para o teléfono).
+
 ## Quedou aberto
 
 - O filete dos bordos a 1,37:1 (arriba).

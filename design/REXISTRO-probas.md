@@ -7842,3 +7842,62 @@ unha contrastouse aquí coa súa fonte).
 - **`main`:** antes desta rolda, `main` = `develop` = `1a470d2` (roldas 110 e 111), e a publicación en Pages en verde.
 - **Comprobado:** `lint`, 210 comprobacións (11,8 s, 8 copias), 26 políticas, `check:deep` e a `build`. Sen
   `audit:webkit` en local: córreo o CI.
+
+## Rolda 113: os centros de saúde e os servizos públicos no mapa — 7 de decembro de 2026
+
+- **A pregunta:** por que o Centro Integral de Saúde non saía no mapa. Nas teselas (`14/7847/6019`) é `class:
+  hospital`, `subclass: clinic`, e o chanzo do 13 só colle a subclase `hospital`. A busca si o atopaba (`places.json`).
+- **Medido nas teselas** (sondas sobre os z14 comprometidos, coa parada máis próxima de `stops.json`): 23 puntos
+  `clinic`; os 7 centros públicos da cidade teñen parada a entre 19 e 138 m, e o seguinte público, Outeiro de Rei, a
+  4.345 m. A menos de 300 m dunha parada hai 36 centros de ensino, 32 igrexas, 23 centros deportivos e 13 oficinas
+  públicas con nome. Comparada por nome e por distancia con `places.json`, `official-places.json` e `LUGO_LANDMARKS`,
+  a busca ten todos os servizos públicos agás as dúas oficinas de Emprego, que `data/places-checked.json` ten como
+  `elsewhere`.
+- **O cambio** (a decisión, en `docs/DECIDIDO.md`, «Os centros de saúde e os servizos públicos no mapa»):
+  - `tools/buildMapStyle.ts`: un chanzo novo, `urbanos_landmarks_area`, desde o 14 e a 11 px: os 7 centros de saúde,
+    os 2 centros comerciais, o Anxo Carro e o Pazo Provincial dos Deportes. 26 servizos públicos no chanzo do 15. As
+    iconas que o sprite non ten: `doctors` para un centro de saúde, `town_hall` para unha oficina, `stadium` para un
+    centro deportivo, `swimming` para unha piscina. Todo por nome. `src/data/map-style-*.json`, rexenerados con `pnpm
+    run map:style`, sen rede.
+  - `src/components/Map/palette.ts`: o id da capa nova.
+  - `tools/test.ts`: cada nome das listas ten que estar nas teselas (cun nome trocado, «Xulgadoz», falla), e o sprite
+    ten que ter as iconas novas.
+  - `README.md`: os chanzos e as cifras.
+- **No navegador** (a build en 3033, teléfono de 375×812, tema escuro, `queryRenderedFeatures` sobre as capas dos
+  sitios): no 13 de apertura só se debuxa a estación de tren (o chanzo do 13 non cambiou); no 14, arredor do CIS, o CIS
+  coa icona de médico, Carrefour e o Anxo Carro, e o Quirónsalud no seu sitio; no 15 no centro saen a Deputación, o
+  CIFP Politécnico e o Palacio Municipal de Deportes, e os nomes das paradas tapan Xulgados, a Subdelegación, Facenda
+  e dous institutos; no 16 volven Xulgados, a Audiencia e o IES Ollos Grandes. A consola, baleira.
+- **Comprobado:** `lint`, 211 comprobacións (27,5 s, 8 copias), 26 políticas, `check:deep` e a `build`. Sen
+  `audit:browser` nin `audit:webkit` en local.
+
+## Rolda 114: os nomes das paradas no mapa da rede — 7 de decembro de 2026
+
+- **A pregunta:** desde o 15 cada parada á vista levaba o seu nome, en peso 600 e na primeira tinta, e nos corredores
+  os nomes tapaban todo o demais. Que outra maneira hai de mostralos.
+- **Probado na app** (un prototipo por parámetro do enderezo, fóra xa do código; a build en 3033, teléfono de 375×812,
+  tema escuro, a mesma cámara ao 15 e ao 16, o número de nomes escritos lido do propio lenzo): os de entón, 34 ao 15 e
+  16 ao 16; só as paradas de 3 liñas ou máis ao 15, en peso 500, 11 px e a segunda tinta, 19 e 16; un nome por parella
+  de paradas da mesma rúa a menos de 100 m (205 das 417 están en 101 grupos así), 30 e 12; nomes só desde o 16, 0 e 16.
+  A parella perde o número e o paréntese que distinguen as dúas paradas, repite a mesma rúa en dúas parellas e un toque
+  no nome abre só unha das dúas. Ao pasar o rato non serve nun teléfono. A mesma vista con aviso nocturno enriba dá
+  menos nomes (28 os de entón): as cifras compáranse só dentro dunha serie.
+- **Medido:** a segunda tinta contra o halo dos nomes, 7,73:1 de noite e 11,14:1 de día. Por liñas, as paradas son 184
+  dunha, 79 de dúas e 154 de tres ou máis.
+- **O cambio** (a decisión, en `docs/DECIDIDO.md`, «Os nomes das paradas no mapa da rede»):
+  - `src/components/Map/nameLayout.ts`: `namedAt`, que paradas se nomean nun chanzo do zoom e os puntos das outras, que
+    os nomes deixan libres. Cunha liña escollida, todas.
+  - `src/components/Map/StopLayer.tsx`: un chanzo no 16 na escada do zoom, co mesmo punto ca o do 15, e os nomes por
+    `namedAt` nas dúas veces que se lles dan as paradas.
+  - `src/components/Map/palette.ts`: `DRAW.names`, peso 500, `all: 16`, `busy: 3`. `src/index.css`: `--c-map-name` é a
+    segunda tinta. Os 12 px quedan: o chan da casa (`audit:browser`, «house bar»), e non os 11 da proba.
+  - `tools/test.ts`: ao 15 só as de 3 liñas ou máis, cada outra parada no que se deixa libre (sen ela, falla), todas
+    desde o 16 e todas cunha liña escollida.
+  - `README.md`: o parágrafo dos nomes.
+- **No navegador** (a build en 3033, o mesmo teléfono e a mesma cámara): ao 15, os nomes do corredor seguen e as paradas
+  das rúas de arredor, de unha ou dúas liñas, quedan en punto; ao 16 volven todos. Os píxeles opacos do lenzo
+  dos nomes son 171, 162, 160, a segunda tinta. Coa liña 1.1 escollida, as súas paradas de dúas liñas levan nome ao 15.
+  A consola, baleira.
+- **Comprobado:** `lint`, 212 comprobacións (12,2 s, 8 copias), 26 políticas, `check:deep` e a `build`;
+  `audit:journeys` contra 3033, 106 percorridos de 53 en 185 s, 0 achados dos que teñen que cumprirse. Sen os estados
+  de `audit:browser` nin `audit:webkit` en local: os nomes van nun lenzo, que ningún dos dous mide.

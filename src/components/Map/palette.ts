@@ -16,7 +16,7 @@ export interface MapColors {
   stopFill: string;
   stopStroke: string;
   stopSelected: string;
-  /** The names written beside the dots from zoom 15: the app's ink, haloed in its ground. */
+  /** The names written beside the dots from zoom 15: the app's second ink, haloed in its ground. */
   nameInk: string;
   nameHalo: string;
   userFill: string;
@@ -122,12 +122,20 @@ export const DRAW = {
    * MapLibre's closer fit, at any zoom and not only whole ones, had put a stop or a pin under them.
    */
   fit: { network: 40, nearby: 28, trip: 28, tripTop: 56, follow: 40, sheetTop: 64, sheetGap: 24, zoomBar: 54, credit: 20 },
-  /** The stop names written beside the dots: size, weight, gap from the dot's ring, halo, the screen edge they keep off, how far round one a tap still takes it, the ms one takes to fade in or out (--transition-duration-swap's), and the zoom the network and trip maps start writing them from. */
-  names: { size: 12, weight: 600, gap: 5, halo: 3, edge: 4, reach: 8, fade: 160, zoom: 15 },
+  /**
+   * The stop names written beside the dots: size, weight, gap from the dot's ring, halo, the
+   * screen edge they keep off, how far round one a tap still takes it, the ms one takes to fade
+   * in or out (--transition-duration-swap's), and the zoom the network and trip maps start
+   * writing them from. On the whole network, below `all` only a stop served by `busy` lines or
+   * more is named (nameLayout.ts, namedAt). The weight is a step under the 600 it was: a name
+   * at every stop in that weight covered everything else along the corridors.
+   */
+  names: { size: 12, weight: 500, gap: 5, halo: 3, edge: 4, reach: 8, fade: 160, zoom: 15, all: 16, busy: 3 },
   /**
    * The places on the basemap, with their names: its layers' ids, bottom to top — the squares
-   * (a name over each, no icon), the smaller parks and the wall's gates, the big parks and
-   * museums, then the hospitals, stations, faculties, town hall and Cathedral
+   * (a name over each, no icon), the smaller parks and the wall's gates, the big parks,
+   * museums and public services, the health centres, shopping centres and grounds, then the
+   * hospitals, stations, faculties, town hall and Cathedral
    * (tools/buildMapStyle.ts writes them, the stop names step round what they draw) — the name's
    * size in the top tier and the ones below it, how far it starts from the icon's centre and
    * the width it wraps at, both in ems, and the icon's size in px, a little over the sprite's so
@@ -137,7 +145,7 @@ export const DRAW = {
    * written over it, set on whichever source the place came from.
    */
   landmarks: {
-    layers: ['urbanos_squares', 'urbanos_landmarks_parks', 'urbanos_landmarks_gates', 'urbanos_landmarks_more', 'urbanos_landmarks'],
+    layers: ['urbanos_squares', 'urbanos_landmarks_parks', 'urbanos_landmarks_gates', 'urbanos_landmarks_more', 'urbanos_landmarks_area', 'urbanos_landmarks'],
     covered: 'covered',
     size: 12,
     minor: 11,

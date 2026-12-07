@@ -21,6 +21,29 @@ export interface Box {
   bottom: number;
 }
 
+/**
+ * The stops the network map names at a rung of its zoom, and the dots of the rest, which the
+ * names keep clear of as they do the named ones'. Every stop named from zoom 15 wrote a name
+ * over everything else in sight along the corridors: below `all` the whole network names only
+ * a stop served by `busy` lines or more. A set filtered to some lines is named whole, as it is
+ * drawn whole.
+ */
+export function namedAt<T extends { lat: number; lng: number; lines: readonly string[] }>(
+  stops: T[],
+  zoom: number,
+  whole: boolean,
+  { all, busy }: { all: number; busy: number },
+): { named: T[]; clear: [lat: number, lng: number][] } {
+  if (!whole || zoom >= all) return { named: stops, clear: [] };
+  const named: T[] = [];
+  const clear: [lat: number, lng: number][] = [];
+  for (const stop of stops) {
+    if (stop.lines.length >= busy) named.push(stop);
+    else clear.push([stop.lat, stop.lng]);
+  }
+  return { named, clear };
+}
+
 /** The box a name takes on the screen, from where it is written and how wide and tall it is. */
 export function nameBox(place: NamePlace, width: number, height: number): Box {
   const left = place.align === 'left' ? place.x : place.align === 'right' ? place.x - width : place.x - width / 2;

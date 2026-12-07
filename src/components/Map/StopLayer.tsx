@@ -7,6 +7,7 @@ import { poleCode } from '../../data/transitData';
 import { useIsDark } from '../../hooks/useIsDark';
 import { DRAW, mapColors, stopDotPaint } from './palette';
 import { stopNamesLayer, type StopNames } from './StopNames';
+import { namedAt } from './nameLayout';
 import { claim, dropLayers, fingerReach, hoverLabels, isClaimed, placeLayer, setSource } from './mapLayers';
 
 interface StopLayerProps {
@@ -24,10 +25,12 @@ interface StopLayerProps {
 
 /**
  * How big a dot is drawn at each zoom, and from where the names are written beside them
- * (a phone has no hover, so without that no stop ever told you its name). MapLibre's zooms:
- * one less than the Leaflet ones that showed the same streets.
+ * (a phone has no hover, so without that no stop ever told you its name): the busier stops
+ * first, every stop a step later (namedAt). MapLibre's zooms: one less than the Leaflet ones
+ * that showed the same streets.
  */
 const ZOOM_LADDER: { from: number; radius: number; label: boolean }[] = [
+  { from: DRAW.names.all, radius: DRAW.stopRadius.z16, label: true },
   { from: DRAW.names.zoom, radius: DRAW.stopRadius.z16, label: true },
   { from: 14, radius: DRAW.stopRadius.z15, label: false },
   { from: 13, radius: DRAW.stopRadius.z14, label: false },
@@ -66,6 +69,11 @@ export function StopLayer({ map, styled, stops, visibleLineIds, selectedStop, sh
   rungRef.current = rung;
   /** Bumped when a stop selected at a thinning zoom has no dot yet. */
   const [thinnedIn, setThinnedIn] = useState(0);
+  /** The stops drawn, handed to the names: those named at this rung, and the dots of the rest to keep clear. */
+  const nameStops = (names: StopNames, drawn: BusStop[]) => {
+    const { named, clear } = namedAt(drawn, rungRef.current.from, visibleLineIds === null, DRAW.names);
+    names.setStops(named, clear);
+  };
 
   // The layers and what they answer, once per style.
   useEffect(() => {
@@ -135,7 +143,7 @@ export function StopLayer({ map, styled, stops, visibleLineIds, selectedStop, sh
   useEffect(() => {
     if (!map || !styled || !rung.label) return;
     const names = stopNamesLayer(map, { ink: colors.nameInk, halo: colors.nameHalo, radius: rung.radius, onTap: (stop) => onTapStopRef.current(stop) });
-    names.setStops([...drawnRef.current.values()]);
+    nameStops(names, [...drawnRef.current.values()]);
     namesRef.current = names;
     return () => {
       names.remove();
@@ -171,7 +179,7 @@ export function StopLayer({ map, styled, stops, visibleLineIds, selectedStop, sh
     });
     // The rung's dot; the colours are the style's, and a new palette is a new style.
     map.setPaintProperty('app-stops', 'circle-radius', stopDotPaint(colors, rung.radius)['circle-radius']);
-    namesRef.current?.setStops(visible);
+    if (namesRef.current) nameStops(namesRef.current, visible);
     // Not the selection: it used to be here, so every tap on a stop rebuilt all 417.
   }, [map, styled, stops, visibleLineIds, showStops, rung, thinnedIn]);
 
