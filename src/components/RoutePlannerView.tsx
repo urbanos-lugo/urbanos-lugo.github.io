@@ -487,16 +487,26 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
       {/* The form stays put while the itinerary scrolls beside it from lg up; below, the two take turns. */}
       <div className="lg:grid lg:grid-cols-12 lg:gap-6">
         <div ref={formRef} onPointerDown={touch} onFocus={touch} className="space-y-4 lg:col-span-5 lg:sticky lg:top-4 lg:self-start">
-          {/* What you asked for, in one line, and the way in and out of the fields. */}
-          {asked && (
+          {/* What you asked for, in one line, and the way in and out of the fields. The question
+              answered, not the fields: read from them, it changed with every letter typed into a
+              new origin, and named as the answer a trip nobody had asked for. */}
+          {asked && lastTrip.current && (
             <button
               ref={askedRowRef}
               type="button"
               onClick={() =>
                 startTransition(() => {
                   setFolding(true);
-                  if (!formOpen) onEditTrip();
-                  else if (lastTrip.current) onShowAnswer(lastTrip.current);
+                  if (!formOpen) return onEditTrip();
+                  if (!lastTrip.current) return;
+                  // Back to the answer, the fields back to its question: what was typed meanwhile was
+                  // never asked, and «±15 min» asks again what the fields say.
+                  const { from, to, mode, at } = lastTrip.current;
+                  setOriginQuery(from);
+                  setDestQuery(to);
+                  setTimeMode(mode);
+                  setTimeValue(at || clockNow());
+                  onShowAnswer(lastTrip.current);
                 })
               }
               aria-expanded={formOpen}
@@ -508,7 +518,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
                   Whole: held to two lines, the destination lost its end at 200 % and under a
                   reader's text spacing. */}
               <span className="min-w-floor-title flex-1 break-words text-label font-semibold text-ink">
-                {placeLabel(originQuery)} → {placeLabel(destQuery)}
+                {placeLabel(lastTrip.current.from)} → {placeLabel(lastTrip.current.to)}
               </span>
               <span className="link-text shrink-0">{formOpen ? t.planner.backToAnswer : t.planner.editTrip}</span>
             </button>

@@ -569,6 +569,31 @@ export const JOURNEYS: Journey[] = [
     ],
     answer: answerFigure,
   },
+  {
+    task: 'a trip',
+    entry: 'answer, another origin begun, and back to the answer',
+    start: { stored: LAST_TRIP },
+    // The row over the fields names the question answered: read from the fields, it changed with every
+    // letter of a new origin. Back on the answer, the fields say its question again.
+    steps: [
+      tab('T.nav.plan'),
+      quickCampus,
+      calculate,
+      { tap: `[...document.querySelectorAll('main button[aria-expanded="false"]')].find((b) => shown(b) && b.textContent.includes(T.planner.editTrip))`, wait: `css('#input-origin-query')`, stack: 'pop' },
+      {
+        type: `document.getElementById('input-origin-query')`,
+        text: 'Praza',
+        clear: true,
+        wait: `document.getElementById('input-origin-query').value === 'Praza' && [...document.querySelectorAll('main button[aria-expanded="true"]')].find((b) => shown(b) && b.textContent.includes(T.planner.backToAnswer))?.textContent.includes('Fonte dos Ranchos')`,
+      },
+      {
+        tap: `[...document.querySelectorAll('main button[aria-expanded="true"]')].find((b) => shown(b) && b.textContent.includes(T.planner.backToAnswer))`,
+        stack: 'push',
+        wait: `(${answerFigure}) && document.getElementById('input-origin-query').value === 'Fonte dos Ranchos'`,
+      },
+    ],
+    answer: answerFigure,
+  },
 
   /* --- On the bus --- */
   {

@@ -7951,3 +7951,23 @@ unha contrastouse aquí coa súa fonte).
 - **Lido nesta rolda, sen palabra do dono:** o buscador e «Como chegar aquí» tamén só enchen o destino; o ✕
   do aviso vale para sempre; os ±15 min non saen con «agora».
 - **Delegado:** a actualización dos percorridos, ao implementador; o resto, aquí, co contexto xa lido.
+
+## Rolda 116: a fila de enriba de Ruta nomea a pregunta respondida — 12 de decembro de 2026
+
+- **A pregunta:** probada a build da rolda 115, a fila que leva da resposta ao formulario («Cambiar orixe ou
+  destino») e de volta («Volver ao resultado») lía os campos: escribindo unha orixe nova, cambiaba con cada letra,
+  e o «resultado» ao que volvía non era o que dicía. O resto da rolda 115, visto ben ao probalo.
+- **O cambio:**
+  - `src/components/RoutePlannerView.tsx`: a fila le `lastTrip`, a pregunta respondida, e non os campos. «Volver ao
+    resultado» devolve aos campos esa pregunta (orixe, destino, modo e hora) antes de amosar a resposta: o escrito
+    entre medias non se preguntou, e os «±15 min» preguntan o que din os campos.
+  - `tools/journeys.ts`: «answer, another origin begun, and back to the answer». Resposta, «Cambiar», «Praza» na
+    orixe: a fila ten que seguir dicindo Fonte dos Ranchos; e de volta, a resposta e Fonte dos Ranchos na orixe.
+- **No navegador** (a build en 3012, teléfono de 375×812): con «Praza» escrito na orixe e as súas suxestións
+  abertas, a fila di «Fonte dos Ranchos → Intercentros Campus Universitario USC»; «Volver ao resultado» amosa a
+  resposta e a orixe volve dicir Fonte dos Ranchos. A consola, baleira.
+- **Comprobado:** `lint`, 212 comprobacións (9,9 s, 8 copias), 26 políticas, `check:deep` e a `build`. Contra
+  3012: os percorridos de «a trip», 22 en 55 s, 0 achados dos que teñen que cumprirse; os estados `ruta/`, 60
+  medidas en 40 estados, 0 achados WCAG e todos alcanzados. Sen probar que o percorrido novo falla co código de
+  antes (lido: a fila dicía «Praza → …»).
+- **Queda:** volver á resposta co botón de adiante do navegador, en vez de coa fila, non devolve os campos.

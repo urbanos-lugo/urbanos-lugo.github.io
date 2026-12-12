@@ -903,10 +903,13 @@ Seis cousas vistas usando Ruta no teléfono, pedidas polo dono do proxecto (rold
 - **«−15 min» e «+15 min» na resposta** con «saír ás» e «chegar antes das»: a hora cambia sen
   volver ao formulario.
 
-Lido así nesta rolda, sen palabra do dono aínda: un sitio do buscador de arriba e «Como chegar
-aquí» tamén só enchen o destino (tamén é «un destino que chega»); o ✕ do aviso nocturno vale
-para sempre, sen botón aparte nin volta atrás máis ca borrar os datos do sitio; e os ±15 min
-non saen con «agora».
+Lido así na rolda 115, e visto ben polo dono ao probar a build: un sitio do buscador de arriba
+e «Como chegar aquí» tamén só enchen o destino (tamén é «un destino que chega»); o ✕ do aviso
+nocturno vale para sempre, sen botón aparte nin volta atrás máis ca borrar os datos do sitio; e
+os ±15 min non saen con «agora».
+
+E a fila de enriba, que leva da resposta ao formulario e de volta, nomea a pregunta respondida,
+non o que se está a escribir; volver por ela á resposta devolve aos campos esa pregunta (rolda 116).
 
 ## Quedou aberto
 
