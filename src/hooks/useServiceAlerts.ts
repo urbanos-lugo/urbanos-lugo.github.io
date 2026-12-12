@@ -3,7 +3,7 @@ import type { AlertSyncResult } from '../services/alertSyncService';
 import type { ServiceAlert } from '../types';
 import { isSnapshotStale } from '../utils/snapshotAge';
 import { councilNews, MAX_NOTICES, readNotice } from '../utils/operatorNotices';
-import { noticeOver, outlivedForecast } from '../utils/noticeChanges';
+import { noticeOver } from '../utils/noticeChanges';
 import { apiUrl } from '../services/apiUrl';
 import { isCrawler } from '../routes';
 
@@ -169,14 +169,14 @@ export function useServiceAlerts(now: Date): ServiceAlerts {
     return () => clearInterval(timer);
   }, [cooldown]);
 
-  // A notice whose own days are all behind is over, however long the operator's page keeps
-  // it: out of the badge, the boards, the lines, Route and Avisos alike, so the morning after
-  // San Froilán the app is what it was before it.
+  // A notice whose own days are all behind, or up for twice its forecast, is over, however long
+  // the operator's page keeps it: out of the badge, the boards, the lines, Route and Avisos alike,
+  // so the morning after San Froilán the app is what it was before it.
   const current = useMemo(() => data && { ...data, alerts: data.alerts.filter((a) => !noticeOver(a, now)) }, [data, now]);
 
   const stale = isSnapshotStale(snapshotAt ?? data?.lastSyncTime, now);
   // Only the operator's own notices count; a council press release is not "something is wrong with your journey".
-  const announcedIncidents = current && !stale ? current.alerts.filter((a) => a.source !== 'concello' && !outlivedForecast(a, now)).length : 0;
+  const announcedIncidents = current && !stale ? current.alerts.filter((a) => a.source !== 'concello').length : 0;
 
   return { data: current, snapshotAt, stale, isSyncing, asked, cooldown, announcedIncidents, refresh };
 }

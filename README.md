@@ -742,8 +742,8 @@ hora final xa pasada non se di, e o lugar vai coa hora con que se escribiu: «at
 o 13, a app volve ser a de antes desde as 05:00 dese día, tamén o «1» do menú e Avisos;
 un aviso que non nomea días non remata así. O que di desde cando e para canto tempo («desde el
 día 19/10/26 … (previsión 2 semanas)») dío Avisos, e pasada esa data engade que o operador aínda
-non o retirou; as obras tardan, así que segue pechando paradas outro tanto, e despois deixa de
-contar nos taboleiros, en Ruta e no «1». E Ruta le o aviso da noite na que sae a
+non o retirou; as obras tardan, así que segue pechando paradas outro tanto, e despois sae de
+toda a app, Avisos incluído, aínda que o operador o teña publicado. E Ruta le o aviso da noite na que sae a
 viaxe, non o do momento da pregunta: á unha da madrugada do 13 a noite aínda é a do 12,
 pero o primeiro bus da mañá xa para en Praza Bretaña. Fóra dos días do aviso, nada se pecha
 nin se risca.

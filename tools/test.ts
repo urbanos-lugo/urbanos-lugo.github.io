@@ -2123,9 +2123,10 @@ ok('a notice says for how long it was to be, and stops changing the app when tha
   const [notice] = extractAlertsFromHtml(page);
   assert(notice.title === 'Cambios líneas 7, 8, 9 y 12 por obras' && notice.description.endsWith('(previsión 2 semanas)') && notice.sections?.length === 1, `the notice came out as ${JSON.stringify(notice)}`);
   assert(isoDay(forecastEnd(notice)!) === '2026-11-02' && forecastEnd(SAN_FROILAN) === null, `two weeks from 19 October end on ${forecastEnd(notice)}`);
-  // Works run late: it holds as long again, and no longer, whoever still has it up.
+  // Works run late: it holds as long again, and no longer, whoever still has it up. Then it is over,
+  // out of Avisos too: told there with its forecast weeks gone, it read as works still going on.
   for (const [day, holds] of [[new Date(2026, 9, 25), true], [new Date(2026, 10, 10), true], [new Date(2026, 10, 15, 23), true], [new Date(2026, 10, 16), false], [new Date(2026, 10, 24), false]] as const) {
-    assert(outlivedForecast(notice, day) === !holds && !noticeOver(notice, day), `on ${day.toDateString()} the notice ${holds ? 'no longer holds' : 'still holds'}, or is taken down`);
+    assert(outlivedForecast(notice, day) === !holds && noticeOver(notice, day) === !holds, `on ${day.toDateString()} the notice ${holds ? 'no longer holds, or is taken down' : 'still holds, or is still shown'}`);
   }
   for (const [words, end] of [['desde el día 1/12/2026 (previsión de 10 días)', '2026-12-11'], ['desde o día 28/12/26 (previsión 1 semana)', '2027-01-04']] as const) assert.equal(isoDay(forecastEnd({ ...notice, description: words })!), end, words);
   assert(forecastEnd({ ...notice, description: 'desde el día 19/10/26 hasta nuevo aviso' }) === null && forecastEnd({ ...notice, description: 'previsión 2 semanas' }) === null, 'a notice with no start, or no length, was given an end');

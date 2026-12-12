@@ -750,7 +750,8 @@ no proxecto e o que mellor lle senta á app. As fotos de antes e despois están 
 - **As nove rutas da API do servidor propio quedan.** Están documentadas e probadas, e o sitio publicado
   non as ten.
 - **O corte de San Fernando dáse por rematado.** A nota do Concello dicía dúas semanas desde o 19 de
-  outubro; o aviso do operador segue en Avisos, dicindo que a súa previsión pasou.
+  outubro; o aviso do operador segue en Avisos, dicindo que a súa previsión pasou. (Cambiado o 12 de
+  decembro: sae tamén de Avisos, máis abaixo.)
 - **Os mapas paran a uns 10 km da última parada**, e non hai botón de volver.
 
 ## Os tres achados do escaneo de seguridade — 25 de novembro de 2026
@@ -910,6 +911,15 @@ os ±15 min non saen con «agora».
 
 E a fila de enriba, que leva da resposta ao formulario e de volta, nomea a pregunta respondida,
 non o que se está a escribir; volver por ela á resposta devolve aos campos esa pregunta (rolda 116).
+
+## Un aviso co dobre da súa previsión pasado sae tamén de Avisos — 12 de decembro de 2026
+
+O dono do proxecto pediuno: o de «Cambios líneas 7, 8, 9 y 12 por obras», previsto para dúas
+semanas desde o 19 de outubro, seguía en Avisos sete semanas despois, dicindo que a súa previsión
+pasara. Desde o dobre da previsión xa non contaba en ningún outro sitio; agora tampouco sae en
+Avisos, aínda que o operador o teña publicado. Entre a previsión e o dobre segue igual: conta, e
+Avisos di que a data prevista pasou. O aviso propio da cabeceira das catro liñas perde a frase
+que mandaba seguir aquel aviso (rolda 117).
 
 ## Quedou aberto
 

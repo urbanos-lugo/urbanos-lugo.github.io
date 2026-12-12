@@ -7971,3 +7971,23 @@ unha contrastouse aquí coa súa fonte).
   medidas en 40 estados, 0 achados WCAG e todos alcanzados. Sen probar que o percorrido novo falla co código de
   antes (lido: a fila dicía «Praza → …»).
 - **Queda:** volver á resposta co botón de adiante do navegador, en vez de coa fila, non devolve os campos.
+
+## Rolda 117: o aviso de obras co dobre da previsión pasado sae tamén de Avisos — 12 de decembro de 2026
+
+- **A pregunta:** o dono pediu quitar de Avisos «Cambios líneas 7, 8, 9 y 12 por obras». Previsto para dúas
+  semanas desde o 19 de outubro, o operador segue tendo o aviso publicado sete semanas despois; desde o 16 de
+  novembro (o dobre da previsión) xa non contaba nos taboleiros, en Ruta nin no «1», pero seguía en Avisos co
+  texto de que a previsión pasara.
+- **O cambio:**
+  - `src/utils/noticeChanges.ts`: `noticeOver` dá por rematado tamén o aviso co dobre da previsión pasado, así
+    que sae de todo, Avisos incluído, polo mesmo filtro que xa quitaba os avisos cos seus días pasados.
+    `src/App.tsx` e `src/hooks/useServiceAlerts.ts` deixan os seus filtros propios, que agora dicían o mesmo.
+  - O aviso estructural da cabeceira das 7, 8, 9 e 12 perde, nos tres idiomas, a frase que mandaba seguir aquel
+    aviso de obras: contradicía o decidido o 24 de novembro.
+  - `tools/test.ts`: a comprobación das obras do 19 de outubro pide agora o contrario, adrede: pasado o dobre da
+    previsión, o aviso remata (antes pedía que seguise).
+- **No navegador** (a build en 3012, co aviso de buslugo.com tal como está hoxe): en Avisos queda só o do
+  sistema de xeolocalización e o estructural, sen a frase; o «1» do menú segue sendo ese. A consola, baleira.
+- **Comprobado:** `lint`, 212 comprobacións (9,4 s, 8 copias), 26 políticas, `check:deep` e a `build`. A
+  auditoría no navegador non se pasou: o seu aviso de proba (desde o 10/9/26, dúas semanas) cae, co reloxo
+  fixado no 29 de setembro, entre a previsión e o dobre, onde nada cambia.
