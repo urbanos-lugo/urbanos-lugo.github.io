@@ -25,13 +25,13 @@ import { ChoiceChip, Disclosure, Notice, NoticeDisclosure, Segmented, TimeField 
 import { PlaceField, suggestionsFor, type Suggestion } from './planner/PlaceField';
 import { TripOptions } from './planner/TripOptions';
 import { Itinerary } from './planner/Itinerary';
-import { answers, correctionFor, formatKm, measuredWalkFor, rankMeasured, withMeasuredWalk, type Endpoints } from './planner/walkCorrection';
+import { answers, correctionFor, formatKm, measuredWalkFor, rankMeasured, shiftClock, withMeasuredWalk, type Endpoints } from './planner/walkCorrection';
 // The map renderer loads with this screen, not with the app; the map is built once it is on screen.
 const loadRouteMap = () => import('./Map/RouteMap');
 const RouteMap = lazy(() => loadRouteMap().then((m) => ({ default: m.RouteMap })));
 
-const DEFAULT_ORIGIN = 'Fonte dos Ranchos';
-const DEFAULT_DEST = 'Hospital Lucus Augusti (HULA)';
+/** How far one press of the answer's «−15 min» / «+15 min» moves the time asked for. */
+const TIME_STEP_MIN = 15;
 
 const toPoint = (r: { name: string; lat: number; lng: number } | null) => (r ? { name: r.name, lat: r.lat, lng: r.lng } : undefined);
 
@@ -71,7 +71,7 @@ type Trip = NonNullable<Screen['trip']>;
 interface RoutePlannerViewProps {
   onSelectStop: (stop: BusStop) => void;
   onSelectLine: (line: BusLine, at?: BusStop) => void;
-  /** A place picked in the search box. The counter makes asking twice two requests. */
+  /** A place picked in the search box or «Como chegar aquí»: the destination, not yet asked. The counter makes picking it twice two requests. */
   destinationRequest?: { query: string; nonce: number } | null;
   /** "Vou nesta": hand the plan on screen to the trip companion. */
   onStartTrip: (plan: RoutePlanResult, origin: TripPlace | null, destination: TripPlace | null) => void;
@@ -82,11 +82,8 @@ interface RoutePlannerViewProps {
   answerShown: Trip | undefined;
   /** A link's destination with no origin (`?a=`): the form opens with it, and the origin empty for the reader to give. */
   goingTo?: Screen['goingTo'];
-  /**
-   * A question answered, folding the form: the answer becomes the screen, over the form, or in
-   * its place when the form was never on screen (a place picked in the search box).
-   */
-  onAnswer: (trip: Trip, inPlace: boolean) => void;
+  /** A question answered: the answer becomes the screen, over the form, or in place of the answer it changes. */
+  onAnswer: (trip: Trip) => void;
   /** Back to the form from the answer. */
   onEditTrip: () => void;
   /** Back to the answer from the form, unasked again. */
@@ -96,8 +93,11 @@ interface RoutePlannerViewProps {
 export function RoutePlannerView({ onSelectStop, onSelectLine, destinationRequest, onStartTrip, changes = null, onOpenAlerts, answerShown, goingTo, onAnswer, onEditTrip, onShowAnswer }: RoutePlannerViewProps) {
   const t = useT();
   const lang = useLang();
-  const [originQuery, setOriginQuery] = useState(DEFAULT_ORIGIN);
-  const [destQuery, setDestQuery] = useState(DEFAULT_DEST);
+  const [recentRoutes, rememberRoute, clearRecentRoutes] = useRecentRoutes();
+  // The reader's last trip, or nothing: one example trip for everybody had to be cleared before
+  // every other question.
+  const [originQuery, setOriginQuery] = useState(() => recentRoutes[0]?.from ?? '');
+  const [destQuery, setDestQuery] = useState(() => recentRoutes[0]?.to ?? '');
   const [userLocation, setUserLocation] = useState<[number, number] | undefined>(undefined);
   const [isLocating, setIsLocating] = useState(false);
   /** The phone would not say where it is: told, rather than planned from somewhere else. */
@@ -107,7 +107,6 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
   const [timeMode, setTimeMode] = useState<'now' | 'depart' | 'arrive'>('now');
   const [timeValue, setTimeValue] = useState(clockNow);
   const [showMap, setShowMap] = useState(true);
-  const [recentRoutes, rememberRoute, clearRecentRoutes] = useRecentRoutes();
   // What "Borrar" took, until it is undone or a trip is planned (3.3.4): it wiped the list at a
   // tap, with no way back, and the button holding the focus went with it (2.4.3). The same
   // button says "Desfacer" now, so the focus stays where it was.
@@ -144,7 +143,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
   const [planOptions, setPlanOptions] = useState<RoutePlanResult[] | null>(null);
   /** The option the reader opened; null until they open one, and then the first row is the answer. */
   const [chosenOption, setChosenOption] = useState<number | null>(null);
-  const [endpoints, setEndpoints] = useState<Endpoints>(() => ({ origin: toPoint(resolveLocationQuery(DEFAULT_ORIGIN)), destination: toPoint(resolveLocationQuery(DEFAULT_DEST)) }));
+  const [endpoints, setEndpoints] = useState<Endpoints>({});
   const shownOptions = useMemo(() => (planOptions ?? []).slice(0, MAX_OPTIONS), [planOptions]);
 
   // Focus lands on the answer column after every question: the button folds away with the form.
@@ -224,7 +223,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
   const shown = planResult && withMeasuredWalk(planResult, correction(planResult));
 
   /** The question the plans on screen are answering — not the fields, which the reader may be retyping. */
-  const askedRef = useRef({ orig: DEFAULT_ORIGIN, dest: DEFAULT_DEST, opts: {} as { userLocation?: [number, number]; departAt?: number; arriveBy?: number } });
+  const askedRef = useRef({ orig: '', dest: '', opts: {} as { userLocation?: [number, number]; departAt?: number; arriveBy?: number } });
   /** One replan per question, and no more. */
   const replannedRef = useRef(false);
 
@@ -279,7 +278,8 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
   const [calculating, setCalculating] = useState(false);
   /** The question being worked out, so the same one asked again is dropped and another replaces it. */
   const calculatingRef = useRef<string | null>(null);
-  const calculate = (orig = originQuery, dest = destQuery, gps = userLocation, fold = true, inPlace = false, time = { mode: timeMode, at: timeValue }) => {
+  /** `fold`: the answer takes the focus and the screen; not for the answer's own «±15 min», pressed again and again under one finger. */
+  const calculate = (orig = originQuery, dest = destQuery, gps = userLocation, fold = true, time = { mode: timeMode, at: timeValue }) => {
     const question = JSON.stringify([orig, dest, gps, time]);
     if (!orig.trim() || !dest.trim() || calculatingRef.current === question) return;
     // "Arrive by" takes seconds on a slow phone (5.0-6.4 s at 6x CPU). It is worked out off the
@@ -312,17 +312,17 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
         setPlanOptions(plans);
         setChosenOption(null);
         setQuestions((n) => n + 1);
-        if (fold) {
-          const trip = { from: orig.trim(), to: dest.trim(), mode: time.mode, at: time.at };
-          lastTrip.current = trip;
-          // In the route's transition (useTabRoute): counted on its own, the answer was focused
-          // while the route still showed the form, and on a phone a hidden answer takes no focus.
-          startTransition(() => {
+        const trip = { from: orig.trim(), to: dest.trim(), mode: time.mode, at: time.at };
+        lastTrip.current = trip;
+        // In the route's transition (useTabRoute): counted on its own, the answer was focused
+        // while the route still showed the form, and on a phone a hidden answer takes no focus.
+        startTransition(() => {
+          if (fold) {
             setFolding(true);
             ask();
-            onAnswer(trip, inPlace);
-          });
-        }
+          }
+          onAnswer(trip);
+        });
         if (plans.length) rememberRoute({ from: orig.trim(), to: dest.trim() });
         setEndpoints(ends);
         setActiveInput(null);
@@ -355,39 +355,8 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
     // A shared link for "now" carries no clock: the field is this moment's, as when the screen opens.
     setTimeValue(at || clockNow());
     if (from === 'my_location' || to === 'my_location') onEditTrip();
-    else calculate(from, to, undefined, true, false, { mode, at });
+    else calculate(from, to, undefined, true, { mode, at });
   }, []);
-
-  // Desktop shows an example trip beside the empty form without blocking mobile tab switches.
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    if (answerShown || goingTo || destinationRequest || planOptions !== null || calculatingRef.current) return;
-    let cancelled = false;
-    const populate = () => {
-      if (cancelled || !sideBySide() || calculatingRef.current) return;
-      afterPaint(async () => {
-        if (cancelled || calculatingRef.current) return;
-        try {
-          const plans = await askPlanner(jobFor(DEFAULT_ORIGIN, DEFAULT_DEST, {}));
-          if (!cancelled && !calculatingRef.current) setPlanOptions(plans);
-        } catch (reason) {
-          if (!(reason instanceof Superseded)) console.error(reason);
-        }
-      });
-    };
-    if (sideBySide()) {
-      populate();
-      return () => {
-        cancelled = true;
-      };
-    }
-    const mq = window.matchMedia('(width >= 64rem)');
-    mq.addEventListener('change', populate);
-    return () => {
-      cancelled = true;
-      mq.removeEventListener('change', populate);
-    };
-  }, [answerShown, goingTo, destinationRequest, planOptions]);
 
   // A question out when the screen changes under it (back, forward, another tab) is dropped: its
   // answer belongs to a screen no longer there. Worked out in the worker, the answer asked again
@@ -401,19 +370,18 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
     setCalculating(false);
   }, [answerShown]);
 
-  // A place chosen in the search box arrives as the destination, already planned from whatever origin is set.
+  // Nothing here asks the planner but «Calcular ruta» and the keyboard's "go": a destination or an
+  // origin that arrives (a pick, a chip, a recent route, the position, a place from the search box)
+  // only fills its field. Planned at once, the answer came before the other end was set, and was
+  // left again to change it.
   useEffect(() => {
-    if (!destinationRequest) return;
-    setDestQuery(destinationRequest.query);
-    calculate(originQuery, destinationRequest.query, userLocation, true, true);
+    if (destinationRequest) setDestQuery(destinationRequest.query);
   }, [destinationRequest?.nonce]);
 
-  // Inverting must not fold the form under the finger that pressed it.
   const swap = () => {
     setSwaps((n) => n + 1);
     setOriginQuery(destQuery);
     setDestQuery(originQuery);
-    calculate(destQuery, originQuery, userLocation, false);
   };
 
   /**
@@ -440,24 +408,30 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
       { timeout: 6000 },
     );
   };
-  const useGps = () =>
-    withGps((coords) => {
-      setOriginQuery('my_location');
-      calculate('my_location', destQuery, coords);
-    });
+  const useGps = () => withGps(() => setOriginQuery('my_location'));
+
+  /**
+   * «Calcular ruta». From where you are is asked of the phone at the press when nothing says
+   * where that is yet, as with a recent route from there: no position is kept, and without one
+   * the token resolves to nothing -- "no route".
+   */
+  const submit = (time = { mode: timeMode, at: timeValue }, fold = true) => {
+    if ((originQuery === 'my_location' || destQuery === 'my_location') && !userLocation) withGps((coords) => calculate(originQuery, destQuery, coords, fold, time));
+    else calculate(originQuery, destQuery, userLocation, fold, time);
+  };
+  /** The answer's «−15 min» / «+15 min»: the time asked for moves, and the answer with it, without going back to the form. */
+  const shiftTime = (minutes: number) => {
+    const at = shiftClock(timeValue || clockNow(), minutes);
+    setTimeValue(at);
+    submit({ mode: timeMode, at }, false);
+  };
 
   /** The GPS origin is a token, not a name: shown as what it means wherever a place is shown. */
   const placeLabel = (query: string) => (query === 'my_location' ? t.map.myLocation : query);
 
   const pick = (role: 'origin' | 'dest') => (name: string) => {
     setActiveInput(null);
-    if (role === 'origin') {
-      setOriginQuery(name);
-      calculate(name, destQuery);
-    } else {
-      setDestQuery(name);
-      calculate(originQuery, name);
-    }
+    (role === 'origin' ? setOriginQuery : setDestQuery)(name);
   };
   const fieldFor = (role: 'origin' | 'dest', value: string) => ({
     role,
@@ -479,7 +453,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
     onEnter: () => {
       setActiveInput(null);
       if (role === 'origin') document.getElementById('input-dest-query')?.focus();
-      else calculate();
+      else submit();
     },
   });
 
@@ -608,7 +582,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
               {/* The button keeps the size of its words while «Calculando» stands over them: at 200 %
                   text "Calcular ruta" took two lines and «Calculando» one, and at the tap everything
                   under the finger moved up a line, the shortcut just tapped with it. */}
-              <button onClick={() => calculate()} aria-busy={calculating} className="btn btn-primary btn-lg relative mt-2 w-full">
+              <button onClick={() => submit()} aria-busy={calculating} className="btn btn-primary btn-lg relative mt-2 w-full">
                 <span className={calculating ? 'invisible' : undefined}>{t.planner.calculate}</span>
                 {calculating && (
                   <span className="absolute inset-0 flex items-center justify-center">
@@ -654,10 +628,6 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
                         onClick={() => {
                           setOriginQuery(route.from);
                           setDestQuery(route.to);
-                          // From where you were is asked again from where you are: no position is
-                          // kept, and without one the token resolves to nothing -- "no route".
-                          if (route.from === 'my_location' || route.to === 'my_location') withGps((coords) => calculate(route.from, route.to, coords));
-                          else calculate(route.from, route.to);
                         }}
                         className={`flex min-h-tap w-full items-center gap-2 py-1.5 text-left ${idx > 0 ? 'border-t border-t-line' : ''}`}
                       >
@@ -687,10 +657,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
                       <ChoiceChip
                         key={qp.query}
                         on={chosen}
-                        onClick={() => {
-                          setDestQuery(qp.query);
-                          calculate(originQuery, qp.query);
-                        }}
+                        onClick={() => setDestQuery(qp.query)}
                         className="snap-start"
                       >
                         {qp.label}
@@ -706,10 +673,40 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
         </div>
 
         <div ref={answerRef} tabIndex={-1} className={`anim-rise space-y-4 lg:animate-none lg:col-span-7 lg:block ${folded ? '' : 'hidden'}`}>
-          {/* Beside the form from lg up, the example trip would answer a question the link did not ask. */}
+          {/* The time asked for, moved from the answer, which changes with it: before, it was back
+              to the form, another time and «Calcular ruta» again. Over a trip found or none. */}
+          {planOptions !== null && timeMode !== 'now' && (
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+              <span aria-live="polite" className="flex flex-wrap items-baseline gap-x-2 text-label font-semibold text-ink-2">
+                <Clock className="h-3.5 w-3.5 shrink-0 self-center text-accent" aria-hidden="true" />
+                {timeMode === 'arrive' ? t.planner.arriveByLabel : t.planner.departAtLabel}
+                <span className="tnum text-body text-ink">{timeValue}</span>
+                {calculating && (
+                  <span className="calc-dots" aria-hidden="true">
+                    <span>.</span>
+                    <span>.</span>
+                    <span>.</span>
+                  </span>
+                )}
+              </span>
+              <span className="flex gap-2">
+                {[-TIME_STEP_MIN, TIME_STEP_MIN].map((minutes) => (
+                  <button key={minutes} type="button" onClick={() => shiftTime(minutes)} className="btn btn-secondary btn-dense">
+                    {minutes < 0 ? '−' : '+'}
+                    {Math.abs(minutes)} {t.common.min}
+                  </button>
+                ))}
+              </span>
+            </div>
+          )}
+          {/* Beside the form from lg up: what to do, until something has been asked. */}
           {waitingForOrigin ? (
             <EmptyState icon={MapPin}>
               <p className="text-body text-ink-2">{t.planner.chooseOrigin}</p>
+            </EmptyState>
+          ) : planOptions === null && !calculating && !answerShown ? (
+            <EmptyState icon={Navigation}>
+              <p className="text-body text-ink-2">{t.planner.askFirst}</p>
             </EmptyState>
           ) : planOptions === null ? (
             <div className="card h-map-card animate-waiting" aria-busy="true" />
@@ -786,7 +783,8 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
               {canStart && boardingSoon && startTripButton(true)}
 
               {/* The three numbers that answer "should I do this trip", on one baseline: how long on the left, when on the right. */}
-              <div key={answered} className="anim-rise flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line pb-3">
+              {/* Rises in with every answer, the one a «±15 min» brought too. */}
+              <div key={questions} className="anim-rise flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line pb-3">
                 <Figure value={shown.durationMinutes} unit={t.common.min} />
                 <span className="flex flex-wrap items-baseline gap-x-2">
                   <span className="sr-only">{t.planner.departureLabel}</span>

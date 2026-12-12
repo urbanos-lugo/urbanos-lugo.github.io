@@ -175,7 +175,8 @@ export const es: Dict = {
     recentCleared: 'Se borraron las rutas recientes.',
     shareTrip: 'Compartir esta ruta',
     copyTrip: 'Copiar el enlace de esta ruta',
-    chooseOrigin: 'Escribe de dónde sales, o usa tu ubicación, y se calcula la ruta.',
+    chooseOrigin: 'Escribe de dónde sales, o usa tu ubicación, y pulsa «Calcular ruta».',
+    askFirst: 'Elige de dónde sales y adónde vas, y pulsa «Calcular ruta».',
     departureLabel: 'Salida',
     arrivalLabel: 'Llegada',
     board: 'Sube en',
@@ -593,7 +594,7 @@ export const es: Dict = {
     extended: (lines: string[], last: string) => `Esta noche siguen ${lines.length === 1 ? 'la línea' : 'las líneas'} ${lines.join(', ')}, hasta ${/^01:/.test(last) ? 'la' : 'las'} ${last} como mucho`,
     extendedSource: 'Según el aviso de buslugo.com; sin horario oficial, que sepamos',
     seeNotices: 'Ver avisos',
-    dismiss: 'Ocultar aviso',
+    dismiss: 'No volver a mostrar este aviso',
   },
 
   engine: {

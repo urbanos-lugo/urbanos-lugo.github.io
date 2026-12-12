@@ -108,10 +108,12 @@ Antes de empezar: o teléfono en galego ou non, dá igual; a app en galego desde
 2. Os destinos rápidos (HULA, Campus…): o elixido di que está seleccionado.
 3. «Calcular ruta». Mentres calcula debe dicir «Calculando». Ao rematar, o foco debe ir
    á resposta (as tres cifras ou a frase de que non hai ruta), non ao principio da páxina.
-4. As rutas recentes: unha debe lerse «Orixe ata Destino», non os dous nomes xuntos.
-5. «Borrar» as rutas recentes: debe anunciarse que se borraron, e o mesmo botón debe
+4. Con «Saír ás», xa calculada: «+15 min» debe dicir a nova hora («Saír ás 14:45») e o
+   foco quedar no botón, para premelo outra vez.
+5. As rutas recentes: unha debe lerse «Orixe ata Destino», non os dous nomes xuntos.
+6. «Borrar» as rutas recentes: debe anunciarse que se borraron, e o mesmo botón debe
    dicir agora «Desfacer». Activalo: as rutas volven.
-6. «Vou nesta»: a pantalla da viaxe. A barra de abaixo non debe tapar o control que ten o
+7. «Vou nesta»: a pantalla da viaxe. A barra de abaixo non debe tapar o control que ten o
    foco. Xa no bus, a marca da seguinte parada late dúas veces cada vez que cambia e queda
    quieta; apuntar se o lector di algo dela (non debería).
 7. Debaixo dunha resposta, «Compartir esta ruta» (ou «Copiar a ligazón desta ruta»): debe

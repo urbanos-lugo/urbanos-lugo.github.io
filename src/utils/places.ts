@@ -70,7 +70,6 @@ export type Landmark = (typeof LUGO_LANDMARKS)[number];
 export const QUICK_DESTINATIONS: { label: string; query: string }[] = [
   { label: 'Hospital HULA', query: 'Hospital Lucus Augusti (HULA)' },
   { label: 'Campus USC', query: 'Intercentros Campus Universitario USC' },
-  { label: 'Rda. Muralla', query: 'Rda. Muralla 56 (Sindicatos)' },
   { label: 'CC As Termas', query: 'Centro Comercial As Termas' },
   { label: 'Estación Adif', query: 'Estación de Ferrocarril Adif (Praza Conde Fontao)' },
   { label: 'Praza Maior', query: 'Praza Maior / Concello de Lugo' },

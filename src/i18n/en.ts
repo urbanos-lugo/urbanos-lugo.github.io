@@ -186,7 +186,8 @@ export const en: Dict = {
     recentCleared: 'Recent routes cleared.',
     shareTrip: 'Share this trip',
     copyTrip: 'Copy a link to this trip',
-    chooseOrigin: 'Type where you are leaving from, or use your location, and the trip is worked out.',
+    chooseOrigin: 'Type where you are leaving from, or use your location, then press “Plan the trip”.',
+    askFirst: 'Choose where you are leaving from and where you are going, then press “Plan the trip”.',
     departureLabel: 'Depart',
     arrivalLabel: 'Arrive',
     board: 'Get on at',
@@ -604,7 +605,7 @@ export const en: Dict = {
     extended: (lines: string[], last: string) => `Tonight ${lines.length === 1 ? 'line' : 'lines'} ${lines.join(', ')} ${lines.length === 1 ? 'keeps' : 'keep'} running, until ${last} at the latest`,
     extendedSource: 'From the buslugo.com notice; no official timetable that we know of',
     seeNotices: 'See notices',
-    dismiss: 'Hide notice',
+    dismiss: 'Don’t show this notice again',
   },
 
   engine: {

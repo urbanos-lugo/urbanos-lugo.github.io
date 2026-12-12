@@ -11,7 +11,7 @@ form one from.
 
 ## Kept on your device, and only there
 
-Eight things are saved in your browser's `localStorage`. They never leave it: nothing in
+Nine things are saved in your browser's `localStorage`. They never leave it: nothing in
 this project reads them and sends them anywhere.
 
 | Key | What it holds |
@@ -24,6 +24,7 @@ this project reads them and sends them anywhere.
 | `urbanos-lugo-theme` | light, dark or automatic |
 | `urbanos-lugo-start` | the screen the app opens on, if you chose one other than the stops |
 | `urbanos-lugo-feedback-seen` | whether you dismissed or used the home screen feedback prompt |
+| `urbanos-lugo-night-banner-off` | that you closed the night-time "no service" banner, so it does not come back |
 
 One of those is not like the others. A stop id means nothing without the dataset it
 indexes into, but `urbanos-lugo-recent-routes` holds the words you typed — and if you

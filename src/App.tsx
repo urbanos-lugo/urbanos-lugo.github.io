@@ -124,7 +124,13 @@ export default function App() {
   const [recentStopIds, rememberStop, clearRecentStops] = useRecentStops();
   const [favoriteStopIds, toggleFavoriteStop] = useFavourites('urbanos_lugo_fav_stops', stopIds);
   const [favoriteLineIds, toggleFavoriteLine] = useFavourites('urbanos_lugo_fav_lines', lineIds);
-  const [isNightBannerDismissed, setIsNightBannerDismissed] = useState(false);
+  // Kept on the device, like the feedback prompt's: closed for the session only, the banner came
+  // back every night and with every reload, to say again what its reader already knew.
+  const [isNightBannerDismissed, setIsNightBannerDismissed] = useState(() => readString('urbanos-lugo-night-banner-off') === '1');
+  const dismissNightBanner = () => {
+    setIsNightBannerDismissed(true);
+    writeString('urbanos-lugo-night-banner-off', '1');
+  };
   const [isFavoritesOpen, setIsFavoritesOpen] = useState(false);
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -219,7 +225,7 @@ export default function App() {
   useEffect(() => {
     if (activeTab === 'stops' && !boardStop) setStopWasChosen(false);
   }, [activeTab, boardStop]);
-  /** A place as the planner's destination, planned at once from whatever origin is set: the search box's places and a stop's "Como chegar". */
+  /** A place as the planner's destination, beside whatever origin is set, for «Calcular ruta»: the search box's places and a stop's "Como chegar". */
   const planTo = together((query: string) => {
     setPlaceRequest((prev) => ({ query, nonce: (prev?.nonce ?? 0) + 1 }));
     go({ tab: 'plan' });
@@ -304,7 +310,7 @@ export default function App() {
                 </span>
                 <span className="sr-only">{t.nightBanner.seeNotices}</span>
               </button>
-              <CloseButton label={t.nightBanner.dismiss} onClick={() => setIsNightBannerDismissed(true)} />
+              <CloseButton label={t.nightBanner.dismiss} onClick={dismissNightBanner} />
             </div>
               </div>
             </div>
@@ -419,8 +425,8 @@ export default function App() {
                     onOpenAlerts={openAlerts}
                     answerShown={screen.trip}
                     goingTo={screen.goingTo}
-                    onAnswer={(trip, inPlace) => {
-                      const replace = inPlace || sideBySide() || !!screen.trip;
+                    onAnswer={(trip) => {
+                      const replace = sideBySide() || !!screen.trip;
                       go({ tab: 'plan', trip, over: screen.trip ? screen.over : !replace }, replace);
                     }}
                     onEditTrip={() => (screen.over ? window.history.back() : go({ tab: 'plan' }, true))}

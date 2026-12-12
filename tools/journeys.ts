@@ -82,6 +82,8 @@ const REGULAR = {
   'urbanos-lugo-recent-stops': JSON.stringify([busiest[2].id]),
   'urbanos-lugo-recent-routes': JSON.stringify([{ from: 'Praza Maior / Concello de Lugo', to: 'HULA (Ent. Principal)' }]),
 };
+/** A reader whose last trip was Fonte dos Ranchos to the HULA: the form opens on it, as it once opened on that example for everybody. */
+const LAST_TRIP = { 'urbanos-lugo-recent-routes': JSON.stringify([{ from: 'Fonte dos Ranchos', to: 'Hospital Lucus Augusti (HULA)' }]) };
 
 /* ------------------------------------------------------------------------------------- */
 /* The journeys                                                                          */
@@ -148,6 +150,11 @@ const atTheBus = `(() => { const a = document.activeElement; return a && a.id.st
 /** The same row at the end: a few seconds on, the bus may have moved on to the next stop. */
 const stopRowFocused = `(() => { const a = document.activeElement; return a && a.id.startsWith('line-stop-') ? a : null; })()`;
 const answerFigure = `[...document.querySelectorAll('main .figure')].find(shown)`;
+/** «Calcular ruta»: nothing else asks the planner; a pick, a chip, a recent route, the position or a searched place only fills a field. */
+const calculate: Step = { tap: `all().filter(shown).find((b) => b.textContent.trim() === T.planner.calculate)`, wait: answerFigure };
+/** The quick destination «Campus USC»: it fills the destination, and asks nothing. */
+const campusChip = `all().filter(shown).find((b) => b.getAttribute('aria-pressed') !== null && b.textContent.trim() === 'Campus USC')`;
+const quickCampus: Step = { tap: campusChip, wait: `${campusChip}?.getAttribute('aria-pressed') === 'true'` };
 /** In the answer's step by step, the stop the trip boards at: a button under its "board at" label. */
 const boardingStop = `[...document.querySelectorAll('main button[title]')].find((b) => shown(b) && b.previousElementSibling?.firstElementChild?.textContent === T.planner.board)`;
 /** The map opened on the reader 70 m south of HOME, and HOME's sheet opened from its dot. */
@@ -432,15 +439,14 @@ export const JOURNEYS: Journey[] = [
     task: 'a trip',
     entry: 'route tab, typing both ends',
     start: {},
-    // Both ends typed, the destination after the origin, as a form is filled in. Whatever the
-    // origin's pick does in between, the journey goes on to the destination's field.
+    // Both ends typed, the destination after the origin, as a form is filled in, then «Calcular ruta»: a pick only fills its field.
     steps: [
       tab('T.nav.plan'),
       { type: `document.getElementById('input-origin-query')`, text: 'Praza Maior', clear: true, next: `css('#input-origin-query ~ div button')`, wait: `css('#input-origin-query ~ div button')` },
       { tap: `[...document.querySelectorAll('#input-origin-query ~ div button')].find((b) => shown(b) && b.textContent.includes('Praza Maior'))`, options: `[...document.querySelectorAll('#input-origin-query ~ div button')].filter(shown)`, wait: `!document.querySelector('[aria-busy="true"]')` },
-      { tap: `css('#input-dest-query') ? null : all().filter(shown).find((b) => b.getAttribute('aria-expanded') === 'false')`, optional: true, wait: `css('#input-dest-query')`, stack: 'pop', note: 'only if the pick folded the form' },
       { type: `document.getElementById('input-dest-query')`, text: 'Campus', clear: true, next: `css('#input-dest-query ~ div button')`, wait: `css('#input-dest-query ~ div button')` },
-      { tap: `[...document.querySelectorAll('#input-dest-query ~ div button')].find((b) => shown(b) && /campus/i.test(b.textContent))`, options: `[...document.querySelectorAll('#input-dest-query ~ div button')].filter(shown)`, wait: answerFigure },
+      { tap: `[...document.querySelectorAll('#input-dest-query ~ div button')].find((b) => shown(b) && /campus/i.test(b.textContent))`, options: `[...document.querySelectorAll('#input-dest-query ~ div button')].filter(shown)`, wait: `/campus/i.test(document.getElementById('input-dest-query').value)` },
+      calculate,
     ],
     answer: answerFigure,
   },
@@ -460,32 +466,34 @@ export const JOURNEYS: Journey[] = [
   {
     task: 'a trip',
     entry: 'route tab, a quick destination',
-    start: {},
-    steps: [tab('T.nav.plan'), { tap: `all().filter(shown).find((b) => b.getAttribute('aria-pressed') !== null && b.textContent.trim() === 'Campus USC')`, options: `[...document.querySelectorAll('main .chip-rail button')].filter(shown)`, wait: answerFigure }],
+    start: { stored: LAST_TRIP },
+    steps: [tab('T.nav.plan'), { ...quickCampus, options: `[...document.querySelectorAll('main .chip-rail button')].filter(shown)` }, calculate],
     answer: answerFigure,
     reload: true,
   },
   {
     task: 'a trip',
     entry: 'route tab, a recent route',
-    start: { stored: REGULAR },
-    steps: [tab('T.nav.plan'), { tap: `[...document.querySelectorAll('main button')].find((b) => shown(b) && b.textContent.includes('Praza Maior') && b.textContent.includes('HULA'))`, wait: answerFigure }],
+    // The form opens on the newest trip, and the tap fills the other one.
+    start: { stored: { ...REGULAR, 'urbanos-lugo-recent-routes': JSON.stringify([{ from: 'Fonte dos Ranchos', to: 'Hospital Lucus Augusti (HULA)' }, { from: 'Praza Maior / Concello de Lugo', to: 'HULA (Ent. Principal)' }]) } },
+    steps: [tab('T.nav.plan'), { tap: `[...document.querySelectorAll('main button')].find((b) => shown(b) && b.textContent.includes('Praza Maior') && b.textContent.includes('HULA'))`, wait: `document.getElementById('input-origin-query').value.includes('Praza Maior')` }, calculate],
     answer: answerFigure,
   },
   {
     task: 'a trip',
     entry: 'route tab, from where I am',
-    start: { geo: 'granted', at: [HOME.lat, HOME.lng] },
-    steps: [tab('T.nav.plan'), { tap: `labelled(T.planner.useMyLocation)`, wait: answerFigure }],
+    start: { geo: 'granted', at: [HOME.lat, HOME.lng], stored: LAST_TRIP },
+    steps: [tab('T.nav.plan'), { tap: `labelled(T.planner.useMyLocation)`, wait: `document.getElementById('input-origin-query').value === T.map.myLocation` }, calculate],
     answer: answerFigure,
   },
   {
     task: 'a trip',
     entry: 'search, a place',
-    start: {},
+    start: { stored: LAST_TRIP },
     steps: [
       { type: `document.getElementById('site-search')`, text: 'catedral', next: `css('header .z-results button')`, wait: `css('header .z-results button')` },
-      { tap: `[...document.querySelectorAll('header .z-results button')].filter(shown).find((b) => b.querySelector('svg.lucide-landmark'))`, options: `[...document.querySelectorAll('header .z-results button')].filter(shown)`, wait: answerFigure },
+      { tap: `[...document.querySelectorAll('header .z-results button')].filter(shown).find((b) => b.querySelector('svg.lucide-landmark'))`, options: `[...document.querySelectorAll('header .z-results button')].filter(shown)`, wait: `/catedral/i.test(document.getElementById('input-dest-query')?.value ?? '')` },
+      calculate,
     ],
     answer: answerFigure,
   },
@@ -505,10 +513,11 @@ export const JOURNEYS: Journey[] = [
   {
     task: 'a trip',
     entry: 'answer, a stop on it, and back',
-    start: {},
+    start: { stored: LAST_TRIP },
     steps: [
       tab('T.nav.plan'),
-      { tap: `all().filter(shown).find((b) => b.getAttribute('aria-pressed') !== null && b.textContent.trim() === 'Campus USC')`, wait: answerFigure },
+      quickCampus,
+      calculate,
     ],
     answer: answerFigure,
     away: { tab: 'T.nav.stops', still: answerFigure, what: 'the planned trip' },
@@ -516,11 +525,12 @@ export const JOURNEYS: Journey[] = [
   {
     task: 'a trip',
     entry: 'answer, a stop on it, and the board’s own back',
-    start: {},
+    start: { stored: LAST_TRIP },
     // The board opened from the trip sent its own back to the saved stops, away from the answer.
     steps: [
       tab('T.nav.plan'),
-      { tap: `all().filter(shown).find((b) => b.getAttribute('aria-pressed') !== null && b.textContent.trim() === 'Campus USC')`, wait: answerFigure },
+      quickCampus,
+      calculate,
       { tap: boardingStop, wait: board },
       // Back where it was left, scrolled to the step by step, not to the top of the answer.
       { tap: `labelled(T.planner.backToAnswer) || saying(T.planner.backToAnswer)`, wait: `!(${board}) && ${boardingStop}`, stack: 'pop' },
@@ -530,24 +540,45 @@ export const JOURNEYS: Journey[] = [
   {
     task: 'a trip',
     entry: 'answer, the map enlarged',
-    start: {},
+    start: { stored: LAST_TRIP },
     // The trip map is a 240 px card on a phone; enlarged it takes the screen, and back gives the card back before it leaves the answer.
     steps: [
       tab('T.nav.plan'),
-      { tap: `all().filter(shown).find((b) => b.getAttribute('aria-pressed') !== null && b.textContent.trim() === 'Campus USC')`, wait: answerFigure },
+      quickCampus,
+      calculate,
       { tap: `labelled(T.planner.enlargeMap)`, wait: `css('[role=dialog][aria-modal=true] .maplibregl-map')` },
     ],
     answer: `css('[role=dialog][aria-modal=true] .maplibregl-map')`,
+  },
+  {
+    task: 'a trip',
+    entry: 'answer, fifteen minutes later',
+    start: { stored: LAST_TRIP },
+    // The time moves from the answer, which changes with it: before, it was back to the form, another time and «Calcular ruta» again.
+    steps: [
+      tab('T.nav.plan'),
+      { tap: `all().filter(shown).find((b) => b.getAttribute('aria-pressed') !== null && b.textContent.trim() === T.planner.timeModes.depart)`, wait: `[...document.querySelectorAll('main input[type=time]')].find(shown)` },
+      calculate,
+      // The question is the history entry's, not the address's: kept to tell the next answer from this one.
+      { wait: `(window.askedAt = history.state?.trip?.at) !== undefined`, note: 'the time the answer is for' },
+      {
+        tap: `all().filter(shown).find((b) => b.textContent.trim() === '+15 ' + T.common.min)`,
+        stack: 'none',
+        wait: `!document.querySelector('[aria-busy="true"]') && history.state?.trip?.at !== window.askedAt && history.state?.trip?.at === [...document.querySelectorAll('main [aria-live=polite] .tnum')].find(shown)?.textContent`,
+      },
+    ],
+    answer: answerFigure,
   },
 
   /* --- On the bus --- */
   {
     task: 'follow the ride',
     entry: 'a planned trip',
-    start: { geo: 'granted', at: [HOME.lat, HOME.lng] },
+    start: { geo: 'granted', at: [HOME.lat, HOME.lng], stored: LAST_TRIP },
     steps: [
       tab('T.nav.plan'),
-      { tap: `all().filter(shown).find((b) => b.getAttribute('aria-pressed') !== null && b.textContent.trim() === 'Campus USC')`, wait: answerFigure },
+      quickCampus,
+      calculate,
       { tap: `all().filter(shown).find((b) => b.textContent.trim() === T.companion.start)`, wait: `document.querySelector('main ol')`, stack: 'collapse' },
     ],
     // Where to get on, and when: the first card, which the ride screen opens on.
@@ -615,10 +646,11 @@ export const JOURNEYS: Journey[] = [
     // The ride already reads the position, and a reader joining that watch is handed its last
     // fix at once: before the map had re-rendered with its instance, and that fix, the only
     // one a phone standing still gives, drew nothing.
-    start: { geo: 'granted', at: [HOME.lat + 30 / 111_320, HOME.lng] },
+    start: { geo: 'granted', at: [HOME.lat + 30 / 111_320, HOME.lng], stored: LAST_TRIP },
     steps: [
       tab('T.nav.plan'),
-      { tap: `all().filter(shown).find((b) => b.getAttribute('aria-pressed') !== null && b.textContent.trim() === 'Campus USC')`, wait: answerFigure },
+      quickCampus,
+      calculate,
       { tap: `all().filter(shown).find((b) => b.textContent.trim() === T.companion.start)`, wait: `document.querySelector('main ol')`, stack: 'collapse' },
       tab('T.nav.map'),
       { tap: `labelled(T.map.stopFollowing) ? null : labelled(T.map.myLocation)`, optional: true, wait: `labelled(T.map.stopFollowing)` },

@@ -890,6 +890,24 @@ máis lixeira. O resto é criterio da rolda.
   abre unha parada desde o mapa); e só ao pasar o rato (nun teléfono non hai rato, e os nomes
   están para o teléfono).
 
+## Ruta pregunta só co botón — 12 de decembro de 2026
+
+Seis cousas vistas usando Ruta no teléfono, pedidas polo dono do proxecto (rolda 115):
+
+- **Só pregunta «Calcular ruta»** (e a tecla de ir do teclado no destino). Unha suxestión, un
+  destino rápido, unha das últimas rutas e a localización só enchen o seu campo: a resposta
+  saía antes de que estivese posto o outro extremo, e había que volver atrás para cambialo.
+- **Abre coa última ruta de quen le, ou baleira**, e non en Fonte dos Ranchos → HULA para todos.
+- **Fóra «Rda. Muralla» dos destinos rápidos.**
+- **O aviso nocturno de «sen servizo», pechado, non volve saír.**
+- **«−15 min» e «+15 min» na resposta** con «saír ás» e «chegar antes das»: a hora cambia sen
+  volver ao formulario.
+
+Lido así nesta rolda, sen palabra do dono aínda: un sitio do buscador de arriba e «Como chegar
+aquí» tamén só enchen o destino (tamén é «un destino que chega»); o ✕ do aviso nocturno vale
+para sempre, sen botón aparte nin volta atrás máis ca borrar os datos do sitio; e os ±15 min
+non saen con «agora».
+
 ## Quedou aberto
 
 - O filete dos bordos a 1,37:1 (arriba).

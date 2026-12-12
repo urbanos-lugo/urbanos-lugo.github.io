@@ -361,6 +361,18 @@ e non un bus perdido, coa mesma marxe no poste ca en calquera outra resposta, e 
 final que pasa da hora pedida volve preguntar por unha anterior. Ao redor da medianoite a
 hora é a que é: para as 00:30 sáese ás 23:50.
 
+**Só pregunta «Calcular ruta».** Un extremo que chega —unha suxestión, un destino rápido,
+unha das últimas rutas, a túa localización, un sitio do buscador de arriba ou «Como chegar
+aquí»— só enche o seu campo; tamén pregunta a tecla de ir do teclado no destino. Calculada
+ao momento, a resposta saía antes de que estivese posto o outro extremo, e había que volver
+atrás para cambialo. O formulario abre coa túa última ruta, ou baleiro se aínda non fixeches
+ningunha: antes abría sempre en Fonte dos Ranchos → HULA, un exemplo igual para todos, e nun
+ordenador calculábao ao lado.
+
+**A hora móvese desde a resposta.** Con «saír ás» ou «chegar antes das», enriba da resposta
+van a hora pedida e «−15 min» e «+15 min»: cada toque volve preguntar con esa hora e a
+resposta cambia alí mesmo, sen volver ao formulario.
+
 **Unha hora que xa pasou é a de mañá.** Ás 21:00, «chegar antes das 08:30» é a mañá
 seguinte: a resposta sae do cadro dese día —un venres á noite, o do sábado—, só con buses
 que circulan ese día, e dío, «mañá». Dentro da última hora aínda é hoxe, que é o que queda no campo cando se abre e se
@@ -437,8 +449,8 @@ importación se alguén o engade a OSM (`pnpm run data:places`, á man). Coas r�
 sitios, a primeira carga é de ~200 KB en brotli; sen eles, ~165 KB (táboa de máis abaixo).
 
 **Unha parada como destino, dun toque.** «Como chegar aquí», no taboleiro dunha parada e
-na súa folla do mapa, abre Ruta con esa parada de destino, calculada desde a orixe que
-houbese, como un lugar escollido no buscador de arriba.
+na súa folla do mapa, abre Ruta con esa parada de destino e a orixe que houbese, lista para
+«Calcular ruta», como un lugar escollido no buscador de arriba.
 
 **Unha resposta compártese como pregunta.** Baixo o paso a paso, «Compartir esta ruta»
 (nun ordenador, «Copiar a ligazón») dá `?de=…&a=…` na ligazón da pestana, con `saida=` ou
@@ -450,7 +462,7 @@ orixe é unha posición, non vai en ningunha ligazón, e quen a abre pon a súa.
 se quere) abre Ruta con ese destino e a orixe baleira: unha festa, un comercio ou o propio
 Concello poden ligar `…/ruta/?a=Pazo de Feiras&chegada=20:00`, e cada quen calcula desde
 onde está, escribíndoo ou coa súa localización. Non se pide a posición sen que se prema; ata
-que hai orixe, a columna da resposta di que falta, en vez de amosar o traxecto de exemplo.
+que hai orixe, a columna da resposta di que falta.
 
 Non devolve unha soa resposta: amosa as **opcións distintas** de facer o traxecto,
 agrupadas por combinación de liñas e ordenadas pola hora á que chegas, a que di cada fila:
@@ -1250,6 +1262,8 @@ A regra chega a todas as pantallas, non só ao taboleiro:
   baixada leva `~` cando é calculada.
 - **O aviso «Sen servizo»** sae das mesmas expedicións que len os taboleiros, e o primeiro
   bus é o do día en que circula, con `~` se a súa primeira parada non é punto horario.
+  Pechado co seu ✕ non volve saír, nin outra noite: queda gardado no dispositivo
+  ([PRIVACY.md](PRIVACY.md)). Pechado só para esa visita, volvía con cada recarga.
 
 Cando non hai saídas no horizonte —ás 03:00, ou un domingo cedo— o taboleiro non queda
 só cun «non hai saídas programadas»: di cal é a seguinte, a que hora, con que destino e que
@@ -1866,8 +1880,9 @@ polo menos 640 × 576 px; nun teléfono o mapa enche o oco entre as barras, tam�
 Na **ruta**, o resumo —minutos,
 saída, chegada— vai antes das alternativas e do mapa; ao responder, o formulario prégase
 a unha liña co traxecto e os destinos rápidos retíranse, porque son para escoller, non
-para ler unha resposta. A pantalla abre cun traxecto de exemplo xa calculado, que en
-escritorio ensina o que fai a ferramenta e no móbil agarda a que preguntes.
+para ler unha resposta. A pantalla abre coa última ruta de quen le, ou baleira, e non
+calcula nada ata que se preme «Calcular ruta»; en escritorio, a columna da resposta di iso
+mentres tanto.
 
 Medido a 390 px: a resposta empeza no píxel 103, e a pantalla de ruta mide 3,18 pantallas
 de alto. O que queda é o itinerario paso a paso, que é unha lista.

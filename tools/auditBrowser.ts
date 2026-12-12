@@ -1016,10 +1016,11 @@ const planned = `const o = document.getElementById('input-origin-query'), d = do
   let opt = pick(o, 'Praza Maior / Concello', /Praza Maior/i); if (opt) { opt.click(); await pause(300); }
   fill(d, 'HULA'); await pause(500); await steady(() => d.parentElement.textContent);
   opt = pick(d, 'HULA (Ent. Principal)', /HULA/i); if (opt) { opt.click(); await pause(300); }
-  // Picking a suggestion plans the trip and folds the form, "Calcular ruta" with it: pressed
-  // only when it is still there to press.
-  const go = seeText(T.calculate); if (go) press(go);
-  if (!(await until(() => document.querySelector('main [tabindex="-1"]') && !document.querySelector('[aria-busy="true"]')))) return 'no answer';
+  // Picking a suggestion only fills its field: «Calcular ruta» asks. The answer's own figure, not
+  // its column, which is always there: read before the press was rendered, the column said
+  // "answered" while the planner had not started, and a busy machine left no ride button yet.
+  if (!press(seeText(T.calculate))) return 'no calculate button';
+  if (!(await until(() => document.querySelector('main [tabindex="-1"] .figure') && !document.querySelector('[aria-busy="true"]')))) return 'no answer';
   await pause(1200);`;
 
 /**

@@ -7901,3 +7901,53 @@ unha contrastouse aquí coa súa fonte).
 - **Comprobado:** `lint`, 212 comprobacións (12,2 s, 8 copias), 26 políticas, `check:deep` e a `build`;
   `audit:journeys` contra 3033, 106 percorridos de 53 en 185 s, 0 achados dos que teñen que cumprirse. Sen os estados
   de `audit:browser` nin `audit:webkit` en local: os nomes van nun lenzo, que ningún dos dous mide.
+
+## Rolda 115: Ruta pregunta só co botón, e a hora móvese desde a resposta — 12 de decembro de 2026
+
+- **A pregunta:** seis cousas vistas usando Ruta no teléfono. Calculaba ao chegar cada extremo (unha
+  suxestión, un destino rápido, a localización), antes de que estivese posto o outro, e había que volver
+  atrás para cambialo; unha das últimas rutas, tocada, calculaba tamén, e para gardala para despois había
+  que volver e cambiala. O aviso nocturno volvía con cada recarga. Abría sempre en Fonte dos Ranchos →
+  HULA. «Rda. Muralla» nos destinos rápidos non lle serve a ninguén. E cambiar a hora de «saír ás» ou
+  «chegar antes das» pedía volver ao formulario e preguntar outra vez.
+- **O cambio** (a decisión, en `docs/DECIDIDO.md`, «Ruta pregunta só co botón»):
+  - `src/components/RoutePlannerView.tsx`: só `submit` (o botón e a tecla de ir no destino) chama ao
+    planificador; a suxestión, o destino rápido, a ruta recente, o GPS, o intercambio e o destino que chega
+    do buscador ou de «Como chegar aquí» só enchen o campo. Cunha orixe ou destino «a miña localización»
+    sen posición aínda, a posición pídese ao premer, como facía a ruta recente. Os campos abren coa última
+    ruta gardada, ou baleiros; fóra as constantes do exemplo e o efecto que o calculaba ao lado nun
+    ordenador, que agora di que facer (`planner.askFirst`). Enriba da resposta, con «saír ás» ou «chegar
+    antes das», a hora pedida (en `aria-live`) e «−15 min» / «+15 min» (`shiftTime`, con `shiftClock`):
+    preguntan sen pregar nin mover o foco (`calculate(…, fold = false)`), e a entrada do historial e a
+    ligazón para compartir levan a hora nova. As tres cifras soben co número de respostas, non co de
+    preguntas pregadas, para que se vexa que cambiaron. `calculate` perde `inPlace`, e `onAnswer` con el.
+  - `src/App.tsx` e `src/utils/storage.ts`: o ✕ do aviso nocturno gárdao en
+    `urbanos-lugo-night-banner-off`, coma o do aviso de comentarios. `PRIVACY.md`: nove claves.
+  - `src/utils/places.ts`: fóra «Rda. Muralla» de `QUICK_DESTINATIONS` (quedan sete).
+  - `src/i18n/*`: `planner.askFirst`; `chooseOrigin` di «preme Calcular ruta» en vez de «calcúlase»;
+    `nightBanner.dismiss` di que non volve.
+  - `tools/journeys.ts` (o implementador, cunha especificación pechada; revisado o diff): cada percorrido
+    que chegaba á resposta por un toque pasa por «Calcular ruta»; os que dependían do exemplo abren cunha
+    última ruta gardada (`LAST_TRIP`, a mesma Fonte dos Ranchos → HULA); a ruta recente toca a segunda das
+    dúas gardadas, porque a primeira xa está nos campos. Un percorrido novo, «answer, fifteen minutes
+    later»: «+15 min» ten que deixar outra hora na entrada do historial, a mesma que di a etiqueta. A
+    primeira versión esperaba a hora no enderezo, que non a leva (vai en `history.state`), e fallaba coa app
+    ben.
+  - `tools/auditBrowser.ts`: `planned` preme sempre «Calcular ruta» e espera a cifra da resposta, non a súa
+    columna, que está sempre: lida antes de que se pintase o toque, a columna dicía «respondido» co
+    planificador sen empezar, e nun teléfono en castelán, coa máquina ocupada, «Vou nesta» aínda non estaba
+    (`ruta/viaxe`, non alcanzado unha vez).
+  - `README.md`: dous parágrafos no planificador, «Como chegar aquí», a ligazón `?a=`, a primeira pantalla
+    de Ruta e o aviso «Sen servizo». `docs/PROBA-lector-de-pantalla.md`: o «+15 min» no guión de Ruta.
+- **No navegador** (a build en 3012, teléfono de 375×812): abre en Fonte dos Ranchos → HULA, a última
+  gardada, sen calcular; os destinos rápidos sen «Rda. Muralla». Con «Saír ás» e «Calcular ruta», enriba da
+  resposta «Salir a las 20:49», «−15 min» e «+15 min», os dous de 44 px de alto e dentro dos 375 px; «+15
+  min» levou a etiqueta e a entrada do historial de 20:33 a 20:48. A consola, baleira.
+- **Comprobado:** `lint`, 212 comprobacións (10,7 s, 8 copias), 26 políticas, `check:deep` (339 respostas
+  tan boas como a mellor atopada á parte) e a `build`. Contra 3012: os estados `ruta/` e os de noite, 78
+  medidas en 52 estados e 4 pasadas, 0 achados WCAG e todos alcanzados; as secuencias, 0 achados; os
+  percorridos (`AUDIT_PART=journeys`), saída 0; `audit:webkit` de `ruta/`, 10 estados sen achados. Na barra
+  da casa, un toque novo no cuarto de arriba: «+15 min», a 169 px de 932, xunto á pregunta que cambia.
+- **Lido nesta rolda, sen palabra do dono:** o buscador e «Como chegar aquí» tamén só enchen o destino; o ✕
+  do aviso vale para sempre; os ±15 min non saen con «agora».
+- **Delegado:** a actualización dos percorridos, ao implementador; o resto, aquí, co contexto xa lido.

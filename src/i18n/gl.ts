@@ -211,7 +211,9 @@ export const gl = {
     recentCleared: 'Borráronse as rutas recentes.',
     shareTrip: 'Compartir esta ruta',
     copyTrip: 'Copiar a ligazón desta ruta',
-    chooseOrigin: 'Escribe de onde saes, ou usa a túa localización, e calcúlase a ruta.',
+    chooseOrigin: 'Escribe de onde saes, ou usa a túa localización, e preme «Calcular ruta».',
+    /** Beside the form from lg up, before anything is asked. */
+    askFirst: 'Escolle de onde saes e a onde vas, e preme «Calcular ruta».',
     departureLabel: 'Saída',
     arrivalLabel: 'Chegada',
     board: 'Sube en',
@@ -664,7 +666,8 @@ export const gl = {
     extended: (lines: string[], last: string) => `Esta noite seguen ${lines.length === 1 ? 'a liña' : 'as liñas'} ${lines.join(', ')}, ata ${/^01:/.test(last) ? 'a' : 'as'} ${last} como moito`,
     extendedSource: 'Segundo o aviso de buslugo.com; sen horario oficial, que saibamos',
     seeNotices: 'Ver avisos',
-    dismiss: 'Ocultar aviso',
+    /** Kept on the device: once closed, the banner does not come back on another night. */
+    dismiss: 'Non volver mostrar este aviso',
   },
 
   engine: {
