@@ -8,10 +8,15 @@ import { useState, type CSSProperties, type KeyboardEvent, type ReactNode } from
  * switches). `onSurface` takes the ground's fill where it sits on a surface tile (the run
  * stepper); `bar` is the top bar's px size. children follow the icon (the menu's count), or
  * stand for it (the stepper's arrows are text).
+ *
+ * `caption` writes a short name under the icon, for the actions of a board or a line: a paper
+ * plane or a bell said nothing to whoever had not met them, and only a screen reader heard the
+ * name. The caption is a word of the label, so the name still holds what the button shows.
  */
 export function IconButton({
   icon: Icon,
   label,
+  caption,
   on,
   onClick,
   title,
@@ -25,6 +30,7 @@ export function IconButton({
 }: {
   icon?: LucideIcon;
   label: string;
+  caption?: string;
   on?: boolean;
   onClick: () => void;
   title?: string;
@@ -37,6 +43,7 @@ export function IconButton({
   iconClassName?: string;
   children?: ReactNode;
 }) {
+  const size = caption ? 'min-h-tap min-w-floor-caption flex-col gap-1 px-0.5 py-1.5' :bar ? 'h-bar-field w-bar-field' : 'h-tap w-tap';
   return (
     <button
       onClick={onClick}
@@ -44,11 +51,24 @@ export function IconButton({
       aria-pressed={on}
       aria-label={label}
       title={title}
-      className={`flex ${bar ? 'h-bar-field w-bar-field' : 'h-tap w-tap'} items-center justify-center rounded-control border disabled:opacity-disabled ${on ? 'border-warn bg-warn text-warn-ink' : `border-edge ${onSurface ? 'bg-bg' : 'bg-surface'} text-ink-2`} ${className}`}
+      className={`flex ${size} items-center justify-center rounded-control border disabled:opacity-disabled ${on ? 'border-warn bg-warn text-warn-ink' : `border-edge ${onSurface ? 'bg-bg' : 'bg-surface'} text-ink-2`} ${className}`}
     >
-      {Icon && <Icon className={`h-4.5 w-4.5 ${fill === undefined ? '' : 'stroke-filled'} ${iconClassName}`} fill={fill ? 'currentColor' : 'none'} aria-hidden="true" />}
+      {Icon && <Icon className={`h-4.5 w-4.5 shrink-0 ${fill === undefined ? '' : 'stroke-filled'} ${iconClassName}`} fill={fill ? 'currentColor' : 'none'} aria-hidden="true" />}
+      {caption && <span className="text-center text-label font-semibold leading-name">{caption}</span>}
       {children}
     </button>
+  );
+}
+
+/**
+ * A board's captioned actions: five a row while their words fit, three when they do not (a
+ * narrow phone, or the text made larger), never a word pushed out of its button.
+ */
+export function ActionRow({ children }: { children: ReactNode }) {
+  return (
+    <div className="@container">
+      <div className="grid max-w-action-row grid-cols-3 gap-1.5 @min-actions:grid-cols-5">{children}</div>
+    </div>
   );
 }
 
@@ -203,12 +223,13 @@ export function ChoiceChip({
  * only, never on opening something already saved, so the parent keys it by what it saves.
  * The icon moves, never the button: the target stays where the thumb is.
  */
-export function SaveStar({ on, onToggle, label, className }: { on: boolean; onToggle: () => void; label: string; className?: string }) {
+export function SaveStar({ on, onToggle, label, caption, className }: { on: boolean; onToggle: () => void; label: string; caption?: string; className?: string }) {
   const [pressed, setPressed] = useState(false);
   return (
     <IconButton
       icon={Star}
       label={label}
+      caption={caption}
       title={label}
       on={on}
       fill={on}

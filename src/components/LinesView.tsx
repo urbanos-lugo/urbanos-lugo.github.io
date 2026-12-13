@@ -329,10 +329,19 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-                {onToggleFavoriteLine && <SaveStar key={currentLine.id} on={isSaved} label={isSaved ? t.lines.unsaveLine : t.lines.saveLine} onToggle={() => onToggleFavoriteLine(currentLine.id)} />}
+                {onToggleFavoriteLine && (
+                  <SaveStar
+                    key={currentLine.id}
+                    on={isSaved}
+                    label={isSaved ? t.lines.unsaveLine : t.lines.saveLine}
+                    caption={isSaved ? t.lines.unsaveLine : t.arrivals.captions.fav}
+                    onToggle={() => onToggleFavoriteLine(currentLine.id)}
+                  />
+                )}
                 <IconButton
                   icon={link.copied ? Check : Share2}
                   label={link.copied ? t.arrivals.copied : link.viaSheet ? t.arrivals.shareSheet : t.arrivals.share}
+                  caption={link.copied ? t.arrivals.copied : link.viaSheet ? t.arrivals.shareSheet : t.arrivals.share}
                   iconClassName={link.copied ? 'anim-tick-in text-official stroke-bold' : ''}
                   onClick={shareLine}
                 />

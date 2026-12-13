@@ -284,7 +284,7 @@ ok('the documents name every data file, every bundled library and every host a v
   const notice = read('NOTICE.md');
   const CREDITED: Record<string, string> = {
     react: 'React', 'react-dom': 'React DOM', 'maplibre-gl': 'MapLibre GL JS', 'lucide-react': 'Lucide', express: 'Express',
-    tailwindcss: 'Tailwind CSS', 'vite-plugin-pwa': 'Workbox',
+    tailwindcss: 'Tailwind CSS', 'vite-plugin-pwa': 'Workbox', uqr: 'uqr',
   };
   const pkg = JSON.parse(read('package.json'));
   for (const name of [...Object.keys(pkg.dependencies), 'tailwindcss', 'vite-plugin-pwa']) {
@@ -844,7 +844,8 @@ await okAsync('every colour, size, space, corner, edge, shadow, layer, duration 
     if (/^--(breakpoint|default)-|^--\*$/.test(name) || /--line-height$/.test(name)) continue;
     const key = NAMESPACE.exec(name)?.[2];
     const named = key !== undefined && utilities_.some((u) => u.endsWith(`-${key}`) || u.endsWith(`/${key}`) || u.includes(`-${key}/`) || (name.startsWith('--container-') && u === `@min-${key}`));
-    const used = built.includes(`var(${name})`) || built.includes(`var(${name},`) || named || [...candidates].some((c) => c.startsWith(`@min-${key}:`));
+    // A container width may sit anywhere in a stack of variants: max-sm:@min-bell-word:inline.
+    const used = built.includes(`var(${name})`) || built.includes(`var(${name},`) || named || [...candidates].some((c) => c.split(':').slice(0, -1).includes(`@min-${key}`));
     if (!used) off.push(`token ${name} is used by nothing`);
   }
   // A palette colour is read by index.css or by the maps; the fleet red is held by the three

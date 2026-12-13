@@ -11,7 +11,7 @@ form one from.
 
 ## Kept on your device, and only there
 
-Nine things are saved in your browser's `localStorage`. They never leave it: nothing in
+Ten things are saved in your browser's `localStorage`. They never leave it: nothing in
 this project reads them and sends them anywhere.
 
 | Key | What it holds |
@@ -22,6 +22,7 @@ this project reads them and sends them anywhere.
 | `urbanos-lugo-recent-routes` | the last four trips you planned, as you typed them |
 | `urbanos-lugo-lang` | Galician, Spanish or English |
 | `urbanos-lugo-theme` | light, dark or automatic |
+| `urbanos-lugo-text` | that you chose the larger text, if you did |
 | `urbanos-lugo-start` | the screen the app opens on, if you chose one other than the stops |
 | `urbanos-lugo-feedback-seen` | whether you dismissed or used the home screen feedback prompt |
 | `urbanos-lugo-night-banner-off` | that you closed the night-time "no service" banner, so it does not come back |
@@ -123,8 +124,9 @@ the site, and the app says on screen when that copy was taken.
 
 ## Links you share
 
-A stop, a line and a planned trip each have a share button, and what it hands to your
-phone's share sheet, or copies, is an address. Nothing is sent until you send it, and
+A stop, a line and a planned trip each have a share button, and so do your saved stops and
+lines under "Move to another phone", which also draws the same address as a QR code on the
+phone itself. What a share button hands to your phone's share sheet, or copies, is an address. Nothing is sent until you send it, and
 then only to whoever you send it to. What each address carries:
 
 | Link | What is in it |
@@ -132,6 +134,10 @@ then only to whoever you send it to. What each address carries:
 | a stop | the stop's id in this app's dataset, `?parada=` |
 | a line | the line's own page, such as `/linhas/1.4/` |
 | a trip | both places as you typed them, `?de=…&a=…`, and the time if you set one |
+| your saved stops and lines | their ids in this app's dataset, after the `#` (`#gardadas=&p=…&l=…`): the part of an address a browser never sends to the server it asks for the page |
+
+Opening the saved-stops link makes no request of its own, and adds nothing to the phone that
+opens it until "Add them to mine" is pressed (`savedFromLink` in `src/utils/links.ts`).
 
 A trip that starts at **"my location"** is shared as its destination alone (`?a=…`), and
 whoever opens it chooses their own starting point: your position is never written into a

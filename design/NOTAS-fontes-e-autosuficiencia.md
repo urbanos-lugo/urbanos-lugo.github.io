@@ -314,8 +314,20 @@ datos estean mal, e facer fallar a semana por iso ensina a todo o mundo a ignora
    vez de cada dez. Só se sabe despregando; se pode, que o worker lea a lista por detrás da resposta.
 6. **A app e os datos que o Concello anuncia** (nota do 16 de outubro de 2026): un SAE novo, unha app con
    onde van os buses e a rede en Google Maps, que pide un GTFS. Se sae, cambia «ningún dato en directo».
+7. **Buscar por portal, rúa e número** (roldas 118 e 119): decidido, co Catastro. Medido co seu ficheiro de
+   enderezos para Lugo, 18.552 portais con número e un índice de 132 KB en gzip; OSM ten o mesmo número a 30 m
+   en só 3.014 deles (16 %), e CartoCiudad, que en Lugo sae do Catastro, só se baixa enteiro tras un captcha.
+   A licenza permite difundir a información transformada, non o ficheiro tal cal, nin chamala «información
+   catastral». Falta todo: un importador a man como os outros, a copia xa transformada en `data/`, un ficheiro
+   aparte que se carga ao buscar, os nomes casados coa rede peonil, e o crédito en `DATA.md` e `NOTICE.md`.
+8. **Pasar as gardadas a outro móbil, cunha cámara de verdade** (rolda 118): o lector da app e a cámara do
+   sistema. No navegador só se probaron abrir a ligazón e pegala.
 
 ## Feito dende que se escribiu isto
+
+- **A pantalla sencilla, en toda a app** (14 de decembro de 2026, rolda 119): das tres opcións en prototipo
+  quedou a dos botóns co seu nome, e non como modo aparte: as accións dun taboleiro e dunha liña levan a súa
+  palabra á vista para todos. As outras dúas (unha parada sen extras, liñas sen frecuencia) non se fixeron.
 
 - **As paradas suprimidas en lista** (18 de novembro de 2026, rolda 68): o aviso de obras
   de novembro, «quedan suprimidas las paradas de Rda. Muralla, Obras públicas y

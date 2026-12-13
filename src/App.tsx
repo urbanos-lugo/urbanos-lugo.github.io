@@ -20,7 +20,7 @@ import { useTripCompanion } from './hooks/useTripCompanion';
 import { useFavourites, useRecentStops } from './hooks/useStoredList';
 import { langFromLocation, sideBySide, useTabRoute, type Screen } from './hooks/useTabRoute';
 import { useServiceAlerts } from './hooks/useServiceAlerts';
-import { useTheme } from './hooks/useTheme';
+import { useLargeText, useTheme } from './hooks/useTheme';
 import { useClock } from './hooks/useClock';
 import { Lang, LangContext, translations } from './i18n';
 import { BUS_STOPS, BUS_LINES, stopById } from './data/transitData';
@@ -31,6 +31,7 @@ import { networkAtRest } from './utils/arrivals';
 import { warmSearch } from './utils/places';
 import { dayWord } from './utils/serviceLabels';
 import { readString, writeString } from './utils/storage';
+import { savedFromLink, type Saved } from './utils/links';
 import { sectionedNotices } from './utils/operatorNotices';
 import { changesNow, latestRun, readNoticeChanges, runsAt } from './utils/noticeChanges';
 import { BusStop, BusLine } from './types';
@@ -131,7 +132,25 @@ export default function App() {
     setIsNightBannerDismissed(true);
     writeString('urbanos-lugo-night-banner-off', '1');
   };
-  const [isFavoritesOpen, setIsFavoritesOpen] = useState(false);
+  // Stops and lines another phone handed over (links.ts savedLink), from the link this page
+  // opened on or from the scanner: offered in the saved panel, never added unasked.
+  const [incoming, setIncoming] = useState<Saved | null>(() => savedFromLink(window.location.href));
+  const [isFavoritesOpen, setIsFavoritesOpen] = useState(() => incoming !== null);
+  useEffect(() => {
+    // Off the address once read, so a reload or the address copied on does not offer them again.
+    if (savedFromLink(window.location.href)) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+  }, []);
+  const offer = (saved: Saved) => {
+    setIncoming(saved);
+    setIsFavoritesOpen(true);
+  };
+  const incomingNew = incoming && { stops: incoming.stops.filter((id) => !favoriteStopIds.includes(id)), lines: incoming.lines.filter((id) => !favoriteLineIds.includes(id)) };
+  const offered = incomingNew && incomingNew.stops.length + incomingNew.lines.length > 0 ? incomingNew : null;
+  const addIncoming = () => {
+    offered?.stops.forEach(toggleFavoriteStop);
+    offered?.lines.forEach(toggleFavoriteLine);
+    setIncoming(null);
+  };
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [feedbackModal, setFeedbackModal] = useState<{ open: boolean; stop?: BusStop }>({ open: false });
@@ -142,6 +161,7 @@ export default function App() {
     writeString('urbanos-lugo-feedback-seen', '1');
   };
   const [theme, setTheme] = useTheme();
+  const [largeText, setLargeText] = useLargeText();
   const t = translations(lang);
 
   // The "no service" banner comes from the runs the boards read: no bus on the road, and the next one's day and time.
@@ -269,7 +289,7 @@ export default function App() {
         <a href="#contido" className="sr-only focus:not-sr-only focus:absolute focus:z-dialog focus:m-2 focus:rounded-tag focus:bg-accent focus:px-3 focus:py-2 focus:text-body focus:font-bold focus:text-on-accent">
           {t.nav.skipToContent}
         </a>
-        <SideNav activeTab={activeTab} setActiveTab={goToTab} onHome={goHome} alertCount={alerts.announcedIncidents} tripActive={companion.trip !== null} setLang={setLang} theme={theme} setTheme={setTheme} start={start} setStart={setStart} />
+        <SideNav activeTab={activeTab} setActiveTab={goToTab} onHome={goHome} alertCount={alerts.announcedIncidents} tripActive={companion.trip !== null} setLang={setLang} theme={theme} setTheme={setTheme} largeText={largeText} setLargeText={setLargeText} start={start} setStart={setStart} />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar
             onOpenFavorites={() => setIsFavoritesOpen(true)}
@@ -443,7 +463,7 @@ export default function App() {
           <BottomNav activeTab={activeTab} setActiveTab={goToTab} tripActive={companion.trip !== null} />
         </div>
 
-        <MenuDrawer open={isMenuOpen} onClose={() => setIsMenuOpen(false)} onOpenTab={goToTab} onHome={goHome} alertCount={alerts.announcedIncidents} onOpenFeedback={() => openFeedback()} setLang={setLang} theme={theme} setTheme={setTheme} start={start} setStart={setStart} />
+        <MenuDrawer open={isMenuOpen} onClose={() => setIsMenuOpen(false)} onOpenTab={goToTab} onHome={goHome} alertCount={alerts.announcedIncidents} onOpenFeedback={() => openFeedback()} setLang={setLang} theme={theme} setTheme={setTheme} largeText={largeText} setLargeText={setLargeText} start={start} setStart={setStart} />
         <FavoritesDrawer
           isOpen={isFavoritesOpen}
           onClose={() => setIsFavoritesOpen(false)}
@@ -453,8 +473,11 @@ export default function App() {
           onSelectLine={openLine}
           onToggleFavoriteStop={toggleFavoriteStop}
           onToggleFavoriteLine={toggleFavoriteLine}
+          incoming={offered}
+          onAddIncoming={addIncoming}
+          onSkipIncoming={() => setIncoming(null)}
         />
-        <QrScannerModal isOpen={isQrModalOpen} onClose={() => setIsQrModalOpen(false)} onSelectStop={(stop) => selectStop(stop, true)} />
+        <QrScannerModal isOpen={isQrModalOpen} onClose={() => setIsQrModalOpen(false)} onSelectStop={(stop) => selectStop(stop, true)} onSaved={offer} />
         <FeedbackModal isOpen={feedbackModal.open} stop={feedbackModal.stop} onClose={() => setFeedbackModal({ open: false })} onSubmitted={dismissFeedbackPrompt} />
       </div>
     </LangContext.Provider>

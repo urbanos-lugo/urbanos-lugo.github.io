@@ -1,11 +1,13 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Star, MapPin, Trash2, ArrowRight, Route, Clock, type LucideIcon } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Star, MapPin, Trash2, ArrowRight, Route, Clock, Smartphone, Share2, Check, type LucideIcon } from 'lucide-react';
 import { useLang, useT } from '../i18n';
 import { daysLabel, frequencyLabel } from '../utils/serviceLabels';
+import { savedLink, type Saved } from '../utils/links';
+import { useShareLink } from '../hooks/useShareLink';
 import { BusStop, BusLine } from '../types';
 import { BUS_STOPS, BUS_LINES, linesByNumber, poleCode } from '../data/transitData';
 import { LineBadge } from './ui/LineBadge';
-import { CloseButton, Segmented } from './ui/controls';
+import { CloseButton, Disclosure, Notice, Segmented } from './ui/controls';
 import { DialogTitle } from './ui/DialogTitle';
 import { Drawer } from './ui/Drawer';
 import { EmptyState } from './ui/EmptyState';
@@ -20,6 +22,81 @@ interface FavoritesDrawerProps {
   /** Saves or unsaves: the bin, and "Desfacer" after it. */
   onToggleFavoriteStop: (stopId: string) => void;
   onToggleFavoriteLine: (lineId: string) => void;
+  /** What a link or a code from another phone carries that is not saved here yet, offered until added or turned down. */
+  incoming: Saved | null;
+  onAddIncoming: () => void;
+  onSkipIncoming: () => void;
+}
+
+/**
+ * A link as a QR code, black on white in either theme. The encoder is a chunk of its own,
+ * fetched when this is drawn, so the first screen does not carry it. A link too long for one
+ * code says so, and the link alone does the job.
+ */
+function LinkQr({ link }: { link: string }) {
+  const t = useT();
+  const [qr, setQr] = useState<{ size: number; path: string } | 'too-long' | null>(null);
+  useEffect(() => {
+    let live = true;
+    import('uqr').then(
+      ({ encode }) => {
+        if (!live) return;
+        try {
+          // Four modules of white all round: the quiet zone the standard asks for.
+          const { size, data } = encode(link, { border: 4 });
+          let path = '';
+          data.forEach((row, y) => row.forEach((dark, x) => (path += dark ? `M${x} ${y}h1v1h-1z` : '')));
+          setQr({ size, path });
+        } catch {
+          setQr('too-long');
+        }
+      },
+      // Not loaded (offline before it was ever cached): the link still goes.
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [link]);
+  if (qr === 'too-long') return <p className="text-note text-ink-3">{t.favourites.moveTooMany}</p>;
+  if (!qr) return null;
+  return (
+    <svg viewBox={`0 0 ${qr.size} ${qr.size}`} role="img" aria-label={t.favourites.moveQr} shapeRendering="crispEdges" className="mx-auto block w-56 max-w-full rounded-control bg-qr-ground text-qr-ink">
+      <path d={qr.path} fill="currentColor" />
+    </svg>
+  );
+}
+
+/** The saved stops and lines as a code and a link for another phone (links.ts savedLink). */
+function MoveToPhone({ stops, lines }: Saved) {
+  const t = useT();
+  const share = useShareLink();
+  const link = savedLink(new URL(import.meta.env.BASE_URL, window.location.origin).href, { stops, lines });
+  return (
+    <Disclosure
+      summary={
+        <>
+          <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {t.favourites.moveTitle}
+        </>
+      }
+      className="mt-5"
+    >
+      <div className="flex flex-col gap-3 px-3 pb-3">
+        <p className="text-note text-ink-2">{t.favourites.moveHint}</p>
+        <LinkQr link={link} />
+        <button onClick={() => share.share(link, t.favourites.moveTitle)} className="btn btn-secondary">
+          {share.copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Share2 className="h-4 w-4" aria-hidden="true" />}
+          {share.copied ? t.arrivals.copied : share.viaSheet ? t.arrivals.shareSheet : t.arrivals.share}
+        </button>
+        {share.failedUrl && (
+          <Notice>
+            {t.arrivals.copyFailed} <span className="tnum block break-all pt-1 text-ink select-all">{share.failedUrl}</span>
+          </Notice>
+        )}
+      </div>
+    </Disclosure>
+  );
 }
 
 /**
@@ -62,16 +139,26 @@ const Empty = ({ icon, title, hint }: { icon: LucideIcon; title: string; hint: s
   </EmptyState>
 );
 
-export function FavoritesDrawer({ isOpen, onClose, favoriteStopIds, favoriteLineIds, onSelectStop, onSelectLine, onToggleFavoriteStop, onToggleFavoriteLine }: FavoritesDrawerProps) {
+export function FavoritesDrawer({ isOpen, onClose, favoriteStopIds, favoriteLineIds, onSelectStop, onSelectLine, onToggleFavoriteStop, onToggleFavoriteLine, incoming, onAddIncoming, onSkipIncoming }: FavoritesDrawerProps) {
   const t = useT();
   const lang = useLang();
   const [tab, setTab] = useState<'stops' | 'lines'>('stops');
   /** What was removed since the drawer opened, as "s:<id>" and "l:<id>": those rows stay, to be undone. */
   const [removed, setRemoved] = useState<string[]>([]);
+  const [added, setAdded] = useState(false);
+  /** Where the focus goes when the offer it was on goes away: the list it was about. */
+  const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!isOpen) setRemoved([]);
+    if (isOpen) return;
+    setRemoved([]);
+    setAdded(false);
   }, [isOpen]);
   if (!isOpen) return null;
+  const answer = (act: () => void, wasAdded: boolean) => () => {
+    listRef.current?.focus();
+    setAdded(wasAdded);
+    act();
+  };
 
   const favoriteStops = BUS_STOPS.filter((s) => favoriteStopIds.includes(s.id) || removed.includes(`s:${s.id}`));
   const favoriteLines = BUS_LINES.filter((l) => favoriteLineIds.includes(l.id) || removed.includes(`l:${l.id}`));
@@ -119,9 +206,33 @@ export function FavoritesDrawer({ isOpen, onClose, favoriteStopIds, favoriteLine
       </div>
 
       <span role="status" className="sr-only">
-        {removed.length ? t.favourites.removed : ''}
+        {added ? t.favourites.incomingAdded : removed.length ? t.favourites.removed : ''}
       </span>
-      <div className="flex-1 overflow-y-auto py-5 px-cap-5 space-y-2.5">
+      <div ref={listRef} tabIndex={-1} className="flex-1 overflow-y-auto py-5 px-cap-5 space-y-2.5 outline-none">
+        {incoming && (
+          <section aria-labelledby="incoming-title" className="inset-panel flex flex-col gap-2.5 border-accent">
+            <h3 id="incoming-title" className="flex items-center gap-2 text-body font-bold text-ink">
+              <Smartphone className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+              {t.favourites.incomingTitle}: {t.favourites.incomingCount(incoming.stops.length, incoming.lines.length)}
+            </h3>
+            {incoming.stops.length > 0 && <p className="text-label text-ink-2">{BUS_STOPS.filter((s) => incoming.stops.includes(s.id)).map((s) => s.name).join(' · ')}</p>}
+            {incoming.lines.length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {BUS_LINES.filter((l) => incoming.lines.includes(l.id)).map((line) => (
+                  <LineBadge key={line.id} number={line.number} color={line.color} size="inline" />
+                ))}
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <button onClick={answer(onAddIncoming, true)} className="btn btn-primary">
+                {t.favourites.incomingAdd}
+              </button>
+              <button onClick={answer(onSkipIncoming, false)} className="btn btn-secondary">
+                {t.favourites.incomingSkip}
+              </button>
+            </div>
+          </section>
+        )}
         {tab === 'stops' &&
           (favoriteStops.length === 0 ? (
             <Empty icon={Star} title={t.favourites.noFavoriteStops} hint={t.favourites.noFavoriteStopsHint} />
@@ -174,6 +285,7 @@ export function FavoritesDrawer({ isOpen, onClose, favoriteStopIds, favoriteLine
               </SavedRow>
             ))
           ))}
+        {(favoriteStopIds.length > 0 || favoriteLineIds.length > 0) && <MoveToPhone stops={favoriteStopIds} lines={favoriteLineIds} />}
       </div>
     </Drawer>
   );

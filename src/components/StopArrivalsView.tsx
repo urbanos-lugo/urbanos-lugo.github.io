@@ -20,7 +20,7 @@ import { useShareLink } from '../hooks/useShareLink';
 import { Approx, Provenance } from './ui/Provenance';
 import { LineBadge, lineTint } from './ui/LineBadge';
 import { PoleCode } from './ui/PoleCode';
-import { BackButton, CloseButton, Disclosure, IconButton, Notice, NoticeDisclosure, SaveStar, Segmented, TimeField } from './ui/controls';
+import { ActionRow, BackButton, CloseButton, Disclosure, IconButton, Notice, NoticeDisclosure, SaveStar, Segmented, TimeField } from './ui/controls';
 import { SectionLabel } from './ui/SectionLabel';
 import { EmptyState } from './ui/EmptyState';
 import { NameStack } from './ui/NameStack';
@@ -339,7 +339,9 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
     />
   );
   // No bell for a bus the notice says will not stop here: there is nothing to be told about.
-  const watchButton = (a: StopArrival) => {
+  // `worded`: the bell says its word on a phone too, where its line is wide enough (the next
+  // departures). Under a line's card it stays an icon: the later times already fill that line.
+  const watchButton = (a: StopArrival, worded = false) => {
     if (atTime || a.etaMinutes <= WATCH_LEAD_MINUTES || skipsHere(a.lineNumber)) return null;
     const key = busKey(a);
     const on = watches.includes(key);
@@ -352,9 +354,15 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
         className={`flex h-tap min-w-tap items-center justify-center gap-1.5 rounded-control border px-3 text-label font-semibold ${on ? 'border-warn bg-warn text-warn-ink' : 'border-edge text-ink-2'}`}
       >
         <Bell className="h-4 w-4 shrink-0" aria-hidden="true" />
-        {/* The words from sm up. On a 375 px phone the official chip and the full label were
-            363 px in a 323 px row, so the button fell to a third line on every official row
-            and on no estimated one; at 320 px on all of them. */}
+        {/* The whole label from sm up. On a 375 px phone the official chip and the full label
+            were 363 px in a 323 px row, so the button fell to a third line on every official row
+            and on no estimated one; at 320 px on all of them. One word fits where the line is
+            18.38rem wide, measured in the three languages; below that, the icon alone. */}
+        {worded && (
+          <span className="hidden max-sm:@min-bell-word:inline" aria-hidden="true">
+            {on ? t.arrivals.watchOn : t.arrivals.captions.watch}
+          </span>
+        )}
         <span className="hidden sm:inline" aria-hidden="true">
           {on ? t.arrivals.watchOn : t.arrivals.watchCta(WATCH_LEAD_MINUTES)}
         </span>
@@ -367,7 +375,8 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
     <div className="page-column px-cap-3.5 pb-8 pt-4">
       <BackButton label={backTo === 'plan' ? t.planner.backToAnswer : backTo === 'map' ? t.map.backToMap : t.arrivals.back} onClick={onBack} className="mb-1" />
 
-      <header className="flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-start sm:justify-between">
+      {/* The actions under the name at every width: captioned, beside it they took the name's room. */}
+      <header className="flex flex-col gap-3 border-b border-line pb-4">
         <div className="min-w-0">
           <h2 className="screen-title">{selectedStop.name}</h2>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
@@ -378,13 +387,20 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
             </span>
           </div>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-1.5">
-          <SaveStar key={selectedStop.id} on={isFavorite} label={isFavorite ? t.arrivals.unfav : t.arrivals.fav} onToggle={() => onToggleFavorite(selectedStop.id)} />
-          <IconButton icon={MapIcon} label={t.arrivals.map} onClick={() => onViewOnMap(selectedStop)} />
-          <IconButton icon={Navigation} label={t.arrivals.planTo} onClick={() => onPlanTo(selectedStop)} />
+        <ActionRow>
+          <SaveStar
+            key={selectedStop.id}
+            on={isFavorite}
+            label={isFavorite ? t.arrivals.unfav : t.arrivals.fav}
+            caption={isFavorite ? t.arrivals.unfav : t.arrivals.captions.fav}
+            onToggle={() => onToggleFavorite(selectedStop.id)}
+          />
+          <IconButton icon={MapIcon} label={t.arrivals.map} caption={t.arrivals.captions.map} onClick={() => onViewOnMap(selectedStop)} />
+          <IconButton icon={Navigation} label={t.arrivals.planTo} caption={t.arrivals.captions.planTo} onClick={() => onPlanTo(selectedStop)} />
           <IconButton
             icon={Bell}
             label={alarmOn ? t.arrivals.alarmOn : t.arrivals.alarmCta}
+            caption={alarmOn ? t.arrivals.alarmOn : t.arrivals.captions.alarm}
             title={t.arrivals.alarmHelp}
             on={alarmOn}
             iconClassName={alarmOn && bellPressedAt === selectedStop.id ? 'anim-ring' : ''}
@@ -396,6 +412,7 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
           <IconButton
             icon={link.copied ? Check : Share2}
             label={link.copied ? t.arrivals.copied : link.viaSheet ? t.arrivals.shareSheet : t.arrivals.share}
+            caption={link.copied ? t.arrivals.copied : link.viaSheet ? t.arrivals.shareSheet : t.arrivals.share}
             iconClassName={link.copied ? 'anim-tick-in text-official stroke-bold' : ''}
             onClick={shareStop}
           />
@@ -403,7 +420,7 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
           <span role="status" className="sr-only">
             {link.copied ? t.arrivals.copied : ''}
           </span>
-        </div>
+        </ActionRow>
       </header>
 
       {/* Folded to its heading and what changes at this very stop, which the rows below also
@@ -548,11 +565,11 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
                   {minUnit(a)}
                 </span>
               </div>
-              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <div className="@container mt-2.5 flex flex-wrap items-center gap-2">
                 {provenance(a)}
                 {skipsHere(a.lineNumber) && <NotHere />}
                 <span className="flex-1" />
-                {watchButton(a)}
+                {watchButton(a, true)}
               </div>
             </li>
           ))}

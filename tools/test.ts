@@ -45,7 +45,7 @@ import { readOperatorTimes } from '../src/hooks/useOperatorTimes';
 import { noticeLink } from '../src/utils/operatorNotices';
 import { atStop, changesNow, forecastEnd, matchStop, noticeOver, outlivedForecast, pastTimetable, readNoticeChanges, runsAt, runsUntil, serviceDay, setsOff, stopSkipper, underNotice } from '../src/utils/noticeChanges';
 import { escapeHtml, plainText } from '../src/utils/html';
-import { lineBySlug, screenFromLink, tripSearch } from '../src/utils/links';
+import { lineBySlug, savedFromLink, savedLink, screenFromLink, tripSearch } from '../src/utils/links';
 import { badgeHtml } from '../src/components/Map/popupHtml';
 import { STORAGE_KEYS, readJson, readString, writeJson, writeString } from '../src/utils/storage';
 import { LANG_PREFIX, PATHS, SLUGS, isCrawler, lineSlug, parsePath, pathFor, pickLang } from '../src/routes';
@@ -1245,6 +1245,27 @@ ok('a hint that says "press the star" also says the name a screen reader gives i
       [t.favourites.noFavoriteLinesHint, t.lines.saveLine],
     ]) {
       assert(hint.includes(name), `${lang}: "${hint}" points at the star without its name, "${name}"`);
+    }
+  }
+});
+
+ok('the word under a board action is a word of the name a screen reader gives it, in every language', () => {
+  // WCAG 2.5.3. The board's icons gained a word under them; voice control says the word it
+  // sees, and finds nothing if the name is other words. The browser audit renders one
+  // language, so a translation could break it unseen.
+  const words = (s: string) => ` ${s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()} `;
+  for (const lang of LANGS) {
+    const t = translations(lang);
+    const c = t.arrivals.captions;
+    for (const [shown, name] of [
+      [c.fav, t.arrivals.fav],
+      [c.fav, t.lines.saveLine],
+      [c.map, t.arrivals.map],
+      [c.planTo, t.arrivals.planTo],
+      [c.alarm, t.arrivals.alarmCta],
+      [c.watch, t.arrivals.watchCta(5)],
+    ]) {
+      assert(words(name).includes(words(shown)), `${lang}: the button shows "${shown}" but is named "${name}"`);
     }
   }
 });
@@ -3177,6 +3198,23 @@ ok('a link opens the screen it names, as the entry it arrived on, and nothing fo
   assert.deepStrictEqual(screenFromLink(`?line=${line.id.toUpperCase()}`), { tab: 'lines', line: line.id });
   assert.deepStrictEqual(screenFromLink(`?parada=${pole.id}&linea=${line.number}`), { tab: 'lines', line: line.id });
   for (const search of ['', '?parada=ZZZZ', '?linea=99.9', '?q=catedral']) assert.strictEqual(screenFromLink(search), null, `"${search}" opens something`);
+});
+
+ok('saved stops and lines go to another phone in a link and come back the same, in the fragment, and nothing unknown', () => {
+  // New with the saved panel's "Pasar a outro móbil": a line's id holds spaces and accents
+  // ("11-Igrexa de Bóveda"), so a list joined by commas or cut at a space would lose it.
+  const lines = BUS_LINES.filter((l) => /\s/.test(l.id)).map((l) => l.id).concat(BUS_LINES[0].id);
+  assert(lines.length > 1, 'no line id with a space to carry, so this proves less than it says');
+  const saved = { stops: BUS_STOPS.slice(0, 12).map((s) => s.id), lines };
+  const link = savedLink('https://example.test/', saved);
+  // In the fragment, which a browser never sends: the host never learns which stops are kept.
+  assert(new URL(link).search === '' && new URL(link).hash.length > 1, `${link} carries the stops where the host sees them`);
+  assert.deepStrictEqual(savedFromLink(link), saved);
+  assert.deepStrictEqual(savedFromLink(new URL(link).hash), saved, 'the fragment alone did not read the same');
+  // A link from an older dataset: what it names that is gone is dropped, the rest kept, each once.
+  assert.deepStrictEqual(savedFromLink(`${link}&p=s99999&l=99.9&p=${saved.stops[0]}`), saved);
+  for (const other of ['https://example.test/', 'https://example.test/?parada=s1', 'https://example.test/#main', 'https://example.test/#p=s1', 'https://example.test/#gardadas=&p=s99999'])
+    assert.strictEqual(savedFromLink(other), null, `${other} was read as saved stops`);
 });
 
 ok('a planned trip goes out as a link and comes back as the same question, and never as a position', () => {

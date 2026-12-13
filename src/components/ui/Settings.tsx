@@ -1,4 +1,4 @@
-import { Globe, House, Moon } from 'lucide-react';
+import { ALargeSmall, Globe, House, Moon } from 'lucide-react';
 import { navSections, type NavTab } from '../navSections';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -26,13 +26,15 @@ function Row({ icon: Icon, label, children }: { icon: LucideIcon; label: string;
 export interface SettingsProps {
   theme: ThemeChoice;
   setTheme: (choice: ThemeChoice) => void;
+  largeText: boolean;
+  setLargeText: (large: boolean) => void;
   setLang: (lang: Lang) => void;
   start: NavTab;
   setStart: (tab: NavTab) => void;
 }
 
-/** Dark, light or automatic, the three languages and the tab to open on — the same controls in the menu and the desktop rail. */
-export function Settings({ theme, setTheme, setLang, start, setStart }: SettingsProps) {
+/** Dark, light or automatic, the text size, the three languages and the tab to open on — the same controls in the menu and the desktop rail. */
+export function Settings({ theme, setTheme, largeText, setLargeText, setLang, start, setStart }: SettingsProps) {
   const t = useT();
   const lang = useLang();
   const themes: { id: ThemeChoice; label: string }[] = [
@@ -46,6 +48,13 @@ export function Settings({ theme, setTheme, setLang, start, setStart }: Settings
         {themes.map(({ id, label }) => (
           <button key={id} onClick={() => setTheme(id)} aria-pressed={theme === id} className={pressed(theme === id)}>
             {label}
+          </button>
+        ))}
+      </Row>
+      <Row icon={ALargeSmall} label={t.menu.textSize}>
+        {[false, true].map((large) => (
+          <button key={String(large)} onClick={() => setLargeText(large)} aria-pressed={largeText === large} className={pressed(largeText === large)}>
+            {large ? t.menu.textLarge : t.menu.textNormal}
           </button>
         ))}
       </Row>

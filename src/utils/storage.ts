@@ -25,6 +25,7 @@ export const STORAGE_KEYS = {
   'urbanos-lugo-recent-routes': 'local',
   'urbanos-lugo-lang': 'local',
   'urbanos-lugo-theme': 'local',
+  'urbanos-lugo-text': 'local',
   'urbanos-lugo-start': 'local',
   'urbanos-lugo-feedback-seen': 'local',
   'urbanos-lugo-night-banner-off': 'local',

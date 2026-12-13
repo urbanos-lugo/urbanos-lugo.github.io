@@ -4,6 +4,9 @@ import type { StorageKey } from '../utils/storage';
 /** The key `useTheme` writes, named once so the two cannot drift apart. */
 export const THEME_STORAGE_KEY = 'urbanos-lugo-theme' satisfies StorageKey;
 
+/** The key `useLargeText` writes; the same script reads it, so the first paint is already at the chosen size. */
+export const TEXT_SIZE_STORAGE_KEY = 'urbanos-lugo-text' satisfies StorageKey;
+
 /** The text face (src/fonts.css): the first screen waits for it, so it paints in the face React paints in. */
 export const TEXT_FACE = 'Atkinson Hyperlegible Next';
 
@@ -38,6 +41,7 @@ const KEPT_IN_SESSION: StorageKey[] = ['urbanos-lugo-trip'];
 export const THEME_INIT_SOURCE = `(function () {
   var root = document.documentElement;
   try {
+    if (localStorage.getItem('${TEXT_SIZE_STORAGE_KEY}') === 'large') root.classList.add('text-large');
     var stored = localStorage.getItem('${THEME_STORAGE_KEY}');
     if (stored === 'light') {
       root.classList.remove('dark');

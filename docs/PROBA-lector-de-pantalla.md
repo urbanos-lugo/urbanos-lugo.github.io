@@ -58,7 +58,7 @@ Antes de empezar: o teléfono en galego ou non, dá igual; a app en galego desde
      lector di «estimado» e non só un número, e se le o «~» como «til», «aproximadamente»
      ou nada.** Isto non se pode saber desde un ordenador.
 5. Cambiar a «Por liña» e volver. O control debe dicir cal está seleccionado.
-6. «Engadir a gardadas» (a estrela): debe dicir o seu nome e, ao activalo, que cambiou.
+6. «Gardar parada» (a estrela): debe dicir o seu nome e, ao activalo, que cambiou.
 7. «Ver no mapa»: abrir o despregable «Outros postes aquí preto». Debe dicir que está
    pregado ou despregado, e os postes deben lerse coa distancia.
 8. «Avisarme ao chegar»: activar, escoitar que cambia de estado, desactivar.
@@ -138,7 +138,7 @@ Antes de empezar: o teléfono en galego ou non, dá igual; a app en galego desde
 
 1. Menú: ábrese como diálogo, o foco entra, non sae cara adiante, pecha co escape e volve
    ao botón do menú. O botón do menú debe dicir cantos avisos hai.
-2. Favoritos, co baleiro: debe dicir «Preme na estrela dunha parada, «Engadir a gardadas»…».
+2. Favoritos, co baleiro: debe dicir «Preme na estrela dunha parada, «Gardar parada»…».
    Cunha gardada: «Eliminar de favoritos» debe anunciar «Eliminada de favoritos», e o mesmo
    botón debe dicir agora «Desfacer». Activalo: volve.
 3. Lector QR: o campo chámase «Código do poste». Escribir «zzz» e consultar: o erro debe

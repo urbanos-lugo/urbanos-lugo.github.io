@@ -78,6 +78,10 @@
   --c-on-pale-pin: #191514;
   /* The QR reader's frame and its caption, drawn over the camera's picture. */
   --c-on-camera: #ffffff;
+  /* The code that carries saved stops to another phone: black on white in both themes, since
+     not every camera reads a code drawn light on dark. */
+  --c-qr-ground: #ffffff;
+  --c-qr-ink: #000000;
 
   /* The map's own colours. A map style takes a colour as a value, not a variable, so
      Map/palette.ts reads these off <html> once per theme. The names written beside the dots
@@ -229,6 +233,8 @@
 
   --color-on-line: var(--c-on-line);
   --color-on-camera: var(--c-on-camera);
+  --color-qr-ground: var(--c-qr-ground);
+  --color-qr-ink: var(--c-qr-ink);
   --color-on-pale-pin: var(--c-on-pale-pin);
 
   /* How much of a colour shows through, as a modifier (bg-surface/quiet) or an opacity. The
@@ -280,6 +286,8 @@
   --text-title--line-height: 1.2;
   --text-num: 1.8125rem;
   --text-num--line-height: 1;
+  /* The root under «Texto grande»: one step of that ratio, so body text reads at 18.75 px where it read at 15. */
+  --root-text-large: 125%;
   /* The map's markers are drawn in the map's own pixels, which do not follow the reader's
      type size: a trip's pin, and a bus's number (two digits, and three). */
   --text-map-pin: 12px;
@@ -318,6 +326,7 @@
 
   /* A name keeps this much of the row before whatever stands beside it wraps underneath;
      never more than the row has. */
+  --spacing-floor-caption: 4rem;             /* a captioned action, so «Guardar» on a line is as wide as on a board; never past a board's narrowest cell, 65 px */
   --spacing-floor-name: min(6rem, 100%);
   --spacing-floor-row: min(7rem, 100%);      /* a saved row's body, before its buttons */
   --spacing-floor-title: min(8rem, 100%);    /* a title or a route beside a button */
@@ -374,6 +383,9 @@
   --container-chevron: 15rem;    /* the menu rows' chevron */
   --container-stepper: 16rem;    /* the run stepper's arrows beside its times */
   --container-option-row: 18rem; /* a trip option's three columns */
+  --container-actions: 20rem;    /* a board's five captioned actions in one row; three a row below it, so a larger text never pushes a word out */
+  --container-action-row: 28rem; /* that row at its widest: on a wide screen the five stay a toolbar, not a band */
+  --container-bell-word: 18.5rem; /* a departure's second line holding its official tag and the bell with its word (18.38rem measured, three languages) */
 
   --grid-template-columns-facts: repeat(auto-fit, minmax(6rem, 1fr)); /* a line's facts follow the text */
   --grid-template-columns-option: auto 1fr;
@@ -779,6 +791,11 @@
   }
   html.dark {
     color-scheme: dark;
+  }
+  /* «Texto grande» in the settings. Every size and every target is in rem, so the root alone
+     carries the whole page up; a percentage, so it adds to the browser's own text setting. */
+  html.text-large {
+    font-size: var(--root-text-large);
   }
   /* The stops home a first-time reader gets, written into the stops pages at build (src/firstScreen.tsx): hidden unless the head script says it is what the app will draw, and laid out unseen until the text face has loaded (security/themeInit.ts says why). */
   #first-screen {

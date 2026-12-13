@@ -16,6 +16,7 @@ These end up inside the JavaScript a visitor downloads, so their notices travel 
 | [Lucide](https://lucide.dev) — Lucide contributors, and Cole Bemis for the Feather icons it forked | ISC |
 | [Tailwind CSS](https://tailwindcss.com) — Tailwind Labs | MIT |
 | [Workbox](https://developer.chrome.com/docs/workbox), via vite-plugin-pwa — Google | MIT |
+| [uqr](https://github.com/unjs/uqr) — Anthony Fu, on Project Nayuki's QR code generator; draws the code that carries saved stops to another phone | MIT |
 
 BSD-3-Clause and ISC each ask that the copyright notice and the licence
 text be kept with redistributions of the source or the binary. A bundler strips comments,

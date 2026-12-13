@@ -140,6 +140,16 @@ lectura agarda a que se levante, ata un refresco.
 Nas paradas que non son punto horario publicado —390 das 417— todas as horas son
 estimadas, e o taboleiro explica por que en lugar de deixalo a interpretación.
 
+**As accións levan o seu nome á vista.** Gardar, Mapa, Como chegar, Avisarme e Compartir:
+cada icona coa súa palabra debaixo, porque unha estrela ou un avión de papel non lle din
+nada a quen non os coñece, e o nome só o oía o lector de pantalla. A palabra é parte do
+nome que le o lector («Gardar parada», «Ver no mapa»), así que o control por voz atopa o
+que se ve (2.5.3); `pnpm test` compróbao nos tres idiomas, que o navegador só audita nun.
+Van cinco nunha fila cando collen (65 px cada unha nun móbil de 375 px) e tres por fila
+cando non, a 320 px ou co texto grande, sen que ningunha palabra saia do seu botón. A
+páxina dunha liña fai o mesmo con Gardar e Compartir. A barra de enriba segue só con
+iconas, sempre as mesmas tres, cada unha co seu nome para o lector.
+
 **Un bus que vai tarde non desaparece.** Unha saída segue no taboleiro cinco minutos
 despois da súa hora, marcada como «hai 3 min» e non como «Chegando», porque esta web non
 sabe onde está o bus e só sabe que a hora pasou; o mesmo na folla do mapa e nas paradas
@@ -153,8 +163,10 @@ quere saber quen está agardando noutro.
 ### Avisos de bus e de baixada
 Dous avisos, os dous opcionais:
 
-- **"Avisar 5 min antes"** en calquera saída do taboleiro —nun móbil, unha campá co
-  mesmo nome para o lector de pantalla—, para non perder o bus por despiste. Avisa dese
+- **"Avisar 5 min antes"** en calquera saída do taboleiro —nun móbil, a campá con
+  «Avisar» ao lado alí onde a liña da saída ten sitio para as dúas (18,38 rem medidos
+  nos tres idiomas), e só a campá a 320 px, co texto grande ou en «Por liña», sempre co
+  nome enteiro para o lector de pantalla—, para non perder o bus por despiste. Avisa dese
   bus e de ningún outro da súa liña, aínda que mentres se mire o taboleiro doutra hora.
 - **"Avisarme ao chegar"**, que soa ao achegarte a menos de 300 m da parada elixida,
   para non pasarte de largo.
@@ -176,6 +188,16 @@ e gardala case ninguén, e a segunda visita non debería custar escribir outra v
 «Borrar» vacíaas e o mesmo botón pasa a dicir «Desfacer», como en Ruta. E
 debaixo, **preto de min**, que precisa permiso de localización e non inventa distancias
 se llo negas.
+
+As gardadas viven só neste dispositivo, sen conta, así que o panel das gardadas ten
+**Pasar a outro móbil**: un QR coa ligazón que as leva, e un botón para compartila. As
+paradas e as liñas van despois do `#` (`#gardadas=&p=s1&l=1.1`), a parte dun enderezo que o
+navegador non manda ao servidor. Abrila no outro móbil —coa cámara, co lector QR da app ou
+tocando a ligazón— abre alí o panel das gardadas coas que trae e aínda non ten, e non engade
+nada ata premer «Engadilas ás miñas»; unha parada ou liña que a app non coñece queda fóra.
+O QR debúxase no propio teléfono (`uqr`, un anaco de 10 KB que se carga ao abrir o panel se
+hai algunha gardada). Nun iPhone, a app instalada na pantalla de inicio non comparte o que
+garda con Safari: alí a ligazón pégase no campo do lector QR.
 
 Quen vai sempre directo a outra pestana pode escollela no menú, en **Abrir en**
 (Paradas, Liñas, Mapa ou Ruta): o enderezo de entrada, e a app instalada, abren nela, e o nome
@@ -982,11 +1004,11 @@ non chama ningunha.
 │   │   │   ├── OnTripMark.tsx      o punto da viaxe en curso, na barra e no rail
 │   │   │   ├── Wordmark.tsx        o nome da app á cabeza da navegación
 │   │   │   ├── AboutProject.tsx    non oficial, privacidade, código e contacto, ao pé do menú e en Tarifas e info
-│   │   │   └── Settings.tsx        tema, idioma e a pestana de entrada, os mesmos no menú e no rail
+│   │   │   └── Settings.tsx        tema, tamaño do texto, idioma e a pestana de entrada, os mesmos no menú e no rail
 │   │   ├── TopBar.tsx              buscador único + escáner QR
 │   │   ├── BottomNav.tsx           navegación en móbil
 │   │   ├── SideNav.tsx             rail de navegación en escritorio
-│   │   ├── MenuDrawer.tsx          idioma, tema, pestana de entrada, avisos e tarifas (móbil)
+│   │   ├── MenuDrawer.tsx          idioma, tema, tamaño do texto, pestana de entrada, avisos e tarifas (móbil)
 │   │   ├── StopHome.tsx            gardadas, vistas hai pouco e preto de min
 │   │   ├── StopArrivalsView.tsx    taboleiro de chegadas
 │   │   ├── LinesView.tsx           liñas e horarios
@@ -994,9 +1016,9 @@ non chama ningunha.
 │   │   ├── TripCompanionView.tsx   «vou nesta»: a pantalla para a viaxe
 │   │   ├── AlertsView.tsx          avisos do servizo e cortes anunciados polo Concello
 │   │   ├── FaresView.tsx           tarifas, normas a bordo e contacto
-│   │   ├── FavoritesDrawer.tsx     favoritos
+│   │   ├── FavoritesDrawer.tsx     favoritos, e o QR que os pasa a outro móbil
 │   │   ├── FeedbackModal.tsx       formulario de problemas e suxestións sen conta
-│   │   ├── QrScannerModal.tsx      escáner QR
+│   │   ├── QrScannerModal.tsx      escáner QR: un poste, ou as gardadas doutro móbil
 │   │   ├── ErrorBoundary.tsx       illa un fallo nunha pestana sen tirar a app
 │   │   └── navSections.ts          as seccións, nun sitio: rail, barra e menú
 │   ├── data/                       SÓ o que viaxa no paquete
@@ -1045,7 +1067,7 @@ non chama ningunha.
 │   │   ├── plannerJob.ts           unha pregunta ao planificador como datos, para cruzar ao worker
 │   │   ├── vehicles.ts             onde van os autobuses, derivado do cadro horario
 │   │   ├── places.ts               camiñada estimada, lugares, resolver o que se escribe, paradas preto
-│   │   ├── links.ts                o que abre unha ligazón: ?parada=, as ?linea= vellas, a pregunta de Ruta (?de=&a=, ou ?a= só), e a liña dun slug
+│   │   ├── links.ts                o que abre unha ligazón: ?parada=, as ?linea= vellas, a pregunta de Ruta (?de=&a=, ou ?a= só), a liña dun slug e as gardadas doutro móbil (#gardadas=)
 │   │   ├── serviceLabels.ts        días, frecuencia e sentido no idioma da IU
 │   │   ├── operatorNotices.ts      o aviso do operador repartido por liñas, coa súa lingua
 │   │   ├── noticeChanges.ts        o que cambia un aviso, lido das súas palabras: días, horas finais, paradas
@@ -1065,7 +1087,7 @@ non chama ningunha.
 │   ├── security/
 │   │   ├── csp.ts                  unha política, para a meta e para a cabeceira
 │   │   ├── rateLimit.ts            teito de peticións por enderezo, no servidor Express
-│   │   └── themeInit.ts            o script de antes do primeiro pintado (o tema, e se se ve a primeira pantalla), e o seu hash
+│   │   └── themeInit.ts            o script de antes do primeiro pintado (o tema, o tamaño do texto, e se se ve a primeira pantalla), e o seu hash
 │   ├── firstScreen.tsx             a portada de quen entra por primeira vez, renderizada na build dentro das páxinas de paradas
 │   ├── project.ts                  onde vive este proxecto, nun sitio: a ligazón das incidencias, o correo de contacto e o User-Agent
 │   ├── routes.ts                   os slugs das pestanas, nunha soa lista, e o dunha liña
@@ -1438,9 +1460,10 @@ Os QR dos postes apuntan á páxina do operador, non a este servidor.
 ## Tecnoloxías
 
 React 19 · TypeScript 7.0 · Vite 8 · Tailwind CSS 4 · MapLibre GL 6 · Lucide React ·
-Express 5 · vite-plugin-pwa · tsx · esbuild.
+Express 5 · vite-plugin-pwa · uqr · tsx · esbuild.
 
-O escaneo de QR usa `BarcodeDetector`, nativo do navegador: sen dependencia externa.
+O escaneo de QR usa `BarcodeDetector`, nativo do navegador: sen dependencia externa. O QR que
+leva as gardadas a outro móbil debúxao `uqr` (MIT, sen dependencias).
 
 ### Funciona sen conexión
 
@@ -1700,6 +1723,15 @@ base de 16), así que o axuste de tamaño de letra do sistema operativo funciona
 a aplicación en lugar de quedar conxelado en píxeles. `prefers-reduced-motion` desactiva
 transicións e animacións.
 
+**Tamaño do texto.** O menú, e o rail no escritorio, teñen «Tamaño do texto»: Normal ou
+Grande. Grande pon a raíz da páxina ao 125 % (`--root-text-large`, un paso da escala), e
+como todos os tamaños e todas as áreas de toque están en `rem`, sobe a páxina enteira: o
+corpo pasa de 15 a 18,75 px, medidos no navegador. Por ser unha porcentaxe, súmase ao axuste
+de letra do navegador. Gárdase só se se escolle (`urbanos-lugo-text`), e o mesmo script do
+tema o pon antes do primeiro pintado. Os puntos de corte son media queries en `rem`, que
+miden sobre os 16 px iniciais e non sobre a raíz, así que un teléfono segue vendo o deseño de
+teléfono.
+
 **Texto grande.** Co texto ao 200 %, as marxes laterais deixan de crecer onde a pantalla
 non ten sitio (`px-cap-*`: nunca máis do que miden nun teléfono de 320 px coa letra
 normal), e onde un nome comparte fila cunha insignia ou cunha hora ten un mínimo en `rem`,
@@ -1729,7 +1761,8 @@ doutro contido sen un xeito de paralo.
 
 **Estado anunciado.** Os conmutadores levan `aria-pressed` (vistas do taboleiro, capas
 do mapa, filtros de liña, modo de hora, opcións de traxecto, saídas dunha liña, destinos
-rápidos, tema, idioma e pestana de entrada) e a navegación usa `aria-current="page"`.
+rápidos, tema, tamaño do texto, idioma e pestana de entrada) e a navegación usa
+`aria-current="page"`.
 
 **Conformidade con WCAG 2.2, niveis A e AA.** Os 55 criterios, un por un, en cada
 pantalla e estado: claro e escuro, galego, castelán e inglés, teléfono e escritorio, só
@@ -1754,7 +1787,7 @@ de pantalla de verdade, hai un guión para seguir a man:
 | 1.2.4, 1.2.5 Multimedia en directo e audiodescrición | AA | Non aplica | Non hai son nin vídeo, en directo nin gravado, que subtitular ou describir. |
 | 1.3.1 Información e relacións | A | Arranxado | A frecha entre orixe e destino das rutas recentes calaba: agora le «ata». As paradas da páxina dunha liña tiñan un nome que tapaba o «~ estimado». axe, `audit:browser`. |
 | 1.3.2 Secuencia significativa | A | Arranxado | Na folla do mapa do teléfono os filtros debuxábanse enriba e líanse despois; sobre o mapa, o aviso dos buses ía antes das liñas debuxadas enriba del. `audit:browser` compara a orde do tabulador co sitio de cada cousa. |
-| 1.3.3 Características sensoriais | A | Arranxado | Tres baleiros dicían «preme a estrela», e un lector de pantalla di «Engadir a gardadas». Agora din as dúas cousas. `pnpm test`. |
+| 1.3.3 Características sensoriais | A | Arranxado | Tres baleiros dicían «preme a estrela», e un lector de pantalla di «Gardar parada». Agora din as dúas cousas. `pnpm test`. |
 | 1.3.4 Orientación | AA | Cumpre | `audit:browser` mide cada estado co teléfono deitado. |
 | 1.3.5 Identificar o propósito dos campos | AA | Non aplica | Ningún campo pide datos de quen usa a app: son busca, código do poste e lugares dunha viaxe. |
 | 1.4.1 Uso da cor | A | Cumpre | A liña leva sempre o número; oficial e estimado levan palabra e «~», e o estimado trazo descontinuo; o premido leva `aria-pressed` e recheo. `pnpm test` e `audit:browser`. |
@@ -1888,7 +1921,7 @@ Medido a 390 px: a resposta empeza no píxel 103, e a pantalla de ruta mide 3,18
 de alto. O que queda é o itinerario paso a paso, que é unha lista.
 
 **Escritorio (`lg` en diante).** Rail esquerdo fixo con os catro destinos etiquetados e,
-ao pé, avisos, tarifas, tema, idioma e a pestana de entrada.
+ao pé, avisos, tarifas, tema, tamaño do texto, idioma e a pestana de entrada.
 Paradas e Liñas son dous paneis con **scroll
 independente**: escoller unha parada non che fai perder o sitio na lista. No planificador
 o formulario queda fixo mentres o itinerario baixa ao lado. A barra inferior desaparece.

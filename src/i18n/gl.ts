@@ -34,6 +34,9 @@ export const gl = {
     themeAutoShort: 'Auto',
     themeLight: 'Clara',
     themeDark: 'Escura',
+    textSize: 'Tamaño do texto',
+    textNormal: 'Normal',
+    textLarge: 'Grande',
     close: 'Pechar menú',
     open: 'Menú',
     sourceTimetables: 'Horarios oficiais de buslugo.com',
@@ -79,7 +82,7 @@ export const gl = {
     nextLater: 'A seguinte:',
     emptyTitle: 'Aínda non gardaches ningunha parada.',
     emptyBody:
-      'Busca a túa parada arriba, escanea o código do poste ou tócaa no mapa. Despois preme a estrela, «Engadir a gardadas», e aparecerá aquí.',
+      'Busca a túa parada arriba, escanea o código do poste ou tócaa no mapa. Despois preme a estrela, «Gardar parada», e aparecerá aquí.',
     orSearchAbove: 'ou busca arriba',
     scan: 'Escanear código do poste',
     denied: 'Non se puido acceder á localización. Revisa os permisos do navegador.',
@@ -440,11 +443,21 @@ export const gl = {
     tabStops: 'Paradas',
     tabLines: 'Liñas',
     noFavoriteStops: 'Aínda non engadiches paradas aos teus favoritos.',
-    noFavoriteStopsHint: 'Preme na estrela dunha parada, «Engadir a gardadas», para gardala aquí.',
+    noFavoriteStopsHint: 'Preme na estrela dunha parada, «Gardar parada», para gardala aquí.',
     noFavoriteLines: 'Aínda non engadiches liñas ás túas favoritas.',
     noFavoriteLinesHint: 'Preme na estrela da cabeceira dunha liña, «Gardar liña en favoritos», para gardala aquí.',
     remove: 'Eliminar de favoritos',
     removed: 'Eliminada de favoritos.',
+    moveTitle: 'Pasar a outro móbil',
+    moveHint: 'Apunta a cámara do outro móbil a este código, ou mándalle a ligazón. Van dentro da propia ligazón: sen conta, e esta web nunca as recibe.',
+    moveQr: 'Código QR coa ligazón das túas gardadas',
+    moveTooMany: 'Son de máis para un código: mándaas coa ligazón.',
+    incomingTitle: 'Gardadas noutro móbil',
+    incomingCount: (stops: number, lines: number) =>
+      [stops && (stops === 1 ? '1 parada' : `${stops} paradas`), lines && (lines === 1 ? '1 liña' : `${lines} liñas`)].filter(Boolean).join(' e '),
+    incomingAdd: 'Engadilas ás miñas',
+    incomingSkip: 'Agora non',
+    incomingAdded: 'Engadidas ás túas gardadas.',
   },
 
   rules: {
@@ -515,7 +528,7 @@ export const gl = {
     nowAt: 'Agora',
     codeShort: 'Cód.',
     saveLine: 'Gardar liña en favoritos',
-    unsaveLine: 'Quitar dos favoritos',
+    unsaveLine: 'Gardada',
     viewRunAt: (time: string) => `Ver o percorrido da saída das ${time}`,
     frequency: 'Frecuencia',
     serviceHoursToday: 'Horario hoxe',
@@ -627,8 +640,10 @@ export const gl = {
     beyond: (count: number) =>
       `${count} ${count === 1 ? 'saída máis' : 'saídas máis'} despois da próxima hora. Vainas ver en «Por liña».`,
     shelter: 'Marquesiña',
-    fav: 'Engadir a gardadas',
-    unfav: 'Quitar de gardadas',
+    fav: 'Gardar parada',
+    unfav: 'Gardada',
+    /** The words under a board's action icons: each one a word of the button's name. */
+    captions: { fav: 'Gardar', map: 'Mapa', planTo: 'Como chegar', alarm: 'Avisarme', watch: 'Avisar' },
     map: 'Ver no mapa',
     share: 'Copiar ligazón',
     /** On a touch screen the button opens the phone's own share sheet, and says so. */

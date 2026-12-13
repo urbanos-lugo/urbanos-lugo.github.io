@@ -7991,3 +7991,115 @@ unha contrastouse aquí coa súa fonte).
 - **Comprobado:** `lint`, 212 comprobacións (9,4 s, 8 copias), 26 políticas, `check:deep` e a `build`. A
   auditoría no navegador non se pasou: o seu aviso de proba (desde o 10/9/26, dúas semanas) cae, co reloxo
   fixado no 29 de setembro, entre a previsión e o dobre, onde nada cambia.
+
+## Rolda 118: o tamaño do texto, as gardadas a outro móbil, e os portais medidos — 13 de decembro de 2026
+
+- **A pregunta:** revisada VigoVai (unha web non oficial dos urbanos de Vigo) e as apps de transporte mellor
+  valoradas, o dono escolleu tres cousas: letra e botóns máis grandes, unha pantalla sencilla, e pasar as gardadas a
+  outro móbil por QR ou ligazón, sen conta. A benvida de tres pasos, aparcada. E investigar como se buscaría por
+  portal (rúa e número) en toda a rede.
+- **O cambio:**
+  - **Tamaño do texto:** `src/hooks/useTheme.ts` (`useLargeText`), `src/security/themeInit.ts` (a clase
+    `text-large` antes do primeiro pintado, lida de `urbanos-lugo-text`), `src/index.css` (`--root-text-large:
+    125%` na raíz), `src/components/ui/Settings.tsx` (a fila, no menú e no rail) e os tres dicionarios.
+    `urbanos-lugo-text` entra en `storage.ts` e en PRIVACY.md, que pasa a dez cousas gardadas.
+  - **Pasar a outro móbil:** `src/utils/links.ts` (`savedLink`, `savedFromLink`): as ids van despois do `#`, cada
+    unha no seu parámetro porque as ids de liña levan espazos, e quedan fóra as descoñecidas e as repetidas.
+    `FavoritesDrawer.tsx` debuxa o QR con `uqr` e ten o botón de compartir; arriba, o que chega, con «Engadilas ás
+    miñas» e «Agora non». `QrScannerModal.tsx` entende a ligazón, pegada ou na cámara, e o seu campo admite 2.048
+    caracteres. `App.tsx` le a ligazón ao entrar, quítaa do enderezo e abre o panel. Dependencia nova: `uqr` 0.1.3
+    (MIT, sen dependencias), en NOTICE.md e na táboa de `checkPolicy.ts`. PRIVACY.md di que leva esa ligazón.
+  - **Arranxado ao probalo:** o Enter que mandaba a ligazón desde o campo do lector seguía ata o botón de pechar do
+    panel que abría, onde acababa de chegar o foco, e pechábao. O `keydown` retén agora o Enter.
+  - `tools/test.ts`: «saved stops and lines go to another phone in a link and come back the same, in the fragment,
+    and nothing unknown».
+- **No navegador** (a build en 3044, teléfono de 375×812):
+  - Grande: raíz a 20 px e corpo a 18,75 px; volve igual ao recargar, xa no primeiro pintado; nada sae polo lado.
+  - O QR: o camiño da páxina é o mesmo que xera Node para a mesma ligazón, e jsQR le na imaxe esa ligazón exacta.
+  - Abrir a ligazón coa 1.1 xa gardada abre o panel con «2 paradas y 1 línea», e o `#` sae do enderezo. «Añadirlas»
+    engade as dúas paradas e a liña, e o foco vai á lista.
+  - Pegada no lector, con teclado de verdade, pechaba o panel (o Enter de arriba). Arranxado, abre a oferta, e
+    «Ahora no» non engade nada.
+  - A consola, baleira.
+- **Comprobado:** `lint`, 213 comprobacións (12,2 s, 8 copias), 26 políticas, `check:deep` e a `build`.
+  Contra 3044, os estados do menú, das gardadas e do lector QR (`AUDIT_PART=states`): 28 medidas en 19 estados e
+  4 pasadas, 0 achados WCAG 2.2 e 0 da casa, en 44 s. Despois, coa máquina quieta, `audit:browser` enteira:
+  260 medidas en 174 estados e 4 pasadas, 0 achados WCAG 2.2, en 716 s. Das barras da casa, os 217 obxectivos
+  baixo 44 px son do mapa (créditos, pechar o globo, «All») e das caixas de Ruta; os 3 de menos de 48 px entre as
+  barras, do escritorio de noite. Dos 78 toques no cuarto de arriba, os 60 que lista son controis de sempre (o
+  buscador, a barra de arriba, os campos de Ruta, a cabeceira do taboleiro), ningún dos novos. Sen unha pasada
+  de antes, os totais non se comparan.
+- **Pantalla sencilla, en prototipo** (non hai código): tres opcións fotografadas sobre a build, cun cambio no DOM
+  só para a foto (parada Rda. Muralla 56, luns ás 10:20):
+  - Botóns co nome debaixo da icona: a parada crece 23 px (3.185 → 3.208). Co texto grande, «Avisarme» e
+    «Compartir» non caben no seu botón.
+  - Parada sen extras (código do poste, Próximas/Por liña, outras liñas, outra hora, onde está o poste, erro de
+    posición): 3.185 → 2.533 px, e arriba vese unha chegada e media máis.
+  - Liñas sen frecuencia nin días: 2.098 → 1.802 px, pero na primeira pantalla só media fila máis, e pérdese se a
+    liña pasa hoxe.
+  - Á espera do dono.
+- **Portais, medidos** (o ZIP de enderezos INSPIRE do Catastro para Lugo, 27900, baixado unha vez: 1,09 MB, unha
+  GML de 38 MB; o feed é do 21 de agosto de 2026):
+  - 26.606 enderezos en 1.076 vías. 18.552 teñen número; 8.054 son «S-N», 4.980 deles en lugares («LG»).
+  - 18.112 pares rúa e número distintos; en 108, o mesmo par ten puntos a máis de 50 m.
+  - Os números: 16.428 só díxitos, 2.115 cunha letra, 9 raros («5-», «D»).
+  - A proxección (UTM 29N a lat/lng) compróbase coas paradas: o portal máis preto de cada unha das 417 está a 19 m
+    de mediana, 69 no percentil 90, e só unha pasa de 250 m.
+  - 14.378 portais con número quedan a 400 m dunha parada, e 15.180 a 800 m.
+  - Os nomes veñen en maiúsculas, co tipo abreviado diante («RU», «LG», «PZ») e cortados aos 28 caracteres (126
+    nomes). Casados coa vía con nome máis próxima da rede peonil: 470 rúas din o mesmo (10.347 portais), 41 o
+    mesmo cortado, 73 comparten palabra e 160 din outra cousa (algunhas son grafías, «ACIVRO» e «Acibro»; outras,
+    prazas cos portais á beira dunha avenida). 285 non teñen ningunha vía con nome a 60 m, case todas lugares.
+  - Un índice dunha fila por rúa, cos seus números e un punto cada un: 475 KB, 132 KB en gzip, 90 KB en brotli.
+  - A licenza (a «Licencia de acceso y uso» de xullo de 2016 do Catastro): permite o uso público, tamén comercial,
+    da información transformada. Non permite difundir o ficheiro orixinal sen transformar, e o produto non pode
+    chamarse «cartografía» nin «información catastral». Os metadatos INSPIRE din CC BY 4.0. Iso decídeo o dono.
+- **Queda:**
+  - A cámara sen probar nun teléfono, tanto o lector da app como a do sistema.
+  - No escritorio a 800 px e co texto grande, a cabeceira dun taboleiro aperta o nome xunto aos cinco botóns.
+  - A pantalla sencilla e os portais, á espera do dono.
+
+## Rolda 119: as accións co seu nome, en toda a app, e a fonte dos portais — 14 de decembro de 2026
+
+- **A pregunta:** dos tres prototipos da pantalla sencilla quedou o primeiro, e non como modo aparte senón para
+  todos. E para os portais, se OSM ou CartoCiudad servían antes de meter unha fonte nova.
+- **Os portais, comparados** (unha petición a Overpass e unha mostra de 50 ao WFS de CartoCiudad):
+  - OSM: 4.130 elementos con número na caixa de Lugo. Dos 18.552 portais con número do Catastro, só 3.014 (16 %)
+    teñen en OSM o mesmo número a menos de 30 m, e 3.367 a 60 m; nos códigos postais da cidade (27001-27004),
+    2.920 de 11.595 (25 %). Non abonda.
+  - CartoCiudad: licenza limpa (CC BY 4.0) e o punto na porta, pero en Lugo sae do Catastro (29 dos 50 a menos de
+    5 m do portal co mesmo número). Enteiro só se baixa da web do CNIG tras un reCAPTCHA, e o WFS, a anacos,
+    serían centos de peticións a un servidor que respondeu 500 á primeira.
+  - Queda o Catastro, coas condicións da rolda 118. Aínda sen código.
+- **Cambios:**
+  - `IconButton` colle un `caption`: a palabra debaixo da icona, que é parte do nome accesible. `ActionRow` as
+    pon cinco nunha fila desde 20rem de ancho e tres por fila por debaixo; con 28rem como máximo, no escritorio
+    seguen sendo unha barra. A cabeceira do taboleiro leva as accións baixo o nome a calquera ancho, así que o
+    pendente da rolda 118 (o nome apertado a 800 px co texto grande) desaparece.
+  - Na páxina dunha liña, Gardar e Compartir co seu nome, cun ancho mínimo de 4rem para que midan coma no
+    taboleiro.
+  - A campá de cada saída di «Avisar» ao lado nun móbil, só en «Próximas» e só onde a liña ten 18,5rem (medido:
+    18,38rem nas filas de horario oficial en galego e castelán, 16,16 en inglés). En «Por liña» as horas seguintes
+    piden ata 27,18rem, e xa saltaban de liña coa campá soa, así que alí segue só a icona.
+  - Nomes máis curtos onde cambian: «Engadir a gardadas» pasa a «Gardar parada», e gardada di «Gardada» (en
+    inglés «Stop saved», «Line saved»). Os baleiros que nomean a estrela citan o novo.
+  - Unha comprobación nova en `pnpm test`: en cada idioma, a palabra debaixo de cada acción está no seu nome.
+  - `check:policy` lía un token de contedor só ao principio da clase; agora tamén nunha cadea de variantes
+    (`max-sm:@min-bell-word:inline`).
+- **Comprobado na build, en 3044** (Chrome 157, a parada Rda. Muralla 56 o luns ás 10:20):
+  - Cabeceira: cinco por fila a 375 px (65 px cada unha, en galego e castelán); tres por fila a 375 px co texto
+    grande (109 px), a 320 px (93 px) e a 320 px co texto grande (92 px); a 1280 px, cinco de 85 px. Ningunha
+    palabra fóra do seu botón, nada de lado, a consola baleira. Na liña, 64 px (80 co texto grande).
+  - Campá: 82 px con «Avisar» a 375 px, na mesma liña que a etiqueta en todas as filas; 44 px a 320 px; 55 px co
+    texto grande; 151 px no escritorio, coma antes. Co texto grande, a campá das filas oficiais baixa a unha
+    terceira liña igual que sen a palabra: é do texto grande da rolda 118, non desta.
+  - `lint`, 214 comprobacións (12,9 s, 8 copias), 26 políticas, `check:deep` (339 respostas) e a `build`.
+  - `audit:browser`, os estados do taboleiro e da liña aberta (`AUDIT_PART=states`): 36 medidas en 24 estados e 4
+    pasadas, 0 achados WCAG 2.2 (2.5.3 incluído), en 73 s. Das barras da casa, os 12 baixo 44 px son os créditos
+    do mapa, e o de menos de 48 px entre as barras, o escritorio de noite a 320 por 256: de antes.
+  - Os percorridos da parada (seguinte bus, avisar antes, gardar, compartir, a parada no mapa) nos dous
+    teléfonos: todos rematan, e atrás, recargar e volver co teléfono bloqueado caen onde deben. Os 18 toques no
+    cuarto de arriba son o buscador (6), o botón QR (2) e a fila da parada (10), ningún dos novos.
+- **Queda:**
+  - Os portais co Catastro: o importador, a copia transformada, o ficheiro aparte e a busca.
+  - A cámara sen probar nun teléfono.

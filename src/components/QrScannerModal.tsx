@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { QrCode, Camera, CameraOff } from 'lucide-react';
-import { MAX_QUERY_LENGTH } from '../utils/searchUtils';
 import { useDialog } from '../hooks/useDialog';
 import { useT } from '../i18n';
 import { BusStop } from '../types';
 import { BUS_STOPS } from '../data/transitData';
 import { findStop } from '../utils/places';
+import { MAX_LINK_LENGTH, savedFromLink, type Saved } from '../utils/links';
 import { CloseButton, Notice, asTyped } from './ui/controls';
 import { DialogTitle } from './ui/DialogTitle';
 import { SectionLabel } from './ui/SectionLabel';
@@ -14,6 +14,8 @@ interface QrScannerModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSelectStop: (stop: BusStop) => void;
+  /** A code or a pasted link from another phone's saved panel: offered there, not opened as a stop. */
+  onSaved: (saved: Saved) => void;
 }
 
 /** The browser's own BarcodeDetector (Chromium, where people actually scan a pole); elsewhere the manual entry is the whole feature. */
@@ -36,7 +38,7 @@ function extractStopCode(raw: string): string {
   return parts.length ? parts[parts.length - 1] : text;
 }
 
-export function QrScannerModal({ isOpen, onClose, onSelectStop }: QrScannerModalProps) {
+export function QrScannerModal({ isOpen, onClose, onSelectStop, onSaved }: QrScannerModalProps) {
   const t = useT();
   const [inputCode, setInputCode] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -50,7 +52,16 @@ export function QrScannerModal({ isOpen, onClose, onSelectStop }: QrScannerModal
     onSelectStop(stop);
     onClose();
   };
+  /** True when the code was another phone's saved stops, handed on. */
+  const handedOver = (code: string) => {
+    const saved = savedFromLink(code.trim());
+    if (!saved) return false;
+    onSaved(saved);
+    onClose();
+    return true;
+  };
   const lookup = (code = inputCode) => {
+    if (handedOver(code)) return;
     const stop = findStop(extractStopCode(code));
     if (stop) found(stop);
     else setErrorMsg(t.qr.notFound);
@@ -80,6 +91,10 @@ export function QrScannerModal({ isOpen, onClose, onSelectStop }: QrScannerModal
           if (cancelled || !videoRef.current) return;
           try {
             const codes = await detector.detect(videoRef.current);
+            if (codes.length && savedFromLink(codes[0].rawValue)) {
+              stopCamera();
+              return void handedOver(codes[0].rawValue);
+            }
             const stop = codes.length ? findStop(extractStopCode(codes[0].rawValue)) : undefined;
             if (stop) {
               stopCamera();
@@ -168,10 +183,18 @@ export function QrScannerModal({ isOpen, onClose, onSelectStop }: QrScannerModal
               setInputCode(e.target.value);
               setErrorMsg('');
             }}
-            onKeyDown={(e) => e.key === 'Enter' && lookup()}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return;
+              // Held here: the same key's keypress went on to the saved panel this opens, to the
+              // close button its focus had just landed on, and closed it.
+              e.preventDefault();
+              lookup();
+            }}
             {...asTyped}
             enterKeyHint="go"
-            maxLength={MAX_QUERY_LENGTH}
+            // Room for a pasted saved-stops link, the way in for an iPhone's installed app, which
+            // does not share Safari's storage and has no scanner of its own.
+            maxLength={MAX_LINK_LENGTH}
             placeholder={t.qr.placeholder}
             // A name that stays when the example text goes, and the error said and tied to the
             // field: it appeared under it in silence, with nothing on the field to say why.
