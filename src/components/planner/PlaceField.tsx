@@ -13,6 +13,8 @@ export interface Suggestion {
   code?: string;
   type: 'stop' | 'landmark' | 'place';
   score: number;
+  /** A door: the number asked for, when the street has none and this is the nearest on its side. */
+  instead?: string;
 }
 
 /**
@@ -26,7 +28,7 @@ export function suggestionsFor(query: string): Suggestion[] {
   return [
     ...rankStops(q).map(({ stop, score }): Suggestion => ({ id: stop.id, name: stop.name, code: stop.code, type: 'stop', score })),
     ...rankLandmarks(q).map(({ landmark, score }, idx): Suggestion => ({ id: `lm-${idx}`, name: landmark.name, type: 'landmark', score })),
-    ...rankPlaces(q).map(({ place, score }, idx): Suggestion => ({ id: `pl-${idx}`, name: place.name, type: 'place', score })),
+    ...rankPlaces(q).map(({ place, score }, idx): Suggestion => ({ id: `pl-${idx}`, name: place.name, type: 'place', score, instead: place.instead })),
   ]
     .sort((a, b) => b.score - a.score)
     .filter(({ name, type }) => {
@@ -144,6 +146,7 @@ export function PlaceField({ id, role, value, display, placeholder, label, sugge
                 <MapPin className={`w-3.5 h-3.5 shrink-0 ${first ? 'text-accent' : 'text-warn-ink'}`} />
                 <span className="min-w-0 break-words font-bold text-ink">
                   {sug.name}
+                  {sug.instead && <span className="block font-normal text-ink-3">{t.search.notThisDoor(sug.instead)}</span>}
                 </span>
               </div>
               <PoleCode code={sug.code} />

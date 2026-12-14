@@ -80,7 +80,7 @@ class there; `pnpm run check:policy` fails on a one-off value or a pattern spell
 hand.
 
 Hit somebody else's server — see the network block before running any of these:
-`pnpm run data:fetch`, `pnpm run data:osm`, `pnpm run data:amenities`, `pnpm run data:squares`, `pnpm run data:places`,
+`pnpm run data:fetch`, `pnpm run data:osm`, `pnpm run data:amenities`, `pnpm run data:squares`, `pnpm run data:places`, `pnpm run data:addresses`,
 `pnpm run data:tiles`,
 `pnpm run data:alerts`, `pnpm run data:walk`, `pnpm run data:elevation`,
 `pnpm run reconcile`, `pnpm run compare:operator`, `pnpm run compare:walk`,
@@ -213,12 +213,13 @@ build-time dataset instead.
 
 `reconcile.ts`, `checkFares.ts`, `checkOsmGeometry.ts`, `compareOperatorTimes.ts`,
 `importOfficialData.ts`, `importOsmRoutes.ts`, `importStopAmenities.ts`, `importSquares.ts`, `importPlaces.ts`,
-`importTiles.ts` (without `--apply`), `fetchAlerts.ts`, `calibrateWalking.ts`, `importFonts.ts`, `checkParsersUnchanged.ts`
+`importAddresses.ts` (one download, kept in `.cache/`), `importTiles.ts` (without `--apply`), `fetchAlerts.ts`, `calibrateWalking.ts`, `importFonts.ts`, `checkParsersUnchanged.ts`
 (`pnpm run check:parsers`, four to six requests), `importWalkNetwork.ts`,
 `importElevation.ts`, `checkLandmarks.ts`, `compareWalkRouter.ts` and `buildMapStyle.ts
 --fetch` read `buslugo.com`, the council's feed, the Overpass API, Wikidata, the IGN's
 elevation tiles, FOSSGIS's public routers, OpenFreeMap's published files, the fonts' source, and (for
-`importPlaces.ts`) AllThePlaces' archive, SERGAS's map and the Xunta's open-data portal —
+`importPlaces.ts`) AllThePlaces' archive, SERGAS's map and the Xunta's open-data portal, and
+(for `importAddresses.ts`) the Catastro's INSPIRE download —
 servers this project does not own and has no agreement with.
 
 They are run by hand, or on a schedule — weekly in `.github/workflows/check-source.yml`,

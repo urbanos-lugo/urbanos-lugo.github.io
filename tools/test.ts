@@ -32,6 +32,9 @@ import { mergePlaces, tidyName } from './importPlaces';
 import { decodePoints, tileId } from './pmtiles';
 import { RANGES, TILES, unfit } from './importTiles';
 import STREETS from '../src/data/streets.json';
+import ADDRESSES from '../src/data/addresses.json';
+import { asAddress, findDoor, type AddressStreet } from '../src/utils/addresses';
+import { parishOf, sameStreet, tidyName as tidyStreet } from './importAddresses';
 import { LANGS, translations } from '../src/i18n';
 import type { RoutePlanResult, ServiceAlert, TripSegment } from '../src/types';
 import { tripProgress, rememberPassed, AT_STOP_RADIUS_M, MISSED_AFTER_MIN, BOARDING_SOON_MIN, boardingIsNow, startTrip, advanceTrip, tripPhase, currentLeg, legTimes, shouldAskIfMissed, confirmBoarded, missedBus, packTrip, unpackTrip } from '../src/utils/tripProgress';
@@ -70,7 +73,7 @@ import { POLE_SEEN_AT_OSM, at, councilRow } from './lib';
 import { suggestionsFor } from '../src/components/planner/PlaceField';
 import { byRank, fareFor, planTrips, MAX_HEADLINE_WALK_MIN, MAX_OPTIONS, TRANSFER_BUFFER_MIN, TRANSFER_BUFFER_ESTIMATED_MIN, WALK_MUST_BEAT_BUS_BY_MIN } from '../src/utils/planner';
 import { answerJob, rejoin } from '../src/utils/plannerJob';
-import { estimateWalk, getNearbyStops, rankLandmarks, rankSites, NEARBY_STOP_LIMIT_METRES, getNearestStopToCoords, findStop, resolveLocationQuery, QUICK_DESTINATIONS, LUGO_LANDMARKS, lineZones, mainZones, warmSearch } from '../src/utils/places';
+import { estimateWalk, getNearbyStops, rankLandmarks, rankSites, NEARBY_STOP_LIMIT_METRES, getNearestStopToCoords, findStop, resolveLocationQuery, QUICK_DESTINATIONS, LUGO_LANDMARKS, lineZones, mainZones, warmSearch, knowDoors } from '../src/utils/places';
 import { busKey, directionBoardingAt, dueWatches, getArrivalsForStop, getNextLineDeparture, networkAtRest, nextServiceAtStop, rowKeys, timingPointStopCount } from '../src/utils/arrivals';
 import { busStopsInOrder, getScheduledBuses } from '../src/utils/vehicles';
 import { squaresOf } from './importSquares';
@@ -961,6 +964,52 @@ ok('a street or a place OSM names is found, and lands on itself or on what carri
   }
 });
 
+ok('a street and a number are read as a door, and nothing else is', () => {
+  // A house number used to be cut off and the street's middle given instead: «Rúa da Raíña 12»
+  // and «Rúa da Raíña 2» were the same point, up to a kilometre from the door on a long street.
+  for (const q of ['raíña 12', 'Rúa da Raíña, 12', '12 raíña', 'Rúa da Raíña nº 12'])
+    assert.deepEqual(asAddress(q), { street: q.includes('Rúa') ? 'Rúa da Raíña' : 'raíña', number: '12' }, `«${q}» was not read as a street and a number`);
+  assert.deepEqual(asAddress('raíña 12 b'), { street: 'raíña', number: '12B' });
+  // A pole's code, a line or a stop asked by number is not a door.
+  for (const q of ['101', 'Cód. 605', 'liña 6', 'parada 12', 'línea A 6', 'raíña']) assert.equal(asAddress(q), null, `«${q}» was read as a door`);
+});
+
+ok('the door asked for, or the nearest on its side of the street, and said so', () => {
+  const streets = ADDRESSES.streets as unknown as AddressStreet[];
+  const door = (q: string) => findDoor(streets, q);
+  // Rúa da Raíña has 2 and 6 but no 4, and its highest number is 23.
+  assert.deepEqual(door('raíña 12'), { name: 'Rúa da Raíña, 12', lat: 43.01135, lng: -7.55625 });
+  assert.equal(door('raina 4')?.name, 'Rúa da Raíña, 2', 'a missing even number went to the other side, or to the farther neighbour');
+  assert.equal(door('raina 4')?.instead, '4', 'a door other than the one asked for was not said to be one');
+  assert.equal(door('raíña 6b')?.name, 'Rúa da Raíña, 6B');
+  assert.equal(door('raíña 12b')?.name, 'Rúa da Raíña, 12', 'a letter the street does not have lost the number with it');
+  assert.equal(door('raíña 99')?.name, 'Rúa da Raíña, 23', 'a number past the end did not stay on its side, at the last door');
+  // A street of a place in several parishes is several streets, the parish in its name; also two
+  // lanes the walking network names alike, «Camiño da Costa», 6 km apart.
+  for (const name of ['A Estrada (Coeo)', 'O Corral de Abaixo (Pia)', 'Camiño da Costa (San Xoan)'])
+    assert(streets.some((s) => s[0] === name), `${name}: the parish no longer tells a place from its namesakes`);
+  const names = new Set<string>();
+  for (const [name] of streets) {
+    assert(!names.has(name), `two streets are called «${name}»: one hides the other's doors`);
+    names.add(name);
+  }
+});
+
+ok('a door found takes Ruta to it, and a stop typed whole is still the stop', () => {
+  const raina = findDoor(ADDRESSES.streets as unknown as AddressStreet[], 'raíña 12')!;
+  const stop = BUS_STOPS.find((s) => s.name === 'Rúa Armórica 39')!;
+  const armorica = findDoor(ADDRESSES.streets as unknown as AddressStreet[], stop.name)!;
+  // The worker plans with the doors the page found: it has no book of its own.
+  // The street named whole matched itself exactly, over its own door: «Ronda da Muralla 999» was the street's middle.
+  const muralla = findDoor(ADDRESSES.streets as unknown as AddressStreet[], 'Ronda da Muralla 999')!;
+  knowDoors({ 'raíña 12': raina, 'Rúa da Raíña, 12': raina, 'Ronda da Muralla 999': muralla, [stop.name]: armorica });
+  for (const [q, door] of [['raíña 12', raina], ['Rúa da Raíña, 12', raina], ['Ronda da Muralla 999', muralla]] as const) {
+    const got = resolveLocationQuery(q)!;
+    assert(metresBetween(got.lat, got.lng, door.lat, door.lng) < 1, `«${q}» landed on ${got.name}, not on the door`);
+  }
+  assert.equal(resolveLocationQuery(stop.name)?.name, stop.name, 'a stop named after its street and number lost to the door');
+});
+
 ok('the places import believes a chain and the health service over an old OSM point', () => {
   // OSM kept a bank branch that had closed years before (last edited July 2022): the bank's
   // own branch finder had it 116 m away. And most chemists here are mapped by the owner's name
@@ -1018,6 +1067,39 @@ ok('the places import believes a chain and the health service over an old OSM po
   assert(places.filter((p) => p.source === 'official').every((p) => !/^(Abanca|Gadis)/.test(p.name)), 'a chain came out as official');
   assert(tidyName('HOSPITAL DE CALDE (PSIQUIATRICO)') === 'Hospital de Calde (Psiquiátrico)', tidyName('HOSPITAL DE CALDE (PSIQUIATRICO)'));
   assert(tidyName('CENTRO INTEGRAL SANITARIO (CIS) DE LUGO') === 'Centro Integral Sanitario (CIS) de Lugo', tidyName('CENTRO INTEGRAL SANITARIO (CIS) DE LUGO'));
+});
+
+ok("the Catastro's street names come out as a reader writes them", () => {
+  // The Catastro writes a type code, no accents, the article after the name and a parish in
+  // brackets, all cut at the 28th letter: «Infanta Elena Duquesa De» kept the word cut in two.
+  const cases: [string, string][] = [
+    ['PZ LIBERDADE (DA)', 'Praza da Liberdade'],
+    ['KL ABROTIGAS, DAS', 'Carril das Abrotigas'],
+    ['RU SAN ROQUE', 'Rúa San Roque'],
+    ['LG SILVA (A) (SAN XOAN DO CAMP', 'A Silva'],
+    ['AV INFANTA ELENA DUQUESA DE', 'Avenida Infanta Elena Duquesa'],
+  ];
+  for (const [raw, want] of cases) assert.equal(tidyStreet(raw), want, raw);
+  // The parish tells namesakes apart; one cut at the 28th letter loses its last, half word.
+  assert.equal(parishOf('LG SILVA (A) (SAN XOAN DO CAMP'), 'San Xoan');
+  assert.equal(parishOf('LG ESTRADA (A) (COEO)'), 'Coeo');
+  // Two O Corral de Abaixo 12.8 km apart were one street when a parish cut to one word was dropped whole.
+  assert.equal(parishOf('LG CORRAL DE ABAIXO (O) (PIA'), 'Pia');
+  // The walking network's name wins when the doors stand along the same street, not another kind of street with that name.
+  assert(sameStreet('Rúa da Raíña', 'Rúa Raíña'), 'the same street, spelt two ways, was two');
+  assert(!sameStreet('Travesía das Hortas', 'Carril das Hortas'), 'a lane took the name of the alley beside it');
+  assert(!sameStreet('Rúa San Roque', 'Rúa San Marcos'), 'two streets that share a word were one');
+});
+
+ok('every stop has a door near it, and the doors are counted as the Catastro has them', () => {
+  // 18,550 addresses with a number on 21 Aug 2026, less the ones the same number repeats in a
+  // street; a door that moved into the country, or a street lost in the import, moves these.
+  const streets = ADDRESSES.streets as unknown as AddressStreet[];
+  const doors = streets.flatMap((s) => s[1]);
+  assert(streets.length > 1000 && doors.length > 18000 && doors.length <= 18550, `${streets.length} streets and ${doors.length} doors`);
+  const gaps = BUS_STOPS.map((stop) => Math.min(...doors.map(([, lat, lng]) => metresBetween(stop.lat, stop.lng, lat, lng)))).sort((a, b) => a - b);
+  const median = gaps[Math.floor(gaps.length / 2)];
+  assert(median < 40, `the door nearest a stop is a median ${Math.round(median)} m away: the doors are not where the stops are`);
 });
 
 ok('a place a search found gone stays out until OSM has it edited again', () => {

@@ -977,6 +977,7 @@ export const words = (d: typeof gl) => ({
   scan: d.qr.scanBtn,
   operatorSays: d.arrivals.operatorSaysTitle,
   feedback: d.menu.reportProblem,
+  notDoor4: d.search.notThisDoor('4'),
 });
 type Words = ReturnType<typeof words>;
 export const DICT: Record<Lang, typeof gl> = { gl, es, en };
@@ -1041,6 +1042,13 @@ export const STATES: State[] = [
     name: 'busca',
     setup: `const i = document.getElementById('site-search'); if (!i) return 'no search box'; fill(i, 'catedral'); await pause(900); return true;`,
     expect: `const s = document.querySelector('header [role=status]'); return s && s.textContent.trim() ? [] : ['the result kinds are not in a live region'];`,
+  },
+  {
+    // A street and a number fetch the doors, a file of their own: «raina 4» has no 4, and says so.
+    screen: 'paradas',
+    name: 'busca portal',
+    setup: `const i = document.getElementById('site-search'); if (!i) return 'no search box'; fill(i, 'raina 4'); await pause(1500); return true;`,
+    expect: `return document.querySelector('header').innerText.includes(T.notDoor4) ? [] : ['a street and a number found no door, or did not say the 4 is missing'];`,
   },
   {
     screen: 'paradas',

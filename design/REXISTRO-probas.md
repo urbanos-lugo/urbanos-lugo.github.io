@@ -8103,3 +8103,57 @@ unha contrastouse aquí coa súa fonte).
 - **Queda:**
   - Os portais co Catastro: o importador, a copia transformada, o ficheiro aparte e a busca.
   - A cámara sen probar nun teléfono.
+
+## Rolda 120: buscar por rúa e número, cos portais do Catastro — 14 de decembro de 2026
+
+- **A pregunta:** facer o que as roldas 118 e 119 deixaron decidido: «rúa número» como un punto, non o medio da
+  rúa, para toda a rede.
+- **Os datos** (`tools/importAddresses.ts`, `pnpm run data:addresses`, a man; unha descarga, gardada en
+  `.cache/catastro-ad/`):
+  - O ficheiro de enderezos INSPIRE do municipio, cambiado por última vez o 21 de agosto de 2026: 26.606
+    enderezos, 18.550 con número. Pasados de UTM 29N a latitude e lonxitude con cinco decimais.
+  - Cada portal vota a vía con nome da rede peonil máis próxima a 60 m, e a rúa leva o nome desa vía cando é a
+    mesma rúa: 556 das 1.025 do Catastro. As outras 469, co nome do Catastro sen maiúsculas («PZ LIBERDADE (DA)»
+    é «Praza da Liberdade»); o seu nome escrito así queda como alias para buscar. «KL» é «Carril»: a rede peonil
+    ten así 17 das súas 18 rúas. «ES», «CJ», «PÑ» e «RC», con unha proba ou ningunha, quedan sen tipo.
+  - Un nome que levan varias rúas do Catastro leva a parroquia en cada unha que a ten («A Estrada (Coeo)»): sen
+    ela, 282 números caían uns enriba doutros entre aldeas distintas. Vale tamén para os nomes da rede peonil:
+    medindo canto distan as pezas de cada rúa saíron dúas «Camiño da Costa» a 6 km, xuntas por levar o mesmo nome
+    na rede, e dous «O Corral de Abaixo» a 12,8 km, porque unha parroquia cortada nunha soa palabra («(PIA»)
+    tirábase enteira. Agora só queda xunto «Castro (Santo Andre)», o lugar e a parroquia do mesmo nome, a 1,2 km.
+    Un número repetido na mesma rúa garda o primeiro portal (453).
+  - Sae `src/data/addresses.json`: 18.097 portais en 1.020 rúas, 474.882 bytes (130.801 en gzip). Plausible: os
+    18.550 con número menos os repetidos, e a parada típica ten un portal a 19 m (mediana das 417; o 90 % a 69 m).
+- **A busca:**
+  - `src/utils/addresses.ts` le «raíña 12», «Rúa da Raíña, 12», «12 raíña», «nº 12 b»; non «101», «Cód. 605»,
+    «liña 6», «línea A 6» nin «parada 12». Elixe a rúa que mellor casa e, nela, o número; senón o mesmo sen letra;
+    senón o máis próximo do mesmo lado, e a fila dío («Non hai o 4: o máis preto do mesmo lado»).
+  - O ficheiro cárgase a primeira vez que unha busca nomea un portal (`useAddresses`), na caixa de arriba e nos
+    campos de Ruta; o service worker gárdao como o resto, para cando non hai rede. Ruta, ao calcular, espera por
+    el se un extremo nomea un portal, e pásalle ao worker os portais xa atopados: o worker non garda outra copia.
+  - O portal puntúa 700: por riba dunha rúa casada polas súas palabras, por baixo dunha parada escrita enteira
+    («Rúa Armórica 39» segue sendo o poste). E coa rúa do portal sempre por baixo del: na primeira versión,
+    «ronda da muralla 999» casaba a rúa enteira (800) e ía ao seu medio; visto no navegador, arranxado e
+    comprobado.
+  - O crédito no menú («Números de portal da Dirección General del Catastro»), en `DATA.md` (coas condicións da
+    licenza de xullo de 2016: só información transformada, sen fe pública, e nunca «información catastral») e
+    en `NOTICE.md`.
+- **Comprobado na build, en 3044** (Chrome 157):
+  - Arriba, «raíña 12» e «12 raíña» dan «Rúa da Raíña, 12» coa súa parada (Rda. Muralla 56, a 328 m a pé);
+    «raina 4» dá o 2 e a nota. En Ruta, «ronda da muralla 999» ata o HULA sae «Desde "Ronda da Muralla, 195"»,
+    tamén recargando a páxina antes de que estean os portais. Paradas non os pide. A consola, baleira.
+  - Tamaño: o anaco dos portais 464 KB, 128 KB en gzip, 87 KB en brotli; o de entrada, 0,8 KB máis en brotli ca
+    `HEAD` sen o cambio (unha build de `HEAD` nun worktree aparte), e o worker 0,1 KB.
+  - `lint`, 219 comprobacións (9,5 s, 8 copias; cinco novas), 26 políticas, `check:deep` (339 respostas) e a
+    `build`.
+  - `audit:browser`, estados da busca e de Ruta, cun novo, `paradas/busca portal`: 30 medidas en 20 estados e 4
+    pasadas, 0 achados WCAG 2.2; os 18 baixo 44 px son os créditos do mapa de `ruta/planificada`, de antes.
+  - Percorridos «a trip» e «a place on the map» nos dous teléfonos: 0 achados que deban cumprirse; os 25 toques
+    no cuarto de arriba son os campos de Ruta ao escribir.
+  - Un estado de Ruta coa suxestión do portal atopou 2.5.8: a lista curta tapa o campo do destino deixando unha
+    tira de 4 px, e co portal tamén o botón. Igual con «raíña» sen número (6 achados), así que é de antes: o
+    estado non quedou, e vai a Pendente nas notas.
+- **Queda:**
+  - A lista de suxestións de Ruta por riba do formulario (Pendente 7 nas notas).
+  - Os portais renóvanse a man: o Catastro di que dúas veces ao ano.
+  - A cámara sen probar nun teléfono.

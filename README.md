@@ -413,14 +413,26 @@ non fai «en servizo» o primeiro bus do día seguinte.
 paradas se nega a inventar unha posición que o móbil non deu.
 
 **Calquera rúa ou sitio con nome, non só as paradas.** Ruta atopa as 798 rúas da rede
-peonil, tamén co número do portal («Rúa Río Neira 20» vai á rúa, que é o que hai: os
-portais non están nos datos), e 2.179 sitios a menos dun paseo de 1,5 km dunha parada:
+peonil, e 2.179 sitios a menos dun paseo de 1,5 km dunha parada:
 aldeas e lugares, farmacias, igrexas, colexios, bancos, oficinas, supermercados,
 restaurantes, tendas. Antes atopaba as paradas e 28 sitios escritos a man, e «Rúa do Teatro»
 ou «Cines Cristal» quedaban sen resposta; nas liñas rurais, a xente sabe o nome da súa
 aldea, non o dunha rúa. Os sitios do mesmo nome levan a parada máis próxima, que é onde
 deixa o bus: «Gadis (Fonte dos Ranchos 29-30)». Unha palabra pode ir enteira ou non,
 «Cines Cristal» é «Cine Cristal».
+
+**E co número do portal.** «Rúa da Raíña 12», «raíña 12» ou «12 raíña» van a ese portal, non
+ao medio da rúa, que nunha rúa longa queda a máis dun quilómetro. Son os 18.097 portais con
+número de 1.020 rúas do municipio que publica a Dirección General del Catastro (a súa
+descarga do 21 de agosto de 2026; OpenStreetMap ten número en só o 16 % deles). Se a rúa
+non ten ese número, vai ao máis próximo do mesmo lado e dío: «Non hai o 4: o máis preto do
+mesmo lado». Cada rúa leva o nome que lle dá a rede peonil cando os seus portais están ao
+longo dela (556 das 1.025 do Catastro); as outras, o do Catastro, sen maiúsculas e coas
+abreviaturas desfeitas, e un lugar con nome repetido en varias parroquias leva a parroquia:
+«A Estrada (Coeo)». Os portais son un ficheiro á parte, 128 KB en gzip, que se pide só
+cando unha busca nomea unha rúa e un número; despois queda no móbil, como o resto, para
+cando non hai rede. Ruta resólveo na páxina e pásallo ao seu worker, que non garda outra
+copia. Das 417 paradas, a metade ten un portal a menos de 19 m.
 
 Cada sitio vén da fonte que mellor o garda, e non só de OpenStreetMap: dos 1.473 comercios
 que tiña OSM a un paseo dunha parada, 366 levaban sen tocarse dende antes de 2023, e un
@@ -1032,6 +1044,7 @@ non chama ningunha.
 │   │   ├── places.json             XERADO — 2.122 sitios que atopa Ruta, de OSM e das cadeas (ODbL)
 │   │   ├── official-places.json    XERADO — os outros 57, do SERGAS e da Xunta (CC BY-SA 4.0)
 │   │   ├── streets.json            XERADO — as 798 rúas da rede peonil, un punto en cada unha (ODbL)
+│   │   ├── addresses.json          XERADO — 18.097 portais con número, do Catastro, baixo demanda
 │   │   ├── festivos.json           os festivos que corren como domingos, por ano e coa súa fonte
 │   │   ├── structuralNotices.ts    os avisos permanentes, escritos a man, coa data da súa revisión
 │   │   ├── routeGeometry.ts        carga os trazados baixo demanda
@@ -1057,6 +1070,7 @@ non chama ningunha.
 │   │   ├── useIsDark.ts            se a paleta escura está activa agora mesmo
 │   │   ├── useClock.ts             o reloxo, relido cada N segundos e ao espertar o teléfono: nada se descarga
 │   │   ├── useWalkPaths.ts         o camiño a pé real de cada tramo, calculado no dispositivo
+│   │   ├── useAddresses.ts         pide os portais a primeira vez que unha busca nomea un
 │   │   ├── useSeen.ts              se algo chegou á pantalla: ata entón non se constrúe o seu mapa
 │   │   ├── useShareLink.ts         compartir unha ligazón: o panel do teléfono, ou copiala
 │   │   └── useMapLibre.ts          un mapa de MapLibre: estilo por tema, zoom e compás, nome accesible, o aviso sen WebGL2
@@ -1067,6 +1081,7 @@ non chama ningunha.
 │   │   ├── plannerJob.ts           unha pregunta ao planificador como datos, para cruzar ao worker
 │   │   ├── vehicles.ts             onde van os autobuses, derivado do cadro horario
 │   │   ├── places.ts               camiñada estimada, lugares, resolver o que se escribe, paradas preto
+│   │   ├── addresses.ts            «rúa número» lido como portal, e o portal que lle responde
 │   │   ├── links.ts                o que abre unha ligazón: ?parada=, as ?linea= vellas, a pregunta de Ruta (?de=&a=, ou ?a= só), a liña dun slug e as gardadas doutro móbil (#gardadas=)
 │   │   ├── serviceLabels.ts        días, frecuencia e sentido no idioma da IU
 │   │   ├── operatorNotices.ts      o aviso do operador repartido por liñas, coa súa lingua
@@ -1108,6 +1123,7 @@ non chama ningunha.
 │   ├── importStopAmenities.ts      equipamentos de parada desde OSM
 │   ├── importSquares.ts            as prazas como áreas, desde OSM, para o seu nome no mapa
 │   ├── importPlaces.ts             os sitios a un paseo dunha parada, de OSM, as cadeas, o SERGAS e a Xunta, para a busca de Ruta
+│   ├── importAddresses.ts          os portais con número do Catastro, nomeados como a rede peonil, a man e unha vez
 │   ├── importTiles.ts              o mapa de Lugo, cortado do planeta de OpenFreeMap e gardado en public/map
 │   ├── pmtiles.ts                  le por anacos un arquivo PMTiles, só con zlib (o de AllThePlaces, o de OpenFreeMap)
 │   ├── buildDataset.ts             xera stops.json e lines.json (rápido)
@@ -1340,6 +1356,8 @@ servizo que cruzan a medianoite.
    Corredoira» ía a «Pintor Corredoira», a 10 km. Un nome escrito enteiro gaña a unha
    parada que só empeza igual («Rúa J» non é «Rúa de Juana Ibarbourou»), pero non a unha que
    empeza coas súas palabras: «A Ponte» segue sendo a parada do barrio, non un camiño de aldea.
+   Unha rúa e un número son ese portal, se o Catastro o ten, ou o máis próximo do mesmo lado;
+   pero unha parada escrita enteira segue sendo a parada: «Rúa Armórica 39» é o poste.
 2. **Postes** — contan todos os que están a menos de 2 km de cada extremo, e nunca un que
    obrigue a camiñar máis para coller o bus que para chegar andando. De cada liña, **en cada
    sentido**, tómase o poste ao que se pode saír máis tarde e aquel desde o que se chega antes,
@@ -1500,6 +1518,7 @@ o navegador di que sabe lelos. Medido contra a build de produción:
 | Xeometría viaria | 512 KB | 83 KB | 28 KB, ao abrir un mapa |
 | Rede peonil con alturas | 1.288 KB | 448 KB | 398 KB, ao trazar o primeiro camiño a pé |
 | Worker do planificador, coa súa copia de paradas, liñas, rúas e sitios | 415 KB | 100 KB | 79 KB, ao calcular a primeira ruta |
+| Portais do Catastro | 464 KB | 128 KB | 87 KB, a primeira vez que se busca unha rúa cun número |
 
 As cinco primeiras filas, medidas o 30 de novembro de 2026 (rolda 98), coa primeira pantalla
 dentro de `index.html`; a mesma build sen ela daba 904, 246 e 203 KB de primeira carga. O resto,
@@ -1507,7 +1526,8 @@ medido o 21 de novembro de 2026 sobre a build da rede peonil refrescada (rolda 8
 Vite 8.3.8 e MapLibre 6.19. As 798 rúas e os 2.179 sitios que atopa Ruta van no anaco de entrada e no
 worker do planificador: sen eles, a build do 20 de novembro medía ~165 KB de primeira carga e
 45 KB de worker. As medidas anteriores, do 31 de outubro (rolda 52) e do 2, o 19, o 20 e o 21 (rolda 82) de
-novembro, están no rexistro. Un KB son 1.024
+novembro, están no rexistro. A dos portais, o 14 de decembro de 2026 (rolda 120): ese día
+o anaco de entrada medía 0,8 KB en brotli máis ca sen eles, e o worker 0,1 KB. Un KB son 1.024
 bytes, gzip ao nivel 9 e brotli á calidade 11. MapLibre non vai no anaco de entrada,
 senón enteiro no do renderizador, que baixa ao abrir un mapa.
 A instantánea de avisos tampouco: é un ficheiro á parte, `alerts.json`, e o motivo está

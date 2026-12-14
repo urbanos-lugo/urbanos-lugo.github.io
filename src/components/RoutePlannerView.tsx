@@ -7,7 +7,8 @@ import type { PlanJob } from '../utils/plannerJob';
 import { askPlanner, Superseded } from './planner/askPlanner';
 import { changesNow, pastTimetable, runsUntil, setsOff, type NoticeChanges } from '../utils/noticeChanges';
 import { FARES, formatEuros, stopById } from '../data/transitData';
-import { resolveLocationQuery, QUICK_DESTINATIONS } from '../utils/places';
+import { doorFor, loadAddresses, resolveLocationQuery, QUICK_DESTINATIONS } from '../utils/places';
+import { asAddress } from '../utils/addresses';
 import { dayWord } from '../utils/serviceLabels';
 import { fetchWalkingPath, hopFromOrigin, walkHopKey, walkHopsOf, type Hop, type WalkPaths } from '../services/walkingPath';
 import { useRecentRoutes, type RecentRoute } from '../hooks/useStoredList';
@@ -18,6 +19,7 @@ import { tripSearch } from '../utils/links';
 import { boardingIsNow, type TripPlace } from '../utils/tripProgress';
 import { sideBySide, type Screen } from '../hooks/useTabRoute';
 import { useSeen } from '../hooks/useSeen';
+import { useAddresses } from '../hooks/useAddresses';
 import { SectionLabel } from './ui/SectionLabel';
 import { EmptyState } from './ui/EmptyState';
 import { Figure } from './ui/Figure';
@@ -104,6 +106,12 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
   const [gpsRefused, setGpsRefused] = useState(false);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [activeInput, setActiveInput] = useState<'origin' | 'dest' | null>(null);
+  // A field that names a street and a number asks for the doors; its list is redone when they come.
+  const typing = activeInput === 'origin' ? originQuery : activeInput === 'dest' ? destQuery : '';
+  const doorsHere = useAddresses(typing);
+  useEffect(() => {
+    if (doorsHere && activeInput) setSuggestions(suggestionsFor(typing));
+  }, [doorsHere]);
   const [timeMode, setTimeMode] = useState<'now' | 'depart' | 'arrive'>('now');
   const [timeValue, setTimeValue] = useState(clockNow);
   const [showMap, setShowMap] = useState(true);
@@ -266,6 +274,10 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
     plannedFrom: plannedFrom(new Date(), opts.departAt).getTime(),
     changes,
     measured,
+    doors: Object.fromEntries([orig, dest].flatMap((q) => {
+      const door = doorFor(q);
+      return door ? [[q.trim(), door]] : [];
+    })),
   });
 
   const timeOptions = (mode = timeMode, at = timeValue) => {
@@ -291,6 +303,9 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
       try {
         setGpsRefused(false);
         const opts = { ...timeOptions(time.mode, time.at), userLocation: gps };
+        // A door named and the doors not here yet (a trip kept from before, a link): fetched first,
+        // or the trip would start at the street's middle. Offline and not kept, the street it is.
+        if (asAddress(orig) || asAddress(dest)) await loadAddresses().catch(() => {});
         let plans: RoutePlanResult[];
         try {
           plans = await askPlanner(jobFor(orig, dest, opts));

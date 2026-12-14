@@ -41,6 +41,7 @@ export const gl = {
     open: 'Menú',
     sourceTimetables: 'Horarios oficiais de buslugo.com',
     sourceGeometry: 'Trazado levantado en OpenStreetMap',
+    sourceAddresses: 'Números de portal da Dirección General del Catastro',
     sourceNoGps: 'Horas calculadas, non medidas',
     sourceShort: 'Horarios oficiais de buslugo.com. As horas desta app son calculadas.',
     unofficial: 'Proxecto non oficial: nin AULUSA / Monbus nin o Concello de Lugo o fan nin o avalan.',
@@ -62,6 +63,8 @@ export const gl = {
     screens: 'Pantallas',
     /** A place is not a stop, so the row says which stop serves it and how far it is. */
     nearestStop: (stop: string, metres: number) => `${stop} · a ${metres} m a pé`,
+    /** The number asked for is not on that street: the door shown is the nearest on its side. */
+    notThisDoor: (asked: string) => `Non hai o ${asked}: o máis preto do mesmo lado`,
     seeOnMap: (place: string) => `Ver ${place} no mapa`,
     routeTo: (place: string) => `Como chegar a ${place}`,
   },

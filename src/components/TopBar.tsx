@@ -12,6 +12,7 @@ import { IconButton, asTyped, walkRows } from './ui/controls';
 import { NameStack } from './ui/NameStack';
 import { asideSections, navSections, type Tab } from './navSections';
 import { useBackLayer } from '../hooks/useBackLayer';
+import { useAddresses } from '../hooks/useAddresses';
 
 interface TopBarProps {
   onSelectStop: (stop: BusStop) => void;
@@ -92,7 +93,9 @@ export function TopBar({ onSelectStop, onSelectLine, onSelectPlace, onShowPlace,
   useBackLayer(open && q.length > 0, () => setOpen(false));
   // The letter paints before the list does: the rows are built from a deferred copy of the query, at low priority.
   const dq = useDeferredValue(q);
-  const { stops, lines, places } = useMemo(() => searchAll(dq), [dq]);
+  // A street and a number asks for the doors; the rows are worked out again when they come.
+  const doors = useAddresses(dq);
+  const { stops, lines, places } = useMemo(() => searchAll(dq), [dq, doors]);
   // The screens too, by their names: the notices and the fares were reached by the navigation
   // alone, and a set of pages needs a second way to each (WCAG 2.4.5).
   const screens = useMemo(() => (dq ? [...navSections(t), ...asideSections(t, 0)].filter((s) => matchesQuery(s.label, dq)) : []), [dq, t]);
@@ -219,7 +222,7 @@ export function TopBar({ onSelectStop, onSelectLine, onSelectPlace, onShowPlace,
               <div key={lm.name} className="flex items-center border-t border-line-soft pr-2">
                 <button onClick={placesOnMap ? toMap : toRoute} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 px-cap-4 py-3 text-left">
                   <Landmark className="h-4.5 w-4.5 shrink-0 text-ink-3" aria-hidden="true" />
-                  <NameStack name={lm.name} hint={t.search.nearestStop(stop.name, walkMeters)} size="emph" />
+                  <NameStack name={lm.name} hint={`${lm.instead ? `${t.search.notThisDoor(lm.instead)} · ` : ''}${t.search.nearestStop(stop.name, walkMeters)}`} size="emph" />
                 </button>
                 {placesOnMap ? (
                   <IconButton icon={Navigation} label={t.search.routeTo(lm.name)} title={t.search.routeTo(lm.name)} onClick={toRoute} />

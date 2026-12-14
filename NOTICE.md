@@ -60,6 +60,10 @@ The full account, with what each source permits, is in `DATA.md`.
 - Chemists, health centres and hospitals: **Servizo Galego de Saúde**; schools: **Consellería
   de Educación**; both through the open data of the **Xunta de Galicia**, CC BY-SA 4.0. They
   ship in `src/data/official-places.json` under that licence.
+- House numbers, street by street: **Dirección General del Catastro**, author and owner of the
+  information, from its INSPIRE Addresses download of 21 August 2026, transformed under its
+  licence of access and use; it answers for none of this project. They ship in
+  `src/data/addresses.json`.
 - Map tiles, redistributed in `public/map`: **OpenFreeMap**'s, in the **OpenMapTiles** schema
   (design CC BY 4.0) built from OpenStreetMap (ODbL 1.0). The letters on them are **Noto Sans**,
   The Noto Project Authors, SIL Open Font License 1.1, whose text travels with them in

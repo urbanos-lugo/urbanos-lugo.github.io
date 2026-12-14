@@ -1,6 +1,8 @@
 import { planTrips, type PlanOptions } from './planner';
 import { underNotice, type NoticeChanges } from './noticeChanges';
 import { lineById, stopById } from '../data/transitData';
+import { knowDoors } from './places';
+import type { Door } from './addresses';
 import type { Lang } from '../i18n/translations';
 import type { RoutePlanResult } from '../types';
 
@@ -22,6 +24,8 @@ export interface PlanJob {
   changes: NoticeChanges | null;
   /** The walks the pedestrian router has measured, minutes from the origin by stop id. */
   measured?: Record<string, number>;
+  /** The doors, street and number, that `from` and `to` name, found on the page: the worker has no book of them. */
+  doors?: Record<string, Door>;
 }
 
 /**
@@ -43,6 +47,7 @@ export function rejoin(plans: RoutePlanResult[]): RoutePlanResult[] {
 /** The answer to a job, the same on either side of the crossing (planner.worker.ts, askPlanner.ts). */
 export function answerJob(job: PlanJob): RoutePlanResult[] {
   const { measured } = job;
+  if (job.doors) knowDoors(job.doors);
   return underNotice(job.changes, new Date(job.plannedFrom), (skipsStop) =>
     planTrips(job.from, job.to, { ...job.opts, lang: job.lang, now: new Date(job.now), skipsStop, measuredWalkToStop: measured && ((id) => measured[id]) }),
   );

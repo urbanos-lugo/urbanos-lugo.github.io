@@ -10,6 +10,7 @@ import { Lang, translations } from '../i18n/translations';
 import { BusStop, BusLine } from '../types';
 import { beginsWithWords, matchesQuery, matchesWordsEitherWay, calculateRelevanceScore, normalizeText, prepareForSearch } from './searchUtils';
 import { getDistanceMeters } from './geo';
+import { findDoor, type AddressStreet, type Door } from './addresses';
 
 /**
  * The first guess at a walk, before the router answers: straight line x 1.35 at 75 m/min.
@@ -132,8 +133,47 @@ export function rankStops(q: string): { stop: BusStop; score: number }[] {
  * `places.json`, the health service's and the Xunta's in `official-places.json`, apart for
  * their licence) or a street of the walking network (`streets.json`).
  */
-type Named = { name: string; lat: number; lng: number };
+type Named = { name: string; lat: number; lng: number; instead?: string };
 const NAMED_PLACES: Named[] = [...PLACES, ...OFFICIAL_PLACES];
+
+/**
+ * The doors, street and number (addresses.ts), loaded once a query asks for one: 128 KB in gzip
+ * that the first screen does not wait for. The planner's worker never loads them: the page sends
+ * it the doors its question names (knowDoors), or the file would be fetched and kept twice.
+ */
+let doorBook: readonly AddressStreet[] | null = null;
+let doorLoad: Promise<void> | null = null;
+const knownDoors = new Map<string, Door>();
+
+export function loadAddresses(): Promise<void> {
+  doorLoad ??= import('../data/addresses.json').then(
+    (file) => {
+      doorBook = file.default.streets as unknown as AddressStreet[];
+      resolved.clear(); // a door asked for before the file came was answered by its street
+    },
+    (error: unknown) => {
+      doorLoad = null; // offline before it was kept: asked again next time
+      throw error;
+    },
+  );
+  return doorLoad;
+}
+
+export const addressesLoaded = (): boolean => doorBook !== null;
+
+/** The door a query names, street and number, or null: none named, or no doors here yet. */
+export function doorFor(q: string): Door | null {
+  return knownDoors.get(q.trim()) ?? (doorBook && findDoor(doorBook, q));
+}
+
+/** The doors a question names, found on the page, for the worker that plans it. */
+export function knowDoors(doors: Record<string, Door>): void {
+  for (const [q, door] of Object.entries(doors)) knownDoors.set(q.trim(), door);
+  if (Object.keys(doors).length) resolved.clear();
+}
+
+/** A door goes over a street matched by its words (600), under a stop begun whole (800): «Avda. Coruña 131» picked from the list is the stop. */
+const DOOR_SCORE = 700;
 
 /** The house number off the end: the streets carry none, so «Rúa Río Neira 20» is the street. */
 const streetPart = (q: string) => q.replace(/[\s,]+(?:n[º°o.]?\s*)?\d+\s*[a-z]?$/i, '').trim() || q;
@@ -152,10 +192,14 @@ function rankNamed(list: Named[], q: string): { place: Named; score: number }[] 
 /**
  * The places and streets for a query, a place first on a tie: what the search rows offer beside
  * the stops and landmarks. A street is tried with its number first, «Rúa Número 85» being a name.
+ * With its door found, the street is the same place told less exactly, and comes after it:
+ * «Ronda da Muralla 195» matched the street whole, over the door.
  */
 export function rankPlaces(q: string): { place: Named; score: number }[] {
-  const streets = rankNamed(STREETS, q);
-  return [...rankNamed(NAMED_PLACES, q), ...(streets.length ? streets : rankNamed(STREETS, streetPart(q)))].sort((a, b) => b.score - a.score || typedWhole(b.place.name, q) - typedWhole(a.place.name, q));
+  const door = doorFor(q);
+  const named = rankNamed(STREETS, q);
+  const streets = (named.length ? named : rankNamed(STREETS, streetPart(q))).map((s) => (door ? { ...s, score: Math.min(s.score, DOOR_SCORE - 1) } : s));
+  return [...(door ? [{ place: door, score: DOOR_SCORE }] : []), ...rankNamed(NAMED_PLACES, q), ...streets].sort((a, b) => b.score - a.score || typedWhole(b.place.name, q) - typedWhole(a.place.name, q));
 }
 
 /** Every name a search scores, with the area it is also scored by: listed on the first warming step. */

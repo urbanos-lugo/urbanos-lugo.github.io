@@ -75,6 +75,7 @@ export function MenuDrawer({ open, onClose, onOpenTab, onHome, alertCount, onOpe
       <div className="mt-auto flex flex-col gap-1 border-t border-line p-5 text-label text-ink-3">
         <span>{t.menu.sourceTimetables}</span>
         <span>{t.menu.sourceGeometry}</span>
+        <span>{t.menu.sourceAddresses}</span>
         <span>{t.menu.sourceNoGps}</span>
         <div className="mt-2 flex flex-col gap-1 border-t border-line pt-2">
           <AboutProject

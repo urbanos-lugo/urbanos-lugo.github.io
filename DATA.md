@@ -155,6 +155,42 @@ ODbL. An element edited in OSM after the check comes back, as a newer account of
 and the importer lists it to be searched for again. The rates each source scored, and how
 the 304 split, are in the README, under «Calquera rúa ou sitio con nome, non só as paradas».
 
+## House numbers — Dirección General del Catastro
+
+`src/data/addresses.json` holds the street doors of the municipality of Lugo, so that «Rúa da
+Raíña 12» is a point and not the street's middle. `tools/importAddresses.ts` downloads, once and
+by hand, the Catastro's INSPIRE Addresses (AD) file for the municipality
+(`A.ES.SDGC.AD.27900.zip`, from the ATOM feed at `catastro.hacienda.gob.es/INSPIRE/Addresses/`),
+keeps it in `.cache/catastro-ad/`, and asks again only when that copy is deleted. The file read
+on 13 December 2026 was last changed on **21 August 2026**; the Catastro says it renews these
+twice a year.
+
+Of its 26,606 addresses, 18,550 carry a number. The importer keeps the number and the point,
+turned from UTM 29N into latitude and longitude to five decimals, groups the doors by street,
+names each street as the walking network names the way its doors stand along when that way is
+the same street (556 of 1,025), and writes the others' names out of the Catastro's capitals
+(«PZ LIBERDADE (DA)» is «Praza da Liberdade»). A number repeated in one street keeps its first
+door. What ships is 18,097 doors on 1,020 streets, 474,882 bytes (130,801 in gzip), in a file of its
+own that the app loads only when a search names a street and a number. Nothing else of the
+Catastro's is read or kept: no parcel, no building, no owner, no reference.
+
+The terms are the Catastro's «Licencia de acceso y uso de los servicios y conjuntos de datos
+INSPIRE» (version 1.0, July 2016), and the feed's own statement of rights. They allow public
+use, commercial use included, of the information once it has been **transformed** into a
+different work, and forbid passing on the original file as it came. The download itself is
+not redistributed; the shipped file is a different work: another format, other names, other
+coordinates, keyed for a search. The DG del Catastro is to be named as author and owner of the
+information: it is, in this file, in `NOTICE.md` and in the app's menu. And the terms ask three
+things more of what is made from it, which hold here: the Catastro answers for none of it, it
+proves nothing about any property, and it is never called «cartografía catastral»,
+«información catastral» or anything that could pass for the Catastro's own service. The
+app calls it house numbers from the Catastro, nothing more. The INSPIRE metadata also lists
+the dataset as CC BY 4.0 DG Catastro; the attribution above meets that as well.
+
+Neither alternative measured that day made it: OpenStreetMap has a number on 16 % of these
+doors, and CartoCiudad's addresses for Galicia come from the Catastro's, behind a form with a
+captcha.
+
 ## Map tiles — OpenFreeMap
 
 Basemap tiles are **OpenFreeMap**'s, in the OpenMapTiles schema built from OpenStreetMap data,
