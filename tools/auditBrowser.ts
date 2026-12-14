@@ -728,10 +728,26 @@ function layoutFindings(got: Layout, sc: string, condition: string): Finding[] {
 /** axe-core, injected through CDP (which the page's policy does not govern), every WCAG A and AA rule. */
 async function axe(page: Session): Promise<{ findings: Finding[]; passed: number; review: string[] }> {
   await page.evaluate(AXE_SOURCE);
-  const r = await page.call<{ violations: { id: string; help: string; tags: string[]; nodes: { target: string[]; failureSummary?: string }[] }[]; passed: number; review: string[] }>(
-    `(tags) => axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations', 'incomplete'] })
-       .then((r) => ({ violations: r.violations.map((v) => ({ id: v.id, help: v.help, tags: v.tags, nodes: v.nodes.map((n) => ({ target: n.target, failureSummary: n.failureSummary })) })),
-                       passed: r.passes.length, review: r.incomplete.map((i) => i.id + ' x' + i.nodes.length) }))`,
+  const r = await page.call<{ violations: { id: string; help: string; tags: string[]; nodes: { target: string[]; failureSummary?: string; underRows: boolean }[] }[]; passed: number; review: string[] }>(
+    `(tags) => {
+       // Whether a row of a planner field's open suggestions lies over some of the target: a
+       // button inside the field's wrapper that is not its own trailing control.
+       const fields = ['input-origin-query', 'input-dest-query'].map((id) => document.getElementById(id)?.parentElement).filter(Boolean);
+       const underRows = (target) => {
+         let el = null;
+         try { el = document.querySelector(target[0]); } catch (e) { return false; }
+         if (!el) return false;
+         const b = el.getBoundingClientRect();
+         for (let i = 1; i < 6; i++) for (let j = 1; j < 6; j++) {
+           const row = document.elementFromPoint(b.left + (b.width * i) / 6, b.top + (b.height * j) / 6)?.closest('button');
+           if (row && !el.contains(row) && fields.some((w) => w.contains(row) && row.parentElement !== w)) return true;
+         }
+         return false;
+       };
+       return axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations', 'incomplete'] })
+         .then((r) => ({ violations: r.violations.map((v) => ({ id: v.id, help: v.help, tags: v.tags, nodes: v.nodes.map((n) => ({ target: n.target, failureSummary: n.failureSummary, underRows: v.id === 'target-size' && underRows(n.target) })) })),
+                         passed: r.passes.length, review: r.incomplete.map((i) => i.id + ' x' + i.nodes.length) }));
+     }`,
     AXE_TAGS,
   );
   const findings: Finding[] = [];
@@ -740,7 +756,10 @@ async function axe(page: Session): Promise<{ findings: Finding[]; passed: number
     // A marker on a map sits where the thing it marks is: 2.5.8 exempts a target whose size
     // and place are essential to what it conveys, and a bus or a pin moved apart from its
     // neighbours to make room would be a lie about where it is.
-    const nodes = v.id === 'target-size' ? v.nodes.filter((n) => !n.target.join(' ').includes('maplibregl-marker')) : v.nodes;
+    // And 2.5.8 does not apply to a target while it is covered by content the reader opened, a
+    // combobox's suggestions being the Understanding document's own example. axe measures what
+    // still shows of the field or button under Ruta's suggestions; the rows themselves still count.
+    const nodes = v.id === 'target-size' ? v.nodes.filter((n) => !n.target.join(' ').includes('maplibregl-marker') && !(n.underRows && (n.failureSummary ?? '').includes('partially obscured'))) : v.nodes;
     for (const n of nodes) findings.push({ kind: 'axe', where: n.target.join(' '), detail: `${v.id} (${sc}): ${v.help}. ${(n.failureSummary ?? '').replace(/\s+/g, ' ').slice(0, 220)}` });
   }
   return { findings, passed: r.passed, review: r.review };
@@ -1180,6 +1199,15 @@ export const STATES: State[] = [
     setup: `const o = document.getElementById('input-origin-query'); if (!o) return 'no origin field'; fill(o, 'Praza'); await pause(700);
       if (!o.parentElement.querySelector('button + div button, div.absolute button')) return 'no suggestions'; return true;`,
     expect: `const s = [...document.querySelectorAll('main [role=status]')].some((n) => n.textContent.trim()); return s ? [] : ['the number of suggestions is not announced'];`,
+  },
+  // A short list, three rows: axe calls the destination field under it partially obscured, which
+  // 2.5.8 exempts (see axe()). With the eight of «Praza» axe says nothing, so this is the state
+  // where the exemption is at work.
+  {
+    screen: 'ruta',
+    name: 'suxestions curtas',
+    setup: `const o = document.getElementById('input-origin-query'); if (!o) return 'no origin field'; fill(o, 'raíña'); await pause(700);
+      if (!o.parentElement.querySelector('button + div button, div.absolute button')) return 'no suggestions'; return true;`,
   },
   { screen: 'ruta', name: 'planificada', setup: `${planned} return true;` },
   {

@@ -314,15 +314,13 @@ datos estean mal, e facer fallar a semana por iso ensina a todo o mundo a ignora
    vez de cada dez. Só se sabe despregando; se pode, que o worker lea a lista por detrás da resposta.
 6. **A app e os datos que o Concello anuncia** (nota do 16 de outubro de 2026): un SAE novo, unha app con
    onde van os buses e a rede en Google Maps, que pide un GTFS. Se sae, cambia «ningún dato en directo».
-7. **A lista de suxestións de Ruta tapa a medias o que hai debaixo** (rolda 120): cunha lista curta, o seu bordo
-   cae enriba do campo do destino e deixa del unha tira de 4 px; axe dao como 2.5.8 (6 achados con «raíña», sen
-   portais). Con oito filas tápao enteiro e non se ve. Arranxalo é decidir como vai a lista: por riba ou
-   empurrando o formulario.
-8. **Pasar as gardadas a outro móbil, cunha cámara de verdade** (rolda 118): o lector da app e a cámara do
+7. **Pasar as gardadas a outro móbil, cunha cámara de verdade** (rolda 118): o lector da app e a cámara do
    sistema. No navegador só se probaron abrir a ligazón e pegala.
 
 ## Feito dende que se escribiu isto
 
+- **A lista de suxestións de Ruta, por riba como estaba** (14 de decembro de 2026, rolda 121): o que asoma por
+  baixo dela o exime 2.5.8; a auditoría xa non o conta. As tres maneiras de movela, en `docs/DECIDIDO.md`.
 - **Buscar por portal, rúa e número** (14 de decembro de 2026, rolda 120): co Catastro, como se decidira nas
   roldas 118 e 119. 18.097 portais de 1.020 rúas, nun ficheiro aparte que se pide ao buscar unha rúa cun
   número; se o número non está, o máis próximo do mesmo lado, e dío. Fontes e condicións en `DATA.md`.

@@ -921,6 +921,15 @@ Avisos, aínda que o operador o teña publicado. Entre a previsión e o dobre se
 Avisos di que a data prevista pasou. O aviso propio da cabeceira das catro liñas perde a frase
 que mandaba seguir aquel aviso (rolda 117).
 
+## A lista de suxestións de Ruta segue por riba do formulario — 14 de decembro de 2026
+
+Cunha lista curta, axe dá 2.5.8 polo que asoma do formulario por baixo dela. O dono do proxecto viu tres
+maneiras de poñela (por riba co resto agochado, empurrando o formulario dentro da tarxeta, empurrando baixo os
+dous campos) e decidiu deixala como está: co teclado aberto, as que empurran moven o destino ou o botón xusto ao
+elixir, e a que agocha non achega nada que se vexa con poucas filas. O *Understanding* de 2.5.8 exime o que tapa
+contido aberto por quen le, cun combobox de exemplo. `audit:browser` non conta ese achado de axe baixo as filas
+abertas; as filas mesmas, si (rolda 121).
+
 ## Quedou aberto
 
 - O filete dos bordos a 1,37:1 (arriba).

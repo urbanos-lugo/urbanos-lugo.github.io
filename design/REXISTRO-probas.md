@@ -8157,3 +8157,33 @@ unha contrastouse aquí coa súa fonte).
   - A lista de suxestións de Ruta por riba do formulario (Pendente 7 nas notas).
   - Os portais renóvanse a man: o Catastro di que dúas veces ao ano.
   - A cámara sen probar nun teléfono.
+
+## Rolda 121: a lista de suxestións de Ruta queda como está, e a auditoría sabe por que — 14 de decembro de 2026
+
+- **A pregunta:** o Pendente 7 da rolda 120. Cunha lista curta («raíña» no orixe, tres filas) axe dá 2.5.8,
+  «partially obscured», no campo do destino: 6 achados, un por pasada e tema (282×4 no teléfono, 305×4 no
+  escritorio). Con «Praza», oito filas, nada.
+- **A causa, medida** (`elementFromPoint` polo medio de cada control, a 390 × 844): a lista vai `top-full mt-1`,
+  empeza 4 px por baixo do orixe e deixa á vista os 3 px de arriba do destino, baixo o botón de intercambiar; non
+  era o seu bordo de abaixo. Con oito filas a franxa segue alí, e axe non a di. Polo bordo de abaixo asoman 32 px
+  de «Calcular ruta» con «raíña» e, con rutas recentes gardadas e oito filas, 23 px de «Borrar», que ningún estado
+  da auditoría ve porque ningún garda rutas.
+- **Tres prototipos**, que o dono viu en capturas da build: 1, por riba, co resto do formulario agochado mentres
+  está aberta; 2, empurrando o formulario dentro da tarxeta; 3, empurrando baixo os dous campos. Cun teclado de
+  320 px debuxado enriba, ao elixir unha fila: a 2 sube o destino 133 px, xusto cando se vai tocar; a 3, «Calcular
+  ruta» 142 px; a 1 e a de hoxe non moven nada, e a 1 non achega nada que se vexa con poucas filas. Pegar só a
+  lista ao campo (sen o `mt-1`) quita a franxa con dúas filas ou máis, pero deixa á vista 21 px do botón de
+  intercambiar e, cunha fila («adif»), os 3 px do destino.
+- **O decidido:** a lista queda como está. O *Understanding* de 2.5.8 da W3C exime un obxectivo mentres o tapa
+  contido que abriu quen le, e o seu exemplo é un combobox coas súas suxestións.
+- **O cambio**, só en `tools/auditBrowser.ts`:
+  - En `axe()`, xunto á excepción dos marcadores do mapa: un achado `target-size` «partially obscured» non conta
+    se unha fila das suxestións abertas dun campo de Ruta está enriba del, mirado na páxina en 25 puntos do
+    obxectivo. As filas mesmas seguen contando.
+  - O estado `ruta/suxestions curtas`, «raíña» no orixe: é onde a excepción traballa. Sen ela, os 6 achados.
+- **Comprobado:** `lint`, 214 comprobacións (11,4 s, 8 copias), 26 políticas, `check:deep` (339 respostas) e a
+  `build`. `audit:browser` cos estados de Ruta (`AUDIT_PART=states AUDIT_STATES='^ruta/'`, a build en 3047): 66
+  medidas en 44 estados e 4 pasadas, 0 achados WCAG 2.2, en 109 s; antes do cambio, os 6. Das barras da casa, os
+  84 baixo 44 px e o de menos de 48 px entre as barras, os mesmos que antes do cambio.
+- **Queda:** nada desta rolda. O Pendente 7 das notas, que só levaba a rolda 120, saíu ao xuntar as dúas en
+  `develop`; o seu sitio en Feito leva esta rolda.

@@ -1838,7 +1838,7 @@ de pantalla de verdade, hai un guión para seguir a man:
 | 2.5.3 Etiqueta no nome | A | Arranxado | 1.118 controis cun nome que non contiña o que mostraban: contas entre parénteses, números de liña, o botón do menú co número de avisos. `audit:browser` e axe. |
 | 2.5.4 Activación por movemento | A | Non aplica | Nada responde a mover ou inclinar o teléfono. |
 | 2.5.7 Movementos de arrastre | AA | Arranxado | O mapa só se movía arrastrando: agora un toque leva ese punto ao centro. `audit:browser`. |
-| 2.5.8 Tamaño do obxectivo (mínimo) | AA | Arranxado | O × dos globos do mapa non chegaba aos 24 px. Por debaixo só quedan as ligazóns da atribución, dentro dunha liña de texto, que o criterio exime. |
+| 2.5.8 Tamaño do obxectivo (mínimo) | AA | Arranxado | O × dos globos do mapa non chegaba aos 24 px. Por debaixo só quedan as ligazóns da atribución, dentro dunha liña de texto, que o criterio exime, e o que asoma por baixo das suxestións abertas de Ruta, que tamén exime por estar tapado polo que abriu quen le. |
 | 3.1.1 Idioma da páxina | A | Cumpre | `lang` segue o idioma elixido, nos tres. `audit:browser`. |
 | 3.1.2 Idioma das partes | AA | Arranxado | Os avisos citados do operador e do Concello están en castelán e non o dicían; o × dos globos chamábase «Close popup». Os nomes de lugar quedan como os publica o operador: nomes propios, que o criterio exime. |
 | 3.2.1 Ao recibir o foco | A | Cumpre | O foco só abre as suxestións do propio campo. |
