@@ -17,7 +17,8 @@ import { SideNav } from './components/SideNav';
 import { MenuDrawer } from './components/MenuDrawer';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { useTripCompanion } from './hooks/useTripCompanion';
-import { useFavourites, useRecentStops } from './hooks/useStoredList';
+import { useFavourites, useRecentRoutes, useRecentStops } from './hooks/useStoredList';
+import type { Used } from './utils/places';
 import { langFromLocation, sideBySide, useTabRoute, type Screen } from './hooks/useTabRoute';
 import { useServiceAlerts } from './hooks/useServiceAlerts';
 import { useLargeText, useTheme } from './hooks/useTheme';
@@ -125,6 +126,10 @@ export default function App() {
   const [recentStopIds, rememberStop, clearRecentStops] = useRecentStops();
   const [favoriteStopIds, toggleFavoriteStop] = useFavourites('urbanos_lugo_fav_stops', stopIds);
   const [favoriteLineIds, toggleFavoriteLine] = useFavourites('urbanos_lugo_fav_lines', lineIds);
+  // Here and not in Ruta, so the search box at the top knows the trips too.
+  const recentRoutes = useRecentRoutes();
+  const [routes] = recentRoutes;
+  const used = useMemo<Used>(() => ({ stops: new Set([...favoriteStopIds, ...recentStopIds]), ends: routes.flatMap((route) => [route.from, route.to]) }), [favoriteStopIds, recentStopIds, routes]);
   // Kept on the device, like the feedback prompt's: closed for the session only, the banner came
   // back every night and with every reload, to say again what its reader already knew.
   const [isNightBannerDismissed, setIsNightBannerDismissed] = useState(() => readString('urbanos-lugo-night-banner-off') === '1');
@@ -302,6 +307,7 @@ export default function App() {
             onOpenQrScanner={() => setIsQrModalOpen(true)}
             onOpenMenu={() => setIsMenuOpen(true)}
             onOpenTab={goToTab}
+            used={used}
             alertCount={alerts.announcedIncidents}
           />
 
@@ -442,6 +448,8 @@ export default function App() {
                       go({ ...screen, ride: true }, true);
                     })}
                     changes={noticeChanges}
+                    recent={recentRoutes}
+                    used={used}
                     onOpenAlerts={openAlerts}
                     answerShown={screen.trip}
                     goingTo={screen.goingTo}

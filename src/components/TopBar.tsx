@@ -1,8 +1,9 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Landmark, MapPin, Menu, Navigation, QrCode, Search, Star, X } from 'lucide-react';
+import { History, Landmark, MapPin, Menu, Navigation, QrCode, Search, Star, X, type LucideIcon } from 'lucide-react';
 import { BUS_LINES, poleCode } from '../data/transitData';
 import { MAX_QUERY_LENGTH, calculateRelevanceScore, matchesQuery } from '../utils/searchUtils';
-import { getNearestStopToCoords, rankSites, rankStops } from '../utils/places';
+import { asAddress } from '../utils/addresses';
+import { getNearestStopToCoords, rankStops, usedEnds, usedFirst, usedSites, usedStop, type Used } from '../utils/places';
 import { BusLine, BusStop } from '../types';
 import { useT } from '../i18n';
 import { LineBadge } from './ui/LineBadge';
@@ -31,23 +32,37 @@ interface TopBarProps {
   alertCount: number;
   /** A screen asked for by name. */
   onOpenTab: (tab: Tab) => void;
+  /** What the reader used before, first in the rows. */
+  used: Used;
 }
 
-/** The rows the box offers for a query: the best six stops, four lines and three places (each with the stop that serves it and the walk to it). */
-function searchAll(q: string) {
+/**
+ * The rows the box offers for a query: the best six stops, four lines and three places (each with
+ * the stop that serves it and the walk to it), with what the reader used before first in each.
+ */
+function searchAll(q: string, used: Used) {
   if (!q) return { stops: [], lines: [], places: [] };
   return {
-    stops: rankStops(q)
-      .slice(0, 6)
-      .map((x) => x.stop),
+    stops: usedFirst(
+      rankStops(q).map((x) => x.stop),
+      (stop) => usedStop(used, stop),
+      (stop) => stop.name,
+      q,
+    ).slice(0, 6),
     lines: BUS_LINES.map((l) => ({ l, score: calculateRelevanceScore(l.name, l.number, l.id, q, l.description) }))
       .filter((x) => x.score > 0)
       .sort((a, b) => b.score - a.score)
       .slice(0, 4)
       .map((x) => x.l),
-    places: rankSites(q, 3).map((lm) => ({ lm, ...getNearestStopToCoords(lm.lat, lm.lng) })),
+    places: usedSites(q, 3, used).map((lm) => ({ lm, ...getNearestStopToCoords(lm.lat, lm.lng) })),
   };
 }
+
+/** The clock of «Vistas hai pouco» on a row the reader used before, in place of the row's own icon. */
+const KindIcon = ({ used, icon: Icon }: { used: boolean; icon: LucideIcon }) => {
+  const Shown = used ? History : Icon;
+  return <Shown className="h-4.5 w-4.5 shrink-0 text-ink-3" aria-hidden="true" />;
+};
 
 const Heading = ({ children }: { children: string }) => <div className="caps-label px-4 pb-1.5 pt-3 text-ink-3">{children}</div>;
 const Row = ({ onClick, children }: { onClick: () => void; children: ReactNode }) => (
@@ -60,7 +75,7 @@ const Row = ({ onClick, children }: { onClick: () => void; children: ReactNode }
  * One field for stops, lines and streets, with the QR scanner attached to it: standing at
  * a pole, scanning the sticker is the shortest path from "I am here" to "these are my times".
  */
-export function TopBar({ onSelectStop, onSelectLine, onSelectPlace, onShowPlace, placesOnMap = false, onOpenQrScanner, onOpenFavorites, savedCount, onOpenMenu, alertCount, onOpenTab }: TopBarProps) {
+export function TopBar({ onSelectStop, onSelectLine, onSelectPlace, onShowPlace, placesOnMap = false, onOpenQrScanner, onOpenFavorites, savedCount, onOpenMenu, alertCount, onOpenTab, used }: TopBarProps) {
   const t = useT();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -93,9 +108,10 @@ export function TopBar({ onSelectStop, onSelectLine, onSelectPlace, onShowPlace,
   useBackLayer(open && q.length > 0, () => setOpen(false));
   // The letter paints before the list does: the rows are built from a deferred copy of the query, at low priority.
   const dq = useDeferredValue(q);
-  // A street and a number asks for the doors; the rows are worked out again when they come.
-  const doors = useAddresses(dq);
-  const { stops, lines, places } = useMemo(() => searchAll(dq), [dq, doors]);
+  // A street and a number asks for the doors, and so does a door of a recent trip that the words
+  // answer; the rows are worked out again when they come.
+  const doors = useAddresses(usedEnds(used, dq).find((end) => asAddress(end)) ?? dq);
+  const { stops, lines, places } = useMemo(() => searchAll(dq, used), [dq, doors, used]);
   // The screens too, by their names: the notices and the fares were reached by the navigation
   // alone, and a set of pages needs a second way to each (WCAG 2.4.5).
   const screens = useMemo(() => (dq ? [...navSections(t), ...asideSections(t, 0)].filter((s) => matchesQuery(s.label, dq)) : []), [dq, t]);
@@ -196,10 +212,10 @@ export function TopBar({ onSelectStop, onSelectLine, onSelectPlace, onShowPlace,
           {stops.length > 0 && <Heading>{t.search.stops}</Heading>}
           {stops.map((stop) => (
             <Row key={stop.id} onClick={choose(() => onSelectStop(stop))}>
-              <MapPin className="h-4.5 w-4.5 shrink-0 text-ink-3" aria-hidden="true" />
+              <KindIcon used={usedStop(used, stop)} icon={MapPin} />
               {/* The name keeps 6rem and the pole code goes under it when both do not fit: at 200%
                   text the names spilled up to 130 px out of their box, over the code. */}
-              <NameStack name={stop.name} hint={`${stop.zone} · ${t.common.lines(stop.lines.length)}`} size="emph" floor />
+              <NameStack name={stop.name} hint={`${usedStop(used, stop) ? `${t.search.used} · ` : ''}${stop.zone} · ${t.common.lines(stop.lines.length)}`} size="emph" floor />
               <PoleCode code={poleCode(stop)} className="ml-auto" />
             </Row>
           ))}
@@ -221,8 +237,8 @@ export function TopBar({ onSelectStop, onSelectLine, onSelectPlace, onShowPlace,
             return (
               <div key={lm.name} className="flex items-center border-t border-line-soft pr-2">
                 <button onClick={placesOnMap ? toMap : toRoute} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 px-cap-4 py-3 text-left">
-                  <Landmark className="h-4.5 w-4.5 shrink-0 text-ink-3" aria-hidden="true" />
-                  <NameStack name={lm.name} hint={`${lm.instead ? `${t.search.notThisDoor(lm.instead)} · ` : ''}${t.search.nearestStop(stop.name, walkMeters)}`} size="emph" />
+                  <KindIcon used={lm.used} icon={Landmark} />
+                  <NameStack name={lm.name} hint={`${lm.used ? `${t.search.used} · ` : ''}${lm.instead ? `${t.search.notThisDoor(lm.instead)} · ` : ''}${t.search.nearestStop(stop.name, walkMeters)}`} size="emph" />
                 </button>
                 {placesOnMap ? (
                   <IconButton icon={Navigation} label={t.search.routeTo(lm.name)} title={t.search.routeTo(lm.name)} onClick={toRoute} />

@@ -59,6 +59,7 @@ export const en: Dict = {
     screens: 'Screens',
     nearestStop: (stop: string, metres: number) => `${stop} · ${metres} m walk`,
     notThisDoor: (asked: string) => `No number ${asked}: the nearest on the same side`,
+    used: 'In your history',
     seeOnMap: (place: string) => `Show ${place} on the map`,
     routeTo: (place: string) => `Route to ${place}`,
   },

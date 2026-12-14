@@ -73,7 +73,7 @@ import { POLE_SEEN_AT_OSM, at, councilRow } from './lib';
 import { suggestionsFor } from '../src/components/planner/PlaceField';
 import { byRank, fareFor, planTrips, MAX_HEADLINE_WALK_MIN, MAX_OPTIONS, TRANSFER_BUFFER_MIN, TRANSFER_BUFFER_ESTIMATED_MIN, WALK_MUST_BEAT_BUS_BY_MIN } from '../src/utils/planner';
 import { answerJob, rejoin } from '../src/utils/plannerJob';
-import { estimateWalk, getNearbyStops, rankLandmarks, rankSites, NEARBY_STOP_LIMIT_METRES, getNearestStopToCoords, findStop, resolveLocationQuery, QUICK_DESTINATIONS, LUGO_LANDMARKS, lineZones, mainZones, warmSearch, knowDoors } from '../src/utils/places';
+import { estimateWalk, getNearbyStops, rankLandmarks, rankSites, NEARBY_STOP_LIMIT_METRES, getNearestStopToCoords, findStop, resolveLocationQuery, QUICK_DESTINATIONS, LUGO_LANDMARKS, lineZones, mainZones, warmSearch, knowDoors, addressesLoaded, loadAddresses, usedSites, NOTHING_USED } from '../src/utils/places';
 import { busKey, directionBoardingAt, dueWatches, getArrivalsForStop, getNextLineDeparture, networkAtRest, nextServiceAtStop, rowKeys, timingPointStopCount } from '../src/utils/arrivals';
 import { busStopsInOrder, getScheduledBuses } from '../src/utils/vehicles';
 import { squaresOf } from './importSquares';
@@ -1008,6 +1008,50 @@ ok('a door found takes Ruta to it, and a stop typed whole is still the stop', ()
     assert(metresBetween(got.lat, got.lng, door.lat, door.lng) < 1, `«${q}» landed on ${got.name}, not on the door`);
   }
   assert.equal(resolveLocationQuery(stop.name)?.name, stop.name, 'a stop named after its street and number lost to the door');
+});
+
+ok('what the reader used comes first in Ruta, behind a name typed whole, and nothing is added that does not answer', () => {
+  // «fonte dos ranchos» is three poles: the one taken every day had to be picked out of them every time.
+  const poles = BUS_STOPS.filter((s) => s.name.startsWith('Fonte dos Ranchos'));
+  assert(poles.length >= 3, 'the Fonte dos Ranchos poles are no longer three');
+  const before = suggestionsFor('ranchos');
+  const mine = poles.find((s) => before.some((r) => r.id === s.id) && before[0].id !== s.id)!;
+  assert(mine, 'every pole but the first has left the suggestions');
+  const used = { stops: new Set([mine.id]), ends: [] };
+  const after = suggestionsFor('ranchos', used);
+  assert.equal(after[0].id, mine.id, 'the pole used before is not first');
+  assert(after[0].used && !after.slice(1).some((r) => r.used), 'the clock is on the wrong rows');
+  assert.deepEqual(after.map((r) => r.id).sort(), before.map((r) => r.id).sort(), 'the history added or dropped a row instead of ordering them');
+  // Typed whole, the place of that name, then the pole: «fonte dos ranchos» is also the square's landmark.
+  const square = suggestionsFor('fonte dos ranchos', used);
+  assert.equal(square[0].name, 'Fonte dos Ranchos', 'the landmark typed whole lost to a pole used before');
+  assert.equal(square[1].id, mine.id, 'the pole used before is not next after the name typed whole');
+  // Another pole typed whole is what was asked for.
+  const whole = poles.find((s) => s.id !== mine.id)!;
+  assert.equal(suggestionsFor(whole.name, used)[0].id, whole.id, 'a stop typed whole lost to one used before');
+  // A stop planned to by its name is the stop's row, once.
+  const byName = suggestionsFor('ranchos', { stops: new Set<string>(), ends: [mine.name] });
+  assert.equal(byName[0].id, mine.id, 'a stop that ended a trip is not first');
+  assert.equal(byName.filter((r) => r.name === mine.name).length, 1, 'a stop that ended a trip came twice');
+  // A door asked for once comes back at its street's words, where the search offers doors only to a number.
+  const trips = { stops: new Set<string>(), ends: ['Rúa da Raíña, 12', 'my_location'] };
+  const raina = suggestionsFor('raíña', trips);
+  assert.equal(raina[0].name, 'Rúa da Raíña, 12', 'the door of a recent trip is not first at its street');
+  assert(raina[0].used, 'the door of a recent trip has no clock');
+  assert(!suggestionsFor('hula', trips).some((r) => r.name === 'Rúa da Raíña, 12'), 'a place that does not answer the words was offered');
+  assert(!suggestionsFor('my', trips).some((r) => r.name === 'my_location'), 'the position token was offered as a place');
+});
+
+await okAsync('the search box puts the places of recent trips first, a door once its file is here', async () => {
+  const trips = { stops: new Set<string>(), ends: ['Rúa da Raíña, 12'] };
+  if (!addressesLoaded()) assert(!usedSites('raíña', 3, trips).some((s) => s.name === 'Rúa da Raíña, 12'), 'a door stood in the middle of its street before the doors came');
+  await loadAddresses();
+  const [first] = usedSites('raíña', 3, trips);
+  assert.equal(first?.name, 'Rúa da Raíña, 12', 'the door of a recent trip is not the first place');
+  assert(first.used, 'the door of a recent trip has no clock');
+  const door = findDoor(ADDRESSES.streets as unknown as AddressStreet[], 'raíña 12')!;
+  assert(metresBetween(first.lat, first.lng, door.lat, door.lng) < 1, 'the door of a recent trip is not where its door is');
+  assert.equal(usedSites('raíña', 3, NOTHING_USED).some((s) => s.name === 'Rúa da Raíña, 12'), false, 'a door was offered with no number and no history');
 });
 
 ok('the places import believes a chain and the health service over an old OSM point', () => {

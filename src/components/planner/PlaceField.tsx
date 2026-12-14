@@ -1,8 +1,8 @@
-import { LocateFixed, MapPin, X } from 'lucide-react';
+import { History, LocateFixed, MapPin, X } from 'lucide-react';
 import { useRef } from 'react';
 import { useT } from '../../i18n';
 import { MAX_QUERY_LENGTH, normalizeText } from '../../utils/searchUtils';
-import { rankLandmarks, rankPlaces, rankStops } from '../../utils/places';
+import { NOTHING_USED, rankLandmarks, rankPlaces, rankStops, usedEnds, usedFirst, usedName, usedStop, type Used } from '../../utils/places';
 import { PoleCode } from '../ui/PoleCode';
 import { asTyped, walkRows } from '../ui/controls';
 
@@ -15,20 +15,25 @@ export interface Suggestion {
   score: number;
   /** A door: the number asked for, when the street has none and this is the nearest on its side. */
   instead?: string;
+  /** Saved, opened lately, or an end of a trip planned lately (usedFirst). */
+  used?: boolean;
 }
 
 /**
  * The best eight stops, places and streets for what was typed, each name once: a row is picked by
  * its name, so a place and a street of one name were two rows of one answer. Two stops are told apart by their code.
+ * What the reader used before goes first, and an end of a recent trip that answers the query is
+ * offered even where the search would not find it, a door asked for without its number.
  */
-export function suggestionsFor(query: string): Suggestion[] {
+export function suggestionsFor(query: string, used: Used = NOTHING_USED): Suggestion[] {
   const q = query.trim();
   if (!q || q === 'my_location') return [];
   const offered = new Set<string>();
-  return [
-    ...rankStops(q).map(({ stop, score }): Suggestion => ({ id: stop.id, name: stop.name, code: stop.code, type: 'stop', score })),
-    ...rankLandmarks(q).map(({ landmark, score }, idx): Suggestion => ({ id: `lm-${idx}`, name: landmark.name, type: 'landmark', score })),
-    ...rankPlaces(q).map(({ place, score }, idx): Suggestion => ({ id: `pl-${idx}`, name: place.name, type: 'place', score, instead: place.instead })),
+  const rows = [
+    ...rankStops(q).map(({ stop, score }): Suggestion => ({ id: stop.id, name: stop.name, code: stop.code, type: 'stop', score, used: usedStop(used, stop) })),
+    ...rankLandmarks(q).map(({ landmark, score }, idx): Suggestion => ({ id: `lm-${idx}`, name: landmark.name, type: 'landmark', score, used: usedName(used, landmark.name) })),
+    ...rankPlaces(q).map(({ place, score }, idx): Suggestion => ({ id: `pl-${idx}`, name: place.name, type: 'place', score, instead: place.instead, used: usedName(used, place.name) })),
+    ...usedEnds(used, q).map((name, idx): Suggestion => ({ id: `used-${idx}`, name, type: 'place', score: 0, used: true })),
   ]
     .sort((a, b) => b.score - a.score)
     .filter(({ name, type }) => {
@@ -36,8 +41,8 @@ export function suggestionsFor(query: string): Suggestion[] {
       const again = offered.has(key);
       offered.add(key);
       return type === 'stop' || !again;
-    })
-    .slice(0, 8);
+    });
+  return usedFirst(rows, (row) => !!row.used, (row) => row.name, q).slice(0, 8);
 }
 
 interface PlaceFieldProps {
@@ -143,9 +148,15 @@ export function PlaceField({ id, role, value, display, placeholder, label, sugge
                   the same row at 320 px and every row an ellipsis at 200 %. And 44 px at least, like
                   every row a thumb picks from: at 36 they were the smallest thing a trip is asked with. */}
               <div className="flex min-w-0 items-center gap-2">
-                <MapPin className={`w-3.5 h-3.5 shrink-0 ${first ? 'text-accent' : 'text-warn-ink'}`} />
+                {/* The clock of «Vistas hai pouco» where the reader has been before, in the field's own colour. */}
+                {sug.used ? (
+                  <History className={`w-3.5 h-3.5 shrink-0 ${first ? 'text-accent' : 'text-warn-ink'}`} aria-hidden="true" />
+                ) : (
+                  <MapPin className={`w-3.5 h-3.5 shrink-0 ${first ? 'text-accent' : 'text-warn-ink'}`} />
+                )}
                 <span className="min-w-0 break-words font-bold text-ink">
                   {sug.name}
+                  {sug.used && <span className="sr-only">. {t.search.used}</span>}
                   {sug.instead && <span className="block font-normal text-ink-3">{t.search.notThisDoor(sug.instead)}</span>}
                 </span>
               </div>

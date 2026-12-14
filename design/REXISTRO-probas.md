@@ -8187,3 +8187,43 @@ unha contrastouse aquí coa súa fonte).
   84 baixo 44 px e o de menos de 48 px entre as barras, os mesmos que antes do cambio.
 - **Queda:** nada desta rolda. O Pendente 7 das notas, que só levaba a rolda 120, saíu ao xuntar as dúas en
   `develop`; o seu sitio en Feito leva esta rolda.
+
+## Rolda 122: o que xa usaches, primeiro na busca; e a man no «Enviar un erro» — 14 de decembro de 2026
+
+- **A pregunta:** ao escribir, que o xa usado saia arriba. «fonte dos ranchos» son tres postes (29-30, 42-43 e
+  8), máis o sitio, a praza e, dende a rolda 120, os portais: quen colle sempre o 42-43 escollíao entre todos.
+  Nin a caixa de arriba nin os campos de Ruta lían as listas que o móbil xa garda.
+- **O deseño, e o que cambiou da proposta:** propúxose tamén unha lista nova cos sitios escollidos arriba.
+  Quedou fóra: non se vería en ningures nin tería un «Borrar», e `PRIVACY.md` promete un para o escrito. O
+  usado sae do que xa se garda e xa se borra: as paradas gardadas (a estrela), as vistas hai pouco («Borrar»
+  baixo elas) e as orixes e os destinos das últimas catro rutas («Borrar» sobre elas). Un sitio buscado para ir
+  a el acaba nunha ruta; un mirado só no mapa non se lembra.
+- **O cambio:**
+  - `src/utils/places.ts`: `usedFirst` pon primeiro o escrito enteiro, despois o usado, despois o resto, cada
+    grupo na orde da busca: non engade nin quita filas. `usedEnds`, os extremos das rutas que casan co escrito
+    (sen a posición nin nomes de parada, que xa son filas de parada); `usedSites`, os sitios da caixa de arriba
+    con eses extremos primeiro, cada un onde Ruta o atopa, e un portal só cando o seu ficheiro xa está (se non,
+    estaría no medio da rúa): a caixa pídeo se un extremo usado é un portal.
+  - `App.tsx` garda as rutas recentes (antes en Ruta), para que a caixa de arriba tamén as coñeza.
+  - As filas: o reloxo de «Vistas hai pouco» (`History`) no canto do seu icona; arriba, «No teu historial» á
+    vista no seu texto; en Ruta, no nome accesible, para non alongar a lista.
+  - `.link` leva `cursor: pointer`: «Enviar un erro ou suxestión» e unha parada dentro dun aviso son `<button>`,
+    e o navegador amosaba a frecha onde os `<a>` do lado amosan a man.
+- **Comprobado na build, en 3044:**
+  - Arriba, cun viaxe gardado dende «Rúa da Raíña, 12», «raíña» dá primeiro ese portal: «En tu historial ·
+    Rda. Muralla 56 (Sindicatos) · a 328 m a pie». En Ruta, co 42-43 visto, «ranchos» dá primeiro o 42-43, co
+    reloxo (`lucide-rotate-ccw-clock`) e «En tu historial» no nome. «Enviar un error o sugerencia»: `cursor`
+    `pointer`. A consola, baleira.
+  - Dúas comprobacións novas: o orde en Ruta (o usado primeiro, o escrito enteiro diante, nada engadido nin
+    quitado, unha parada que rematou unha ruta unha soa vez, o portal dunha ruta en «raíña», nada que non case,
+    a posición nunca como sitio) e os sitios da caixa de arriba (o portal só co seu ficheiro, e onde está).
+    Primeiro fallou a de Ruta: «fonte dos ranchos» é tamén o nome enteiro dun sitio, que vai diante como debe;
+    a comprobación pasou a «ranchos» e garda as dúas regras.
+  - `lint`, 221 comprobacións (9,6 s, 8 copias), 26 políticas, `check:deep` e a `build`.
+  - `audit:browser` (estados da busca, de Ruta e das tarifas, dous novos: `paradas/busca usada` e
+    `ruta/suxestions usadas`): 96 medidas en 64 estados e 4 pasadas, 0 achados WCAG 2.2, en 154 s. Das barras
+    da casa, os mesmos 84 baixo 44 px e 1 de menos de 48 px que na rolda 121.
+- **Queda:**
+  - A cifra do README, «260 medicións de 174 estados», é da pasada enteira da rolda 104; as roldas 120 a 122
+    engadiron catro estados. Hai que poñela coa seguinte pasada enteira, nunha máquina tranquila.
+  - A cámara sen probar nun teléfono.

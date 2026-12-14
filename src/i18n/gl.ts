@@ -65,6 +65,8 @@ export const gl = {
     nearestStop: (stop: string, metres: number) => `${stop} · a ${metres} m a pé`,
     /** The number asked for is not on that street: the door shown is the nearest on its side. */
     notThisDoor: (asked: string) => `Non hai o ${asked}: o máis preto do mesmo lado`,
+    /** A row the reader used before: saved, opened lately, or an end of a recent trip. */
+    used: 'No teu historial',
     seeOnMap: (place: string) => `Ver ${place} no mapa`,
     routeTo: (place: string) => `Como chegar a ${place}`,
   },

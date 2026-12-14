@@ -33,6 +33,10 @@ typed your street, your street is what it holds. It is kept so you do not have t
 the same trip twice, it is capped at four, and "Borrar" beside the list removes it. As
 with everything above, nothing in this project reads it back out or sends it anywhere.
 
+The search box and Route's fields read the starred stops, the recent stops and these
+trips to put what you used before first among the rows that match what you type. That
+reading happens on the device, and nothing new is stored for it.
+
 Two more are kept in `sessionStorage`, which is different: it survives a reload and is
 gone when the tab closes.
 

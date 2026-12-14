@@ -10,7 +10,7 @@ import { Lang, translations } from '../i18n/translations';
 import { BusStop, BusLine } from '../types';
 import { beginsWithWords, matchesQuery, matchesWordsEitherWay, calculateRelevanceScore, normalizeText, prepareForSearch } from './searchUtils';
 import { getDistanceMeters } from './geo';
-import { findDoor, type AddressStreet, type Door } from './addresses';
+import { asAddress, findDoor, type AddressStreet, type Door } from './addresses';
 
 /**
  * The first guess at a walk, before the router answers: straight line x 1.35 at 75 m/min.
@@ -182,9 +182,12 @@ const streetPart = (q: string) => q.replace(/[\s,]+(?:n[º°o.]?\s*)?\d+\s*[a-z]
 const typedWhole = (name: string, q: string) => (normalizeText(name) === normalizeText(q) ? 1 : 0);
 
 /** Named points by relevance to a query, best first: the name's own match, else word by word. */
+/** How well a place's or a street's name answers what was typed: its words in order, or all of them in any order. */
+const nameScore = (name: string, q: string) => calculateRelevanceScore(name, '', '', q) || (matchesWordsEitherWay(name, q) ? 250 : 0);
+
 function rankNamed(list: Named[], q: string): { place: Named; score: number }[] {
   return list
-    .map((place) => ({ place, score: calculateRelevanceScore(place.name, '', '', q) || (matchesWordsEitherWay(place.name, q) ? 250 : 0) }))
+    .map((place) => ({ place, score: nameScore(place.name, q) }))
     .filter((c) => c.score > 0)
     .sort((a, b) => b.score - a.score || typedWhole(b.place.name, q) - typedWhole(a.place.name, q));
 }
@@ -324,6 +327,68 @@ export function rankSites(q: string, limit: number): Named[] {
     sites.push({ ...place, landmark });
   }
   return sites;
+}
+
+/**
+ * What the reader used before, read from the lists the device already keeps, each with its own way
+ * to empty it: the stops saved (the star) or opened lately («Borrar» under them), and the two ends
+ * of the trips planned lately as they were typed («Borrar» over them).
+ */
+export interface Used {
+  stops: ReadonlySet<string>;
+  ends: readonly string[];
+}
+export const NOTHING_USED: Used = { stops: new Set(), ends: [] };
+
+const sameName = (a: string, b: string) => normalizeText(a) === normalizeText(b);
+let stopNames: Set<string> | null = null;
+const isStopName = (name: string) => (stopNames ??= new Set(BUS_STOPS.map((s) => normalizeText(s.name)))).has(normalizeText(name));
+
+/** A stop saved, opened lately, or an end of a trip planned lately. */
+export const usedStop = (used: Used, stop: BusStop) => used.stops.has(stop.id) || used.ends.some((end) => sameName(end, stop.name));
+/** A place or a street that was an end of a trip planned lately. */
+export const usedName = (used: Used, name: string) => used.ends.some((end) => sameName(end, name));
+
+/**
+ * The ends of the trips planned lately that answer what was typed, best first, each once: a door
+ * asked for once, «Rúa da Raíña, 12», comes back at «raíña», where the search offers a door only
+ * to a number. Not the position (its token) and not a stop's name, which the stops' rows carry.
+ */
+export function usedEnds(used: Used, q: string): string[] {
+  const ends = new Map<string, string>();
+  for (const end of used.ends) if (end !== 'my_location' && !isStopName(end) && !ends.has(normalizeText(end))) ends.set(normalizeText(end), end);
+  return [...ends.values()]
+    .map((end) => ({ end, score: nameScore(end, q) }))
+    .filter((c) => c.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map((c) => c.end);
+}
+
+/**
+ * Rows used before first, behind only a name typed whole, each group in the search's own order:
+ * «fonte dos ranchos» is three poles, and the one taken every day is the one to pick. Nothing is
+ * added or left out here, and «Rúa Armórica 39» typed whole is still that stop first.
+ */
+export function usedFirst<T>(rows: readonly T[], used: (row: T) => boolean, name: (row: T) => string, q: string): T[] {
+  const whole = rows.filter((row) => typedWhole(name(row), q));
+  const rest = rows.filter((row) => !typedWhole(name(row), q));
+  return [...whole, ...rest.filter(used), ...rest.filter((row) => !used(row))];
+}
+
+/**
+ * The search box's places with the reader's own first: an end of a trip planned lately that
+ * answers the query, put where Ruta finds it. A door waits for the doors' file, or it would stand
+ * in the middle of its street.
+ */
+export function usedSites(q: string, limit: number, used: Used): (Named & { used: boolean })[] {
+  const ranked = rankSites(q, limit);
+  const mine = usedEnds(used, q).flatMap((end): Named[] => {
+    if (ranked.some((site) => sameName(site.name, end)) || (asAddress(end) && !addressesLoaded())) return [];
+    const at = resolveLocationQuery(end);
+    return at ? [{ name: end, lat: at.lat, lng: at.lng }] : [];
+  });
+  const marked = [...ranked, ...mine].map((site) => ({ ...site, used: usedName(used, site.name) }));
+  return usedFirst(marked, (site) => site.used, (site) => site.name, q).slice(0, limit);
 }
 
 /**

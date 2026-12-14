@@ -434,6 +434,15 @@ cando unha busca nomea unha rúa e un número; despois queda no móbil, como o r
 cando non hai rede. Ruta resólveo na páxina e pásallo ao seu worker, que non garda outra
 copia. Das 417 paradas, a metade ten un portal a menos de 19 m.
 
+**O que xa usaches, primeiro.** Na caixa de arriba e nos campos de Ruta, o que casa co
+escrito e xa usaches sobe ao principio, co reloxo de «Vistas hai pouco» e «No teu historial»
+no seu nome: as paradas gardadas e as vistas hai pouco, e as orixes e os destinos das últimas
+rutas. «ranchos» son tres postes de Fonte dos Ranchos, e o de todos os días vai primeiro; un
+portal xa pedido, «Rúa da Raíña, 12», volve en «raíña», sen o número. Non engade nada que non
+case nin pasa por riba do escrito enteiro: «Fonte dos Ranchos» segue sendo o sitio dese nome.
+Non garda nada novo: le as listas que o móbil xa tiña, e cada unha bórrase como sempre (a
+estrela, e «Borrar» nas paradas vistas e nas rutas).
+
 Cada sitio vén da fonte que mellor o garda, e non só de OpenStreetMap: dos 1.473 comercios
 que tiña OSM a un paseo dunha parada, 366 levaban sen tocarse dende antes de 2023, e un
 banco entre eles pechara había anos.

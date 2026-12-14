@@ -220,6 +220,12 @@ const REGULAR = {
   urbanos_lugo_fav_lines: JSON.stringify([BUS_LINES[0].id]),
   'urbanos-lugo-recent-stops': JSON.stringify([busiest[2].id]),
 };
+/** One of the three Fonte dos Ranchos poles seen lately, and a trip from a door: what the search puts first. */
+const USED_POLE = 'Fonte dos Ranchos 42-43';
+const USED = {
+  'urbanos-lugo-recent-stops': JSON.stringify([BUS_STOPS.find((s) => s.name === USED_POLE)!.id]),
+  'urbanos-lugo-recent-routes': JSON.stringify([{ from: 'Rúa da Raíña, 12', to: 'HULA' }]),
+};
 
 /* ------------------------------------------------------------------------------------- */
 /* The two API answers, as fixtures                                                      */
@@ -997,6 +1003,7 @@ export const words = (d: typeof gl) => ({
   operatorSays: d.arrivals.operatorSaysTitle,
   feedback: d.menu.reportProblem,
   notDoor4: d.search.notThisDoor('4'),
+  used: d.search.used,
 });
 type Words = ReturnType<typeof words>;
 export const DICT: Record<Lang, typeof gl> = { gl, es, en };
@@ -1068,6 +1075,18 @@ export const STATES: State[] = [
     name: 'busca portal',
     setup: `const i = document.getElementById('site-search'); if (!i) return 'no search box'; fill(i, 'raina 4'); await pause(1500); return true;`,
     expect: `return document.querySelector('header').innerText.includes(T.notDoor4) ? [] : ['a street and a number found no door, or did not say the 4 is missing'];`,
+  },
+  {
+    // What the reader used before goes first, with the clock: the door of a recent trip comes
+    // back at its street's words, its file fetched for it, and a stop seen lately leads its kind.
+    screen: 'paradas',
+    name: 'busca usada',
+    stored: USED,
+    setup: `const i = document.getElementById('site-search'); if (!i) return 'no search box'; fill(i, 'raíña'); await pause(1500); return true;`,
+    expect: `const t = document.querySelector('header').innerText, fails = [];
+      if (!t.includes('Rúa da Raíña, 12')) fails.push('the door of a recent trip is not among the places');
+      if (!t.includes(T.used)) fails.push('a row used before does not say so');
+      return fails;`,
   },
   {
     screen: 'paradas',
@@ -1208,6 +1227,16 @@ export const STATES: State[] = [
     name: 'suxestions curtas',
     setup: `const o = document.getElementById('input-origin-query'); if (!o) return 'no origin field'; fill(o, 'raíña'); await pause(700);
       if (!o.parentElement.querySelector('button + div button, div.absolute button')) return 'no suggestions'; return true;`,
+  },
+  {
+    // The pole seen lately first among the three of its name, with the clock and its words for the ear.
+    screen: 'ruta',
+    name: 'suxestions usadas',
+    stored: USED,
+    setup: `const o = document.getElementById('input-origin-query'); if (!o) return 'no origin field'; fill(o, 'ranchos'); await pause(700);
+      if (!o.parentElement.querySelector('div.absolute button')) return 'no suggestions'; return true;`,
+    expect: `const first = document.getElementById('input-origin-query').parentElement.querySelector('div.absolute button');
+      return first && first.textContent.includes(${JSON.stringify(USED_POLE)}) && first.textContent.includes(T.used) ? [] : ['the pole seen lately is not the first suggestion, or does not say it was used'];`,
   },
   { screen: 'ruta', name: 'planificada', setup: `${planned} return true;` },
   {

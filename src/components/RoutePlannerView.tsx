@@ -7,11 +7,11 @@ import type { PlanJob } from '../utils/plannerJob';
 import { askPlanner, Superseded } from './planner/askPlanner';
 import { changesNow, pastTimetable, runsUntil, setsOff, type NoticeChanges } from '../utils/noticeChanges';
 import { FARES, formatEuros, stopById } from '../data/transitData';
-import { doorFor, loadAddresses, resolveLocationQuery, QUICK_DESTINATIONS } from '../utils/places';
+import { doorFor, loadAddresses, resolveLocationQuery, QUICK_DESTINATIONS, type Used } from '../utils/places';
 import { asAddress } from '../utils/addresses';
 import { dayWord } from '../utils/serviceLabels';
 import { fetchWalkingPath, hopFromOrigin, walkHopKey, walkHopsOf, type Hop, type WalkPaths } from '../services/walkingPath';
-import { useRecentRoutes, type RecentRoute } from '../hooks/useStoredList';
+import type { useRecentRoutes, RecentRoute } from '../hooks/useStoredList';
 import { useWalkPaths } from '../hooks/useWalkPaths';
 import { useClock } from '../hooks/useClock';
 import { useShareLink } from '../hooks/useShareLink';
@@ -90,12 +90,16 @@ interface RoutePlannerViewProps {
   onEditTrip: () => void;
   /** Back to the answer from the form, unasked again. */
   onShowAnswer: (trip: Trip) => void;
+  /** The trips planned lately, kept by the app so the search box knows them too. */
+  recent: ReturnType<typeof useRecentRoutes>;
+  /** What the reader used before, first among the suggestions. */
+  used: Used;
 }
 
-export function RoutePlannerView({ onSelectStop, onSelectLine, destinationRequest, onStartTrip, changes = null, onOpenAlerts, answerShown, goingTo, onAnswer, onEditTrip, onShowAnswer }: RoutePlannerViewProps) {
+export function RoutePlannerView({ onSelectStop, onSelectLine, destinationRequest, onStartTrip, changes = null, onOpenAlerts, answerShown, goingTo, onAnswer, onEditTrip, onShowAnswer, recent, used }: RoutePlannerViewProps) {
   const t = useT();
   const lang = useLang();
-  const [recentRoutes, rememberRoute, clearRecentRoutes] = useRecentRoutes();
+  const [recentRoutes, rememberRoute, clearRecentRoutes] = recent;
   // The reader's last trip, or nothing: one example trip for everybody had to be cleared before
   // every other question.
   const [originQuery, setOriginQuery] = useState(() => recentRoutes[0]?.from ?? '');
@@ -110,7 +114,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
   const typing = activeInput === 'origin' ? originQuery : activeInput === 'dest' ? destQuery : '';
   const doorsHere = useAddresses(typing);
   useEffect(() => {
-    if (doorsHere && activeInput) setSuggestions(suggestionsFor(typing));
+    if (doorsHere && activeInput) setSuggestions(suggestionsFor(typing, used));
   }, [doorsHere]);
   const [timeMode, setTimeMode] = useState<'now' | 'depart' | 'arrive'>('now');
   const [timeValue, setTimeValue] = useState(clockNow);
@@ -455,11 +459,11 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
     open: activeInput === role,
     onChange: (next: string) => {
       (role === 'origin' ? setOriginQuery : setDestQuery)(next);
-      setSuggestions(suggestionsFor(next));
+      setSuggestions(suggestionsFor(next, used));
     },
     onFocus: () => {
       setActiveInput(role);
-      setSuggestions(suggestionsFor(value));
+      setSuggestions(suggestionsFor(value, used));
     },
     onPick: pick(role),
     onLeave: () => setActiveInput((current) => (current === role ? null : current)),

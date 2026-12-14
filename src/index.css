@@ -750,9 +750,11 @@
 
   /* A text link: label-size accent, semibold, underlined 2 px under its text. .link brings
      its own 44 px target; .link-text is the same words where a row or a padded box around them
-     is the target. A tone other than the accent is the caller's utility. */
+     is the target. A tone other than the accent is the caller's utility. The hand is .link's
+     own: on a <button> (the feedback line, a stop in a notice) the browser showed the arrow
+     where every <a> beside it shows the hand. */
   .link-text, .link { font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--font-weight-semibold); color: var(--c-accent); text-decoration-line: underline; text-underline-offset: var(--text-underline-offset-link); }
-  .link { display: inline-flex; min-height: var(--spacing-tap); align-items: center; }
+  .link { display: inline-flex; min-height: var(--spacing-tap); align-items: center; cursor: pointer; }
 
   /* The ~ ESTIMADO chip: the HORARIO OFICIAL chip's box (px-2 py-1) with its dashed edge
      taken out of the padding, so the two stand the same size side by side. */
