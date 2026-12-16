@@ -283,6 +283,18 @@ export const JOURNEYS: Journey[] = [
     answer: `labelled(T.arrivals.alarmOn)`,
     away: { tab: 'T.nav.map', still: `labelled(T.arrivals.alarmOn)`, what: 'the alarm set on the board' },
   },
+  {
+    // Location refused: the bell lit and went dark at once, and the reason was 441 px down the
+    // board, under the lines nearby. It is answered under the bell, in the stop's own header.
+    task: 'arrival alarm, location refused',
+    entry: 'board',
+    start: { stored: REGULAR },
+    steps: [
+      { tap: `[...document.querySelectorAll('main ul li button')].find(shown)`, wait: board },
+      { tap: `labelled(T.arrivals.alarmCta)`, wait: `[...document.querySelectorAll('main [role=status]')].some((n) => n.textContent.includes(T.arrivals.alarmDenied))` },
+    ],
+    answer: `[...document.querySelectorAll('main header *')].find((n) => shown(n) && n.children.length === 0 && n.textContent.includes(T.arrivals.alarmDenied))`,
+  },
 
   /* --- Back to the saved stops from a board: the app's own link, and the tab again --- */
   {

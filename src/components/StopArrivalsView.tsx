@@ -416,11 +416,29 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
             iconClassName={link.copied ? 'anim-tick-in text-official stroke-bold' : ''}
             onClick={shareStop}
           />
-          {/* The tick is the confirmation for the eye; this is the one for the ear. */}
+          {/* The tick is the confirmation for the eye; this is the one for the ear. So is a refused
+              location: the bell lights and goes dark at once, and the reason must be heard too. */}
           <span role="status" className="sr-only">
-            {link.copied ? t.arrivals.copied : ''}
+            {link.copied ? t.arrivals.copied : (alarmError ?? '')}
           </span>
         </ActionRow>
+        {/* Under the bell that set it. Below the view toggle, a notice and the lines nearby, a
+            refused location was 441 px down: the bell went on and off and the reason went unseen. */}
+        {(alarmOn || alarmError) && (
+          <Notice role={alarmFired ? 'alert' : undefined}>
+            {alarmError ? (
+              alarmError
+            ) : alarmFired ? (
+              <span className="font-semibold">{t.arrivals.alarmFired(selectedStop.name)}</span>
+            ) : (
+              <>
+                {t.arrivals.alarmWatching(ALARM_RADIUS_M)}
+                {alarmDistance !== null && <span className="tnum ml-1 font-semibold">({alarmDistance} m)</span>}
+                <span className="mt-1 block text-ink-3">{t.arrivals.alarmForeground}</span>
+              </>
+            )}
+          </Notice>
+        )}
       </header>
 
       {/* Folded to its heading and what changes at this very stop, which the rows below also
@@ -490,22 +508,6 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
             {t.arrivals.backToNow}
           </button>
         </div>
-      )}
-
-      {(alarmOn || alarmError) && (
-        <Notice role={alarmFired ? 'alert' : undefined} className="mt-3">
-          {alarmError ? (
-            alarmError
-          ) : alarmFired ? (
-            <span className="font-semibold">{t.arrivals.alarmFired(selectedStop.name)}</span>
-          ) : (
-            <>
-              {t.arrivals.alarmWatching(ALARM_RADIUS_M)}
-              {alarmDistance !== null && <span className="tnum ml-1 font-semibold">({alarmDistance} m)</span>}
-              <span className="mt-1 block text-ink-3">{t.arrivals.alarmForeground}</span>
-            </>
-          )}
-        </Notice>
       )}
 
       {link.failedUrl && (
