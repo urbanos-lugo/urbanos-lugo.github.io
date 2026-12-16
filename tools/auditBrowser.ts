@@ -1004,12 +1004,15 @@ export const words = (d: typeof gl) => ({
   feedback: d.menu.reportProblem,
   notDoor4: d.search.notThisDoor('4'),
   used: d.search.used,
+  eraseAll: d.settings.eraseAll,
+  erased: d.settings.erased,
+  undo: d.planner.undoClear,
 });
 type Words = ReturnType<typeof words>;
 export const DICT: Record<Lang, typeof gl> = { gl, es, en };
 
 export interface State {
-  screen: 'paradas' | 'linhas' | 'mapa' | 'ruta' | 'avisos' | 'tarifas';
+  screen: 'paradas' | 'linhas' | 'mapa' | 'ruta' | 'avisos' | 'tarifas' | 'axustes';
   name: string;
   /** In the page; returns true, or what could not be found. Gets the interface words as T. */
   setup?: string;
@@ -1324,6 +1327,20 @@ export const STATES: State[] = [
     expect: `return [...document.querySelectorAll('main [role=status], main [aria-live]')].some((n) => n.textContent.trim()) ? [] : ['the check in progress is not announced'];`,
   },
   { screen: 'tarifas', name: 'tarifas' },
+  // The settings with something kept: the counts, the code for another phone and the one button that clears it all.
+  { screen: 'axustes', name: 'axustes', stored: REGULAR },
+  {
+    // Cleared: the four lists gone from the device, the same button now undoing it, and said to the ear.
+    screen: 'axustes',
+    name: 'borrado',
+    stored: REGULAR,
+    setup: `if (!press(seeText(T.eraseAll))) return 'no erase button'; await pause(400); return true;`,
+    expect: `const fails = [];
+      if (['urbanos_lugo_fav_stops', 'urbanos_lugo_fav_lines', 'urbanos-lugo-recent-stops'].some((k) => localStorage.getItem(k) !== null)) fails.push('a list is still on the device after clearing it all');
+      if (document.activeElement?.textContent.trim() !== T.undo) fails.push('the focus is not on the button, turned to undo');
+      if (![...document.querySelectorAll('main [role=status]')].some((n) => n.textContent.includes(T.erased))) fails.push('clearing it all is not announced');
+      return fails;`,
+  },
   // The feedback form, sent empty: the dialog and its error in one state. It shipped with no state
   // of its own, the one dialog the audit never opened. Nothing is sent: the length is checked first.
   {

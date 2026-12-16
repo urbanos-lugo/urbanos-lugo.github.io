@@ -68,7 +68,7 @@ function LinkQr({ link }: { link: string }) {
 }
 
 /** The saved stops and lines as a code and a link for another phone (links.ts savedLink). */
-function MoveToPhone({ stops, lines }: Saved) {
+export function MoveToPhone({ stops, lines }: Saved) {
   const t = useT();
   const share = useShareLink();
   const link = savedLink(new URL(import.meta.env.BASE_URL, window.location.origin).href, { stops, lines });

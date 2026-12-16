@@ -1,12 +1,12 @@
 import { asideSections, navSections, type Tab } from './navSections';
 import { tabLink } from '../hooks/useTabRoute';
 import { useLang, useT } from '../i18n';
-import { Settings, type SettingsProps } from './ui/Settings';
+import { LanguageChoice, type SettingsProps } from './ui/Settings';
 import { CountBadge } from './ui/CountBadge';
 import { OnTripMark } from './ui/OnTripMark';
 import { Wordmark } from './ui/Wordmark';
 
-interface SideNavProps extends SettingsProps {
+interface SideNavProps extends Pick<SettingsProps, 'start' | 'setLang'> {
   activeTab: Tab;
   setActiveTab: (tab: Tab) => void;
   /** To the first screen of the tab the app opens on. */
@@ -20,7 +20,7 @@ const row = (on: boolean) => `flex h-tap items-center gap-3 rounded-control px-3
 
 /**
  * The desktop shell's left rail: the same four destinations as the phone's bottom bar,
- * where a pointer lives instead of where a thumb reaches, with the settings at its foot.
+ * where a pointer lives instead of where a thumb reaches, with the language at its foot.
  * Never rendered below lg.
  */
 export function SideNav({ activeTab, setActiveTab, onHome, alertCount, tripActive = false, ...settings }: SideNavProps) {
@@ -58,7 +58,7 @@ export function SideNav({ activeTab, setActiveTab, onHome, alertCount, tripActiv
       </div>
 
       <div className="mt-auto flex flex-col gap-3 border-t border-line p-3.5">
-        <Settings {...settings} />
+        <LanguageChoice setLang={settings.setLang} />
         <p className="px-1 text-note text-ink-3">{t.menu.sourceShort}</p>
       </div>
     </aside>

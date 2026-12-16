@@ -8,6 +8,7 @@ import { RoutePlannerView } from './components/RoutePlannerView';
 import { TripCompanionView } from './components/TripCompanionView';
 import { AlertsView } from './components/AlertsView';
 import { FaresView } from './components/FaresView';
+import { SettingsView, type SavedLists } from './components/SettingsView';
 import { FavoritesDrawer } from './components/FavoritesDrawer';
 import { FeedbackModal } from './components/FeedbackModal';
 import { QrScannerModal } from './components/QrScannerModal';
@@ -28,7 +29,7 @@ import { BUS_STOPS, BUS_LINES, stopById } from './data/transitData';
 import { PATHS, isCrawler, pickLang, type Tab } from './routes';
 import { navSections, type NavTab } from './components/navSections';
 import { pageHead } from './seo';
-import { networkAtRest } from './utils/arrivals';
+import { DEFAULT_WATCH_LEAD, networkAtRest, watchLeadFrom, type WatchLead } from './utils/arrivals';
 import { warmSearch } from './utils/places';
 import { dayWord } from './utils/serviceLabels';
 import { readString, writeString } from './utils/storage';
@@ -124,19 +125,40 @@ export default function App() {
   // The stops tab opens on the saved-stops home; choosing a stop anywhere switches it to that stop's board.
   const boardStop = screen.stop ? stopById(screen.stop) : undefined;
   const [recentStopIds, rememberStop, clearRecentStops] = useRecentStops();
-  const [favoriteStopIds, toggleFavoriteStop] = useFavourites('urbanos_lugo_fav_stops', stopIds);
-  const [favoriteLineIds, toggleFavoriteLine] = useFavourites('urbanos_lugo_fav_lines', lineIds);
+  const [favoriteStopIds, toggleFavoriteStop, clearFavoriteStops] = useFavourites('urbanos_lugo_fav_stops', stopIds);
+  const [favoriteLineIds, toggleFavoriteLine, clearFavoriteLines] = useFavourites('urbanos_lugo_fav_lines', lineIds);
   // Here and not in Ruta, so the search box at the top knows the trips too.
   const recentRoutes = useRecentRoutes();
-  const [routes] = recentRoutes;
+  const [routes, rememberRoute, clearRoutes] = recentRoutes;
+  const saved: SavedLists = { stops: favoriteStopIds, lines: favoriteLineIds, recentStops: recentStopIds, recentRoutes: routes };
+  const eraseSaved = () => {
+    clearFavoriteStops();
+    clearFavoriteLines();
+    clearRecentStops();
+    clearRoutes();
+  };
+  // Put back in the order they were kept: the stars in theirs, the recent lists oldest first, so the newest ends on top.
+  const restoreSaved = (lists: SavedLists) => {
+    lists.stops.forEach(toggleFavoriteStop);
+    lists.lines.forEach(toggleFavoriteLine);
+    [...lists.recentStops].reverse().forEach(rememberStop);
+    [...lists.recentRoutes].reverse().forEach(rememberRoute);
+  };
+  const [watchLead, setWatchLeadNow] = useState<WatchLead>(() => watchLeadFrom(readString('urbanos-lugo-watch-lead')));
+  const setWatchLead = (minutes: WatchLead) => {
+    setWatchLeadNow(minutes);
+    writeString('urbanos-lugo-watch-lead', minutes === DEFAULT_WATCH_LEAD ? null : String(minutes));
+  };
   const used = useMemo<Used>(() => ({ stops: new Set([...favoriteStopIds, ...recentStopIds]), ends: routes.flatMap((route) => [route.from, route.to]) }), [favoriteStopIds, recentStopIds, routes]);
   // Kept on the device, like the feedback prompt's: closed for the session only, the banner came
   // back every night and with every reload, to say again what its reader already knew.
   const [isNightBannerDismissed, setIsNightBannerDismissed] = useState(() => readString('urbanos-lugo-night-banner-off') === '1');
-  const dismissNightBanner = () => {
-    setIsNightBannerDismissed(true);
-    writeString('urbanos-lugo-night-banner-off', '1');
+  // Shown again from the settings: closed once, it had no way back.
+  const setNightBanner = (shown: boolean) => {
+    setIsNightBannerDismissed(!shown);
+    writeString('urbanos-lugo-night-banner-off', shown ? null : '1');
   };
+  const dismissNightBanner = () => setNightBanner(false);
   // Stops and lines another phone handed over (links.ts savedLink), from the link this page
   // opened on or from the scanner: offered in the saved panel, never added unasked.
   const [incoming, setIncoming] = useState<Saved | null>(() => savedFromLink(window.location.href));
@@ -192,7 +214,7 @@ export default function App() {
   const titledLine = activeTab === 'lines' ? screen.line : undefined;
   const screenTitle = titledLine
     ? pageHead(PATHS.lines, lang, titledLine).title
-    : ({ stops: t.nav.stops, lines: t.nav.lines, map: t.nav.map, plan: t.nav.plan, info: t.menu.alerts, fares: t.menu.fares } satisfies Record<Tab, string>)[activeTab];
+    : ({ stops: t.nav.stops, lines: t.nav.lines, map: t.nav.map, plan: t.nav.plan, info: t.menu.alerts, fares: t.menu.fares, settings: t.menu.settings } satisfies Record<Tab, string>)[activeTab];
   useEffect(() => {
     document.documentElement.lang = lang;
     document.title = pageHead(activeTab === 'stops' ? '' : PATHS[activeTab], lang, titledLine).title;
@@ -294,7 +316,7 @@ export default function App() {
         <a href="#contido" className="sr-only focus:not-sr-only focus:absolute focus:z-dialog focus:m-2 focus:rounded-tag focus:bg-accent focus:px-3 focus:py-2 focus:text-body focus:font-bold focus:text-on-accent">
           {t.nav.skipToContent}
         </a>
-        <SideNav activeTab={activeTab} setActiveTab={goToTab} onHome={goHome} alertCount={alerts.announcedIncidents} tripActive={companion.trip !== null} setLang={setLang} theme={theme} setTheme={setTheme} largeText={largeText} setLargeText={setLargeText} start={start} setStart={setStart} />
+        <SideNav activeTab={activeTab} setActiveTab={goToTab} onHome={goHome} alertCount={alerts.announcedIncidents} tripActive={companion.trip !== null} setLang={setLang} start={start} />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar
             onOpenFavorites={() => setIsFavoritesOpen(true)}
@@ -392,6 +414,7 @@ export default function App() {
                       onPlanTo={(stop) => planTo(stop.name)}
                       onOpenFeedback={openFeedback}
                       deferMiniMap={!boardStop && !stopWasChosen}
+                      watchLead={watchLead}
                     />
                   </Pane>
                 </div>
@@ -465,13 +488,31 @@ export default function App() {
               )}
               {activeTab === 'info' && <AlertsView alerts={alerts} changes={noticeChanges} favoriteStopIds={favoriteStopIds} onSelectStop={selectStop} />}
               {activeTab === 'fares' && <FaresView onOpenLine={openLine} onOpenFeedback={() => openFeedback()} />}
+              {activeTab === 'settings' && (
+                <SettingsView
+                  theme={theme}
+                  setTheme={setTheme}
+                  largeText={largeText}
+                  setLargeText={setLargeText}
+                  setLang={setLang}
+                  start={start}
+                  setStart={setStart}
+                  watchLead={watchLead}
+                  setWatchLead={setWatchLead}
+                  nightBanner={!isNightBannerDismissed}
+                  setNightBanner={setNightBanner}
+                  saved={saved}
+                  onEraseSaved={eraseSaved}
+                  onRestoreSaved={restoreSaved}
+                />
+              )}
             </ErrorBoundary>
           </main>
 
           <BottomNav activeTab={activeTab} setActiveTab={goToTab} tripActive={companion.trip !== null} />
         </div>
 
-        <MenuDrawer open={isMenuOpen} onClose={() => setIsMenuOpen(false)} onOpenTab={goToTab} onHome={goHome} alertCount={alerts.announcedIncidents} onOpenFeedback={() => openFeedback()} setLang={setLang} theme={theme} setTheme={setTheme} largeText={largeText} setLargeText={setLargeText} start={start} setStart={setStart} />
+        <MenuDrawer open={isMenuOpen} onClose={() => setIsMenuOpen(false)} onOpenTab={goToTab} onHome={goHome} alertCount={alerts.announcedIncidents} onOpenFeedback={() => openFeedback()} setLang={setLang} start={start} />
         <FavoritesDrawer
           isOpen={isFavoritesOpen}
           onClose={() => setIsFavoritesOpen(false)}

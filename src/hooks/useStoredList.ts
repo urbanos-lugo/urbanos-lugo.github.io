@@ -39,7 +39,7 @@ export function useRecent<T>(
  * Starred ids, filtered against the ids that currently exist: a rebuilt dataset changes
  * stop ids, and stale ones kept inflating the badge over a drawer showing fewer.
  */
-export function useFavourites(key: StorageKey, known: Set<string>): [string[], (id: string) => void] {
+export function useFavourites(key: StorageKey, known: Set<string>): [string[], (id: string) => void, () => void] {
   const [ids, setIds] = useState<string[]>(() => {
     const stored = readJson<unknown>(key, []);
     return Array.isArray(stored) ? stored.filter((id): id is string => typeof id === 'string' && known.has(id)) : [];
@@ -55,7 +55,12 @@ export function useFavourites(key: StorageKey, known: Set<string>): [string[], (
     [key, known],
   );
 
-  return [ids, toggle];
+  const clear = useCallback(() => {
+    setIds([]);
+    writeJson(key, null);
+  }, [key]);
+
+  return [ids, toggle, clear];
 }
 
 /**

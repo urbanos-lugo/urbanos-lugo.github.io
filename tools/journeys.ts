@@ -827,6 +827,18 @@ export const JOURNEYS: Journey[] = [
     steps: [{ tap: `labelled(T.menu.open)`, wait: `css('[role=dialog][aria-modal=true]')` }, { tap: `all().filter(shown).find((b) => b.closest('[role=dialog]') && b.textContent.trim() === 'EN')`, wait: `document.documentElement.lang === 'en'` }],
     answer: `css('[role=dialog][aria-modal=true]')`,
   },
+  {
+    // The larger text, out of the menu since the settings have their own screen: one row more to find it.
+    task: 'larger text',
+    entry: 'menu',
+    start: {},
+    steps: [
+      { tap: `labelled(T.menu.open)`, wait: `css('[role=dialog][aria-modal=true]')` },
+      { tap: `all().filter(shown).find((a) => a.closest('[role=dialog]') && a.textContent.includes(T.menu.settings))`, wait: `!css('[role=dialog][aria-modal=true]') && [...document.querySelectorAll('main [role=group]')].find(shown)` },
+      { tap: `[...document.querySelectorAll('main [role=group] button')].find((b) => shown(b) && b.textContent.trim() === T.menu.textLarge)`, wait: `document.documentElement.classList.contains('text-large')` },
+    ],
+    answer: `[...document.querySelectorAll('main [role=group] button[aria-pressed=true]')].find((b) => shown(b) && b.textContent.trim() === T.menu.textLarge)`,
+  },
 ];
 
 /* ------------------------------------------------------------------------------------- */

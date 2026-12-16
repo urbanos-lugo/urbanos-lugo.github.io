@@ -119,13 +119,19 @@ export function canonicalUrl(site: string, route: string, lang: PathLang = 'gl',
 }
 
 /**
+ * A page that answers at its address, for the back gesture and a reload, but is nothing to
+ * find in a search: the settings say nothing about the buses. Out of the sitemap, and noindex.
+ */
+export const UNLISTED: readonly string[] = [PATHS.settings];
+
+/**
  * Ninety entries: in each language, the root, the five tabs that are not the root by another
- * name, and the 24 lines' pages.
+ * name nor unlisted, and the 24 lines' pages.
  */
 export function sitemapXml(site: string, paths: string[] = SITE_PATHS, langs: PathLang[] = SITE_LANGS, lines: string[] = LINE_PAGES.map((l) => l.id)): string {
   const urls = langs
     .flatMap((lang) => [
-      ...paths.filter((p) => canonicalUrl(site, p, lang) === routeUrl(site, p, lang)).map((p) => routeUrl(site, p, lang)),
+      ...paths.filter((p) => !UNLISTED.includes(p) && canonicalUrl(site, p, lang) === routeUrl(site, p, lang)).map((p) => routeUrl(site, p, lang)),
       ...lines.map((line) => routeUrl(site, PATHS.lines, lang, line)),
     ])
     .map((url) => `  <url><loc>${url}</loc></url>`)
@@ -182,6 +188,11 @@ const HEADS: Record<PathLang, { root: PageHead; tabs: Record<Tab, PageHead> }> =
         description:
           'Non oficial. Tarifas do bus urbano de Lugo tal como as publica buslugo.com: billete ordinario, bono ordinario, bono social e tarxeta TMG.',
       },
+      settings: {
+        title: 'Axustes da app do bus urbano de Lugo | Urbanos de Lugo',
+        description:
+          'Non oficial. Aparencia, tamaño do texto, idioma, avisos e o que garda no móbil a app do bus urbano de Lugo. Nada sae do teléfono.',
+      },
     },
   },
   es: {
@@ -221,6 +232,11 @@ const HEADS: Record<PathLang, { root: PageHead; tabs: Record<Tab, PageHead> }> =
         description:
           'No oficial. Tarifas del bus urbano de Lugo tal como las publica buslugo.com: billete ordinario, bono ordinario, bono social y tarjeta TMG.',
       },
+      settings: {
+        title: 'Ajustes de la app del bus urbano de Lugo | Urbanos de Lugo',
+        description:
+          'No oficial. Apariencia, tamaño del texto, idioma, avisos y lo que guarda en el móvil la app del bus urbano de Lugo. Nada sale del teléfono.',
+      },
     },
   },
   en: {
@@ -259,6 +275,11 @@ const HEADS: Record<PathLang, { root: PageHead; tabs: Record<Tab, PageHead> }> =
         title: 'Lugo city bus fares | Urbanos de Lugo',
         description:
           'Unofficial. Lugo city bus fares as buslugo.com publishes them: single ticket, ordinary pass, social pass and the TMG card.',
+      },
+      settings: {
+        title: 'Lugo city bus app settings | Urbanos de Lugo',
+        description:
+          'Unofficial. Appearance, text size, language, alerts and what the Lugo city bus app keeps on your phone. Nothing leaves the phone.',
       },
     },
   },
@@ -302,9 +323,9 @@ const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '
 const OG_LOCALE: Record<PathLang, string> = { gl: 'gl_ES', es: 'es_ES', en: 'en_GB' };
 
 const TAB_BREADCRUMB: Record<PathLang, Record<Tab, string>> = {
-  gl: { stops: 'Paradas', lines: 'Liñas', map: 'Mapa', plan: 'Ruta', info: 'Avisos', fares: 'Tarifas' },
-  es: { stops: 'Paradas', lines: 'Líneas', map: 'Mapa', plan: 'Ruta', info: 'Avisos', fares: 'Tarifas' },
-  en: { stops: 'Stops', lines: 'Lines', map: 'Map', plan: 'Route', info: 'Notices', fares: 'Fares' },
+  gl: { stops: 'Paradas', lines: 'Liñas', map: 'Mapa', plan: 'Ruta', info: 'Avisos', fares: 'Tarifas', settings: 'Axustes' },
+  es: { stops: 'Paradas', lines: 'Líneas', map: 'Mapa', plan: 'Ruta', info: 'Avisos', fares: 'Tarifas', settings: 'Ajustes' },
+  en: { stops: 'Stops', lines: 'Lines', map: 'Map', plan: 'Route', info: 'Notices', fares: 'Fares', settings: 'Settings' },
 };
 
 const LINE_BREADCRUMB: Record<PathLang, (label: string) => string> = {
@@ -355,7 +376,7 @@ export function pageHtml(html: string, route: string, site: string | null, lang:
   const out = html
     .replace(/<html lang="[^"]*"/, () => `<html lang="${lang}"`)
     .replace(/<title>[^<]*<\/title>/, () => `<title>${title}</title>`)
-    .replace(/(<meta name="description" content=")[^"]*/, (_, open: string) => open + description)
+    .replace(/(<meta name="description" content=")[^"]*/, (_, open: string) => (UNLISTED.includes(route) && !line ? '<meta name="robots" content="noindex" />\n    ' : '') + open + description)
     .replace(/(<meta property="og:title" content=")[^"]*/, (_, open: string) => open + title)
     .replace(/(<meta property="og:description" content=")[^"]*/, (_, open: string) => open + description)
     .replace(/<meta property="og:locale" content="[^"]*" \/>(\s*<meta property="og:locale:alternate" content="[^"]*" \/>)*/, () =>

@@ -168,6 +168,8 @@ Dous avisos, os dous opcionais:
   nos tres idiomas), e só a campá a 320 px, co texto grande ou en «Por liña», sempre co
   nome enteiro para o lector de pantalla—, para non perder o bus por despiste. Avisa dese
   bus e de ningún outro da súa liña, aínda que mentres se mire o taboleiro doutra hora.
+  Os cinco minutos poden ser tres ou dez en **Axustes** («Avisarme antes do bus»), e o
+  botón di os que se escolleron.
 - **"Avisarme ao chegar"**, que soa ao achegarte a menos de 300 m da parada elixida,
   para non pasarte de largo.
 
@@ -199,7 +201,16 @@ O QR debúxase no propio teléfono (`uqr`, un anaco de 10 KB que se carga ao abr
 hai algunha gardada). Nun iPhone, a app instalada na pantalla de inicio non comparte o que
 garda con Safari: alí a ligazón pégase no campo do lector QR.
 
-Quen vai sempre directo a outra pestana pode escollela no menú, en **Abrir en**
+**Axustes** é unha pantalla propia, no menú do móbil e ao pé do rail do escritorio, xunto
+a Avisos e Tarifas: aparencia, tamaño do texto, idioma e pestana de entrada; os minutos do
+aviso dunha saída e se se ve a franxa nocturna de «sen servizo»; e o que garda este móbil,
+contado (paradas e liñas gardadas, paradas vistas hai pouco, rutas recentes), co código
+para pasar as gardadas a outro teléfono e «Borrar todo o gardado», que se volve
+«Desfacer» mentres a pantalla segue aberta, como «Borrar» nas vistas hai pouco. Ao pé, a
+versión. O idioma queda ademais no menú e no rail: quen non le o idioma en que está a app
+ten que dar con el sen ler unha palabra.
+
+Quen vai sempre directo a outra pestana pode escollela en **Axustes**, en **Abrir en**
 (Paradas, Liñas, Mapa ou Ruta): o enderezo de entrada, e a app instalada, abren nela, e o nome
 da app, no menú do móbil e na barra do escritorio, leva á súa primeira pantalla. Só
 se garda a escolla, neste dispositivo, e unha ligazón que nomea unha pestana, unha parada
@@ -1025,11 +1036,12 @@ non chama ningunha.
 │   │   │   ├── OnTripMark.tsx      o punto da viaxe en curso, na barra e no rail
 │   │   │   ├── Wordmark.tsx        o nome da app á cabeza da navegación
 │   │   │   ├── AboutProject.tsx    non oficial, privacidade, código e contacto, ao pé do menú e en Tarifas e info
-│   │   │   └── Settings.tsx        tema, tamaño do texto, idioma e a pestana de entrada, os mesmos no menú e no rail
+│   │   │   └── Settings.tsx        as filas de escoller: tema, tamaño do texto, idioma (tamén no menú e no rail) e a pestana de entrada
 │   │   ├── TopBar.tsx              buscador único + escáner QR
 │   │   ├── BottomNav.tsx           navegación en móbil
 │   │   ├── SideNav.tsx             rail de navegación en escritorio
-│   │   ├── MenuDrawer.tsx          idioma, tema, tamaño do texto, pestana de entrada, avisos e tarifas (móbil)
+│   │   ├── MenuDrawer.tsx          avisos, tarifas, axustes e o idioma (móbil)
+│   │   ├── SettingsView.tsx        Axustes: pantalla, avisos, o gardado no móbil e a versión
 │   │   ├── StopHome.tsx            gardadas, vistas hai pouco e preto de min
 │   │   ├── StopArrivalsView.tsx    taboleiro de chegadas
 │   │   ├── LinesView.tsx           liñas e horarios
@@ -1310,7 +1322,7 @@ A regra chega a todas as pantallas, non só ao taboleiro:
 - **O aviso «Sen servizo»** sae das mesmas expedicións que len os taboleiros, e o primeiro
   bus é o do día en que circula, con `~` se a súa primeira parada non é punto horario.
   Pechado co seu ✕ non volve saír, nin outra noite: queda gardado no dispositivo
-  ([PRIVACY.md](PRIVACY.md)). Pechado só para esa visita, volvía con cada recarga.
+  ([PRIVACY.md](PRIVACY.md)), ata que se volve amosar en **Axustes**. Pechado só para esa visita, volvía con cada recarga.
 
 Cando non hai saídas no horizonte —ás 03:00, ou un domingo cedo— o taboleiro non queda
 só cun «non hai saídas programadas»: di cal é a seguinte, a que hora, con que destino e que
@@ -1752,7 +1764,7 @@ base de 16), así que o axuste de tamaño de letra do sistema operativo funciona
 a aplicación en lugar de quedar conxelado en píxeles. `prefers-reduced-motion` desactiva
 transicións e animacións.
 
-**Tamaño do texto.** O menú, e o rail no escritorio, teñen «Tamaño do texto»: Normal ou
+**Tamaño do texto.** Axustes ten «Tamaño do texto»: Normal ou
 Grande. Grande pon a raíz da páxina ao 125 % (`--root-text-large`, un paso da escala), e
 como todos os tamaños e todas as áreas de toque están en `rem`, sobe a páxina enteira: o
 corpo pasa de 15 a 18,75 px, medidos no navegador. Por ser unha porcentaxe, súmase ao axuste
@@ -1950,7 +1962,7 @@ Medido a 390 px: a resposta empeza no píxel 103, e a pantalla de ruta mide 3,18
 de alto. O que queda é o itinerario paso a paso, que é unha lista.
 
 **Escritorio (`lg` en diante).** Rail esquerdo fixo con os catro destinos etiquetados e,
-ao pé, avisos, tarifas, tema, tamaño do texto, idioma e a pestana de entrada.
+ao pé, avisos, tarifas, axustes e o idioma.
 Paradas e Liñas son dous paneis con **scroll
 independente**: escoller unha parada non che fai perder o sitio na lista. No planificador
 o formulario queda fixo mentres o itinerario baixa ao lado. A barra inferior desaparece.
@@ -1991,15 +2003,17 @@ repositorio novo. As copias instaladas desde o enderezo vello, e o que gardaban
 de novo desde o enderezo novo.
 
 A build escribe unha páxina en cada enderezo de pestana —`paradas/`, `linhas/`, `mapa/`,
-`ruta/`, `avisos/`, `tarifas/`— e deixa `404.html` detrás para todo o demais. Con só o
+`ruta/`, `avisos/`, `tarifas/`, `axustes/`— e deixa `404.html` detrás para todo o demais. Con só o
 `404.html`, Pages **debuxaría** ben `/tarifas` pero respondería 404, e iso non é un
 detalle: `sitemap.xml` anuncia esas seis rutas e un buscador descarta un enderezo listado
 que responde 404, e as aplicacións onde se pegan os enlaces de «copiar ligazón» saltan a
 vista previa cando ven un 404 — tirando xusto as etiquetas `og:` que existen porque eses
-enlaces se comparten. Son seis copias de 4,6 KB, e cada unha leva o seu título, a súa
+enlaces se comparten. Son sete copias de uns 6.770 bytes (medidos na build do 16 de decembro de 2026), e cada unha leva o seu título, a súa
 descrición e a súa canónica (`src/seo.ts`). Cunha excepción: a raíz *é* a pestana de
 paradas e `/paradas/` debuxa a mesma pantalla, así que `/paradas/` apunta á raíz como
 canónica e non vai no sitemap, que queda en seis entradas por idioma, dezaoito en total.
+`axustes/` tampouco vai: non é algo que se busque, así que leva `noindex` (`UNLISTED` en
+`src/seo.ts`), pero ten páxina para que un enderezo gardado ou recargado non dea 404.
 As pestanas son ligazóns (`<a href>`) que un rastrexador pode seguir, o sitemap e «copiar
 ligazón» usan a barra final para non pasar polo 301 de Pages, e a `og:image` é o icono de
 512 px. Os slugs saen de `src/routes.ts`, que é a única lista: dela len o enrutador, o

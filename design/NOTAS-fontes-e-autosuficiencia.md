@@ -319,6 +319,10 @@ datos estean mal, e facer fallar a semana por iso ensina a todo o mundo a ignora
 
 ## Feito dende que se escribiu isto
 
+- **Axustes, unha pantalla propia** (16 de decembro de 2026, rolda 123): fóra do menú e do rail, que quedan co
+  idioma; ademais os minutos do aviso (3, 5 ou 10), a franxa nocturna que se pode volver amosar, o gardado no
+  móbil contado con «Borrar todo o gardado» e «Desfacer», e a versión. O paso ao andar, para outra rolda.
+
 - **O xa usado, primeiro na busca** (14 de decembro de 2026, rolda 122): na caixa de arriba e en Ruta, as
   paradas gardadas e vistas hai pouco e os extremos das últimas rutas que casan co escrito van primeiro, co
   reloxo de «Vistas hai pouco». Le só as listas que xa se gardaban, cada unha co seu «Borrar».

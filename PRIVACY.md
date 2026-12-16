@@ -11,7 +11,7 @@ form one from.
 
 ## Kept on your device, and only there
 
-Ten things are saved in your browser's `localStorage`. They never leave it: nothing in
+Eleven things are saved in your browser's `localStorage`. They never leave it: nothing in
 this project reads them and sends them anywhere.
 
 | Key | What it holds |
@@ -25,7 +25,8 @@ this project reads them and sends them anywhere.
 | `urbanos-lugo-text` | that you chose the larger text, if you did |
 | `urbanos-lugo-start` | the screen the app opens on, if you chose one other than the stops |
 | `urbanos-lugo-feedback-seen` | whether you dismissed or used the home screen feedback prompt |
-| `urbanos-lugo-night-banner-off` | that you closed the night-time "no service" banner, so it does not come back |
+| `urbanos-lugo-night-banner-off` | that you closed the night-time "no service" banner, so it does not come back until you show it again in "Axustes" |
+| `urbanos-lugo-watch-lead` | how many minutes before a bus its bell rings, if you chose 3 or 10 rather than 5 |
 
 One of those is not like the others. A stop id means nothing without the dataset it
 indexes into, but `urbanos-lugo-recent-routes` holds the words you typed — and if you
@@ -36,6 +37,12 @@ with everything above, nothing in this project reads it back out or sends it any
 The search box and Route's fields read the starred stops, the recent stops and these
 trips to put what you used before first among the rows that match what you type. That
 reading happens on the device, and nothing new is stored for it.
+
+"Axustes" says how many of each of the four lists are kept, and "Borrar todo o gardado"
+removes all four at once: the stars, the recent stops and the trips. The button turns into
+"Desfacer" while the screen stays open; after that they are gone. The choices above them
+(language, theme, text size, the screen it opens on, the bell, the banner) stay, and each
+is changed on the same screen.
 
 Two more are kept in `sessionStorage`, which is different: it survives a reload and is
 gone when the tab closes.

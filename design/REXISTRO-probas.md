@@ -8227,3 +8227,45 @@ unha contrastouse aquí coa súa fonte).
   - A cifra do README, «260 medicións de 174 estados», é da pasada enteira da rolda 104; as roldas 120 a 122
     engadiron catro estados. Hai que poñela coa seguinte pasada enteira, nunha máquina tranquila.
   - A cámara sen probar nun teléfono.
+
+## Rolda 123: Axustes, unha pantalla propia — 16 de decembro de 2026
+
+- **A pregunta:** o menú e o pé do rail levaban catro filas de axustes (tema, texto, idioma, pestana de
+  entrada) e non cabía ningún máis sen enchelos. Con pantalla propia, ¿compensa engadir algún?
+- **O deseño:** prototipos na build (o deseño en `impeccable`, sobre a pantalla de hoxe) de cinco candidatos.
+  Entraron catro: os minutos do aviso dunha saída (eran cinco fixos), amosar ou agochar a franxa nocturna de
+  «sen servizo» (pechada co ✕ non tiña volta), o gardado no móbil contado, co código para outro teléfono e un
+  «Borrar todo o gardado», e a versión ao pé. Quedou para unha rolda propia o paso ao andar: move os 75 m/min
+  co que calcula o planificador, pide unha cifra con fonte e `check:deep`. Non se propuxeron notificacións,
+  contraste ou movemento (xa os dá o sistema), reloxo de 12 h nin preferencias de Ruta.
+- **O cambio:**
+  - `src/components/SettingsView.tsx`, en `axustes/`, `es/ajustes/`, `en/settings/`: tres seccións co
+    `SectionTitle` de Tarifas e Avisos, e as mesmas filas de botóns (`Choices`, que agora é a de
+    `ui/Settings.tsx` para todas). O idioma queda tamén no menú e no rail (`LanguageChoice`): quen non le o
+    idioma da app ten que atopalo sen ler.
+  - «Borrar todo o gardado» baleira as catro listas e o mesmo botón pasa a «Desfacer», como «Borrar» baixo
+    as vistas hai pouco: sen diálogo, e desfeito onde se fixo. Desfacer volve poñelas na súa orde.
+    `useFavourites` devolve agora tamén un `clear`.
+  - `watchLeadFrom` (`src/utils/arrivals.ts`) le os minutos gardados (`urbanos-lugo-watch-lead`, só se non son
+    cinco): calquera outra cousa son os cinco de sempre. O botón da saída di os escollidos.
+  - A páxina non vai no sitemap e leva `noindex` (`UNLISTED` en `src/seo.ts`), pero a build escríbea, para que
+    recargar non dea 404. `PRIVACY.md`: once claves, e o borrado.
+- **Comprobado na build, en 3044:**
+  - No móbil: 10 min gardado como `"10"`. O botón da saída co 10 non se viu: a campá só sae no horario de
+    agora e a proba foi de noite, sen buses; lévao `watchCta(watchLead)`, lido no código. Con dúas
+    paradas e unha ruta, «Borrar todo» deixa as catro listas en cero e fóra do `localStorage`, o foco no
+    botón, xa «Deshacer», e o estado dío; «Deshacer» devolve as dúas paradas na súa orde e a ruta.
+  - Comprobacións: o aviso posto a dez soa aos dez e non aos quince, e só 3, 5 e 10 se len de volta; o sitemap
+    sen axustes, `noindex` só nesa páxina e en ningunha liña, e cada idioma cos seus sete enderezos distintos.
+    `lint`, 221 comprobacións (12,8 s, 8 copias), 26 políticas, `check:deep` e a `build`.
+  - `audit:browser`, estados `axustes/axustes` e `axustes/borrado` (novo: as listas fóra do dispositivo, o
+    foco no «Desfacer», anunciado), o menú, as tarifas e o taboleiro: 34 medidas en 23 estados e 4 pasadas,
+    0 achados WCAG 2.2, en 51 s; Tab 28/28 e 27/27. Das barras da casa, 0 baixo 44 px e 1 de menos de 48 px.
+    As secuencias: o teclado percorre 11 de 11 controis do menú, 0 achados. Unha viaxe nova, «larger text»
+    (menú → Axustes → Grande); con idioma, tarifas, avisos e primeira pantalla, 14 percorridos, 0 achados.
+- **Queda:**
+  - O tamaño do texto está agora a un toque máis (menú → Axustes). Se se bota en falta, iría no menú como o
+    idioma.
+  - A titoría para instalar como app, que vivirá nesta pantalla: planificala.
+  - A cifra do service worker no README (29 ficheiros, 21 de novembro) ten agora un máis, `axustes/index.html`:
+    medila coa seguinte pasada.

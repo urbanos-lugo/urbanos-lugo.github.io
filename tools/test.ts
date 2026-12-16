@@ -74,7 +74,7 @@ import { suggestionsFor } from '../src/components/planner/PlaceField';
 import { byRank, fareFor, planTrips, MAX_HEADLINE_WALK_MIN, MAX_OPTIONS, TRANSFER_BUFFER_MIN, TRANSFER_BUFFER_ESTIMATED_MIN, WALK_MUST_BEAT_BUS_BY_MIN } from '../src/utils/planner';
 import { answerJob, rejoin } from '../src/utils/plannerJob';
 import { estimateWalk, getNearbyStops, rankLandmarks, rankSites, NEARBY_STOP_LIMIT_METRES, getNearestStopToCoords, findStop, resolveLocationQuery, QUICK_DESTINATIONS, LUGO_LANDMARKS, lineZones, mainZones, warmSearch, knowDoors, addressesLoaded, loadAddresses, usedSites, NOTHING_USED } from '../src/utils/places';
-import { busKey, directionBoardingAt, dueWatches, getArrivalsForStop, getNextLineDeparture, networkAtRest, nextServiceAtStop, rowKeys, timingPointStopCount } from '../src/utils/arrivals';
+import { busKey, directionBoardingAt, dueWatches, getArrivalsForStop, getNextLineDeparture, networkAtRest, nextServiceAtStop, rowKeys, timingPointStopCount, watchLeadFrom } from '../src/utils/arrivals';
 import { busStopsInOrder, getScheduledBuses } from '../src/utils/vehicles';
 import { squaresOf } from './importSquares';
 import { getDistanceMeters } from '../src/utils/geo';
@@ -3528,6 +3528,17 @@ ok('the structured data does not pass this off as the operator', () => {
   const entries = (full.match(/<loc>/g) ?? []).length;
   assert(entries === 3 * (6 + LINE_PAGES.length) && LINE_PAGES.length === 24, `the sitemap has ${entries} entries for ${LINE_PAGES.length} lines, expected 90 for 24`);
   for (const url of [site, `${site}es/`, `${site}en/`, `${site}en/lines/`, `${site}es/lineas/`, `${site}linhas/1.4/`, `${site}es/lineas/11-igrexa-de-boveda/`, `${site}en/lines/5ds/`]) assert(full.includes(`<loc>${url}</loc>`), `the sitemap is missing ${url}`);
+  // The settings answer at their address but say nothing about the buses: out of the sitemap,
+  // and their page asks not to be indexed. Only theirs: a noindex on any other page drops it from search.
+  assert(!/axustes|ajustes|settings/.test(full), 'the sitemap lists the settings page');
+  const html = read('index.html');
+  for (const lang of SITE_LANGS) {
+    for (const route of SITE_PATHS) {
+      const noindex = pageHtml(html, route, site, lang).includes('name="robots" content="noindex"');
+      assert(noindex === (route === PATHS.settings), `the ${lang} ${route || 'root'} page ${noindex ? 'asks not to be indexed' : 'can be indexed'}`);
+    }
+  }
+  assert(!pageHtml(html, PATHS.lines, site, 'gl', '1.4').includes('noindex'), 'a line page asks not to be indexed');
 });
 
 ok('every tab page has its own title, description and canonical', () => {
@@ -3664,14 +3675,15 @@ ok('the network FAQs derive real lines and service span from the dataset', () =>
   for (const time of [span.first, span.last]) assert(time.startsWith('~') || printed.has(time), `the FAQ gives ${time} as a published first or last bus, and no timetable prints it at a terminus`);
 });
 
-ok('every tab has a path, and the sitemap lists exactly those', () => {
-  // The tab routes exist for the back gesture; the sitemap and the Pages fallback have to
-  // stay in step with them, or a path 404s or a working one is missing.
+ok('every tab has a path, and the build writes a page at each', () => {
+  // The tab routes exist for the back gesture; the pages the build writes and the Pages
+  // fallback have to stay in step with them, or a path 404s or a working one is missing.
   const slugs = Object.values(PATHS);
-  assert(slugs.length === 6, `${slugs.length} tabs have a path, expected 6: ${slugs.join(', ')}`);
+  assert(slugs.length === 7, `${slugs.length} tabs have a path, expected 7: ${slugs.join(', ')}`);
   assert(new Set(slugs).size === slugs.length, `two tabs share a path: ${slugs.join(', ')}`);
+  for (const lang of SITE_LANGS) assert(new Set(Object.values(SLUGS[lang])).size === slugs.length, `two ${lang} tabs share a word in the address`);
   for (const slug of slugs) {
-    assert(SITE_PATHS.includes(slug), `"${slug}" is a tab route but is not in the sitemap`);
+    assert(SITE_PATHS.includes(slug), `"${slug}" is a tab route but the build writes no page for it`);
   }
   // Every line has an address of its own that leads back to it, plain ASCII, the same in every
   // language. Four lines are an "11": by the number, a link to a variant opened the plain 11.
@@ -5659,6 +5671,14 @@ ok('the bell on a departure rings for that bus and no other of its line', () => 
   // Slept through, it is let go rather than left ringing for the next one.
   const after = dueWatches(watched, at(h, m + 10), 5);
   assert(after.due.length === 0 && after.waiting.length === 0, 'a bus ten minutes gone is still waited for');
+  // Chosen as ten in the settings, the bell rings ten minutes before, and not at fifteen.
+  const ten = watchLeadFrom('10');
+  assert(dueWatches(watched, at(h, m - 10), ten).due.length === 1, `at ten minutes the bell set to ${ten} says nothing`);
+  assert(dueWatches(watched, at(h, m - 15), ten).due.length === 0, 'the bell set to ten rang at fifteen');
+  // Only the three offered are read back: anything else stored, or nothing, is the five there always was.
+  for (const [stored, want] of [[null, 5], ['3', 3], ['5', 5], ['10', 10], ['7', 5], ['', 5], ['10 ', 5]] as const) {
+    assert(watchLeadFrom(stored) === want, `stored ${JSON.stringify(stored)} read as ${watchLeadFrom(stored)}, not ${want}`);
+  }
 });
 
 ok('a bus whose time is past is never said to be arriving', () => {

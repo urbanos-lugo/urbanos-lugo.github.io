@@ -8,9 +8,9 @@ import { tabLink } from '../hooks/useTabRoute';
 import { useLang, useT } from '../i18n';
 import { asideSections, type Tab } from './navSections';
 import { AboutProject } from './ui/AboutProject';
-import { Settings, type SettingsProps } from './ui/Settings';
+import { LanguageChoice, type SettingsProps } from './ui/Settings';
 
-interface MenuDrawerProps extends SettingsProps {
+interface MenuDrawerProps extends Pick<SettingsProps, 'start' | 'setLang'> {
   open: boolean;
   onClose: () => void;
   onOpenTab: (tab: Tab) => void;
@@ -67,7 +67,7 @@ export function MenuDrawer({ open, onClose, onOpenTab, onHome, alertCount, onOpe
           </a>
         ))}
         <div className="px-3 py-2">
-          <Settings {...settings} />
+          <LanguageChoice setLang={settings.setLang} />
         </div>
       </div>
 

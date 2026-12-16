@@ -65,6 +65,16 @@ export function rowKeys(arrivals: readonly Pick<StopArrival, 'lineId' | 'etaTime
 /** One bus of a board, whichever row it stands in: its line, its way and the time it is due. */
 export const busKey = ({ lineId, destination, etaTime }: Pick<StopArrival, 'lineId' | 'destination' | 'etaTime'>): string => `${lineId}|${destination}|${etaTime}`;
 
+/** How long before a watched bus the bell rings: the reader's choice in the settings, five unless changed. */
+export const WATCH_LEADS = [3, 5, 10] as const;
+export type WatchLead = (typeof WATCH_LEADS)[number];
+export const DEFAULT_WATCH_LEAD: WatchLead = 5;
+
+/** The stored choice, read back: anything but one of the three offered is the default. */
+export function watchLeadFrom(stored: string | null): WatchLead {
+  return WATCH_LEADS.find((m) => String(m) === stored) ?? DEFAULT_WATCH_LEAD;
+}
+
 /**
  * Of the buses a reader asked to be warned about, those to warn of now and those still to wait
  * for. By the bus and not by its line: the bell on a 10:39 rang at once for the 09:39, gone three

@@ -1,5 +1,5 @@
-/** The tabs the shell can show. `info` and `fares` are reached from the menu, not the bar. */
-export type Tab = 'stops' | 'lines' | 'map' | 'plan' | 'info' | 'fares';
+/** The tabs the shell can show. `info`, `fares` and `settings` are reached from the menu, not the bar. */
+export type Tab = 'stops' | 'lines' | 'map' | 'plan' | 'info' | 'fares' | 'settings';
 
 /**
  * One slug per tab, and the only list of them: the router reads them out of the address
@@ -13,6 +13,7 @@ export const PATHS: Record<Tab, string> = {
   plan: 'ruta',
   info: 'avisos',
   fares: 'tarifas',
+  settings: 'axustes',
 };
 
 /**
@@ -27,8 +28,8 @@ export type PathLang = keyof typeof LANG_PREFIX;
 /** Each language's words for the tabs, so an address reads in the language it is in. Galician's are PATHS. */
 export const SLUGS: Record<PathLang, Record<Tab, string>> = {
   gl: PATHS,
-  es: { stops: 'paradas', lines: 'lineas', map: 'mapa', plan: 'ruta', info: 'avisos', fares: 'tarifas' },
-  en: { stops: 'stops', lines: 'lines', map: 'map', plan: 'route', info: 'notices', fares: 'fares' },
+  es: { stops: 'paradas', lines: 'lineas', map: 'mapa', plan: 'ruta', info: 'avisos', fares: 'tarifas', settings: 'ajustes' },
+  en: { stops: 'stops', lines: 'lines', map: 'map', plan: 'route', info: 'notices', fares: 'fares', settings: 'settings' },
 };
 
 const TABS = Object.keys(PATHS) as Tab[];

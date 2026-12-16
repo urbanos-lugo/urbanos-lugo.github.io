@@ -7,7 +7,7 @@ import { atStop, type NoticeChanges } from '../utils/noticeChanges';
 import { NoticeHere, NotHere } from './ui/NoticeHere';
 import { LazyNearbyMiniMap } from './Map/LazyNearbyMiniMap';
 import { lineById, poleCode } from '../data/transitData';
-import { busKey, dueWatches, getArrivalsForStop, nextServiceAtStop, rowKeys, timingPointStopCount } from '../utils/arrivals';
+import { DEFAULT_WATCH_LEAD, busKey, dueWatches, getArrivalsForStop, nextServiceAtStop, rowKeys, timingPointStopCount, type WatchLead } from '../utils/arrivals';
 import { getNearbyLines, getNearbyStops } from '../utils/places';
 import { dayWord, dueWord } from '../utils/serviceLabels';
 import { LOCALE, useLang, useT } from '../i18n';
@@ -51,6 +51,8 @@ interface StopArrivalsViewProps {
   onOpenFeedback?: (stop: BusStop) => void;
   /** Defer mounting the nearby mini map until user interaction (desktop default stop). */
   deferMiniMap?: boolean;
+  /** How long before a watched bus the bell rings, as chosen in the settings: enough to put a coat on and get to the door. */
+  watchLead?: WatchLead;
 }
 
 /** The operator's label for a service, not shouted: they call one AVENIDA where we say 5.1, and the mapping is not published. */
@@ -64,8 +66,6 @@ function formatDriftHours(minutes: number): string {
   return rest ? `${hours} h ${rest} min` : `${hours} h`;
 }
 
-/** How much warning is useful: enough to put your coat on and get to the door. */
-const WATCH_LEAD_MINUTES = 5;
 const NEARBY_LINE_RADIUS_M = 400;
 const NEARBY_LINE_LIMIT = 6;
 /** How far ahead "Próximas" reaches: a bus an hour and a half out is a plan, not a departure. */
@@ -86,7 +86,7 @@ interface LineGroup {
 }
 
 
-export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSelectStop, onBack, backTo, isFavorite, onToggleFavorite, viaQr, notices = [], changes = null, onOpenAlerts, onPlanTo, onOpenFeedback, deferMiniMap = false }: StopArrivalsViewProps) {
+export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSelectStop, onBack, backTo, isFavorite, onToggleFavorite, viaQr, notices = [], changes = null, onOpenAlerts, onPlanTo, onOpenFeedback, deferMiniMap = false, watchLead = DEFAULT_WATCH_LEAD }: StopArrivalsViewProps) {
   const t = useT();
   const lang = useLang();
   // The lines here that a notice names; with a notice and none of them named, the strip still shows, since its
@@ -209,7 +209,7 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
   useEffect(() => {
     if (!watches.length) return;
     const check = () => {
-      const { due, waiting } = dueWatches(watches, getArrivalsForStop(selectedStop.id).arrivals, WATCH_LEAD_MINUTES);
+      const { due, waiting } = dueWatches(watches, getArrivalsForStop(selectedStop.id).arrivals, watchLead);
       if (waiting.length < watches.length) setWatches(waiting);
       if (!due.length) return;
       const message = due.map((a) => t.arrivals.watchFired(a.lineNumber, a.etaMinutes, selectedStop.name)).join(' ');
@@ -223,7 +223,7 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
       clearInterval(interval);
       unshown();
     };
-  }, [watches, selectedStop, t]);
+  }, [watches, selectedStop, t, watchLead]);
 
   // Read again every 15 s because the minutes count down against the wall clock, and the moment
   // the phone is woken; nothing is fetched, so no "last updated". While a finger is on the board
@@ -342,15 +342,15 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
   // `worded`: the bell says its word on a phone too, where its line is wide enough (the next
   // departures). Under a line's card it stays an icon: the later times already fill that line.
   const watchButton = (a: StopArrival, worded = false) => {
-    if (atTime || a.etaMinutes <= WATCH_LEAD_MINUTES || skipsHere(a.lineNumber)) return null;
+    if (atTime || a.etaMinutes <= watchLead || skipsHere(a.lineNumber)) return null;
     const key = busKey(a);
     const on = watches.includes(key);
     return (
       <button
         onClick={() => toggleWatch(key)}
-        title={t.arrivals.watchHint(WATCH_LEAD_MINUTES)}
+        title={t.arrivals.watchHint(watchLead)}
         aria-pressed={on}
-        aria-label={on ? t.arrivals.watchOn : t.arrivals.watchCta(WATCH_LEAD_MINUTES)}
+        aria-label={on ? t.arrivals.watchOn : t.arrivals.watchCta(watchLead)}
         className={`flex h-tap min-w-tap items-center justify-center gap-1.5 rounded-control border px-3 text-label font-semibold ${on ? 'border-warn bg-warn text-warn-ink' : 'border-edge text-ink-2'}`}
       >
         <Bell className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -364,7 +364,7 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
           </span>
         )}
         <span className="hidden sm:inline" aria-hidden="true">
-          {on ? t.arrivals.watchOn : t.arrivals.watchCta(WATCH_LEAD_MINUTES)}
+          {on ? t.arrivals.watchOn : t.arrivals.watchCta(watchLead)}
         </span>
       </button>
     );

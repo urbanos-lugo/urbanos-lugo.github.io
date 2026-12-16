@@ -1,4 +1,4 @@
-import { AlertTriangle, Bus, Clock, CreditCard, Map, Route } from 'lucide-react';
+import { AlertTriangle, Bus, Clock, CreditCard, Map, Route, Settings } from 'lucide-react';
 import type { Dict } from '../i18n';
 export type { Tab } from '../routes';
 
@@ -14,7 +14,7 @@ export const navSections = (t: Dict) => [
 export type NavTab = ReturnType<typeof navSections>[number]['id'];
 
 /**
- * The two screens below the rule: read now and then, not on every trip. `name` is the row's
+ * The three screens below the rule: read or changed now and then, not on every trip. `name` is the row's
  * when it shows a count: the count is part of the name, with a pause (read from the markup it
  * came out as "Avisos do servizo1"), after a colon, not in brackets: a name's brackets are
  * dropped by checkers before it is matched with what the control shows, and the count it
@@ -24,4 +24,5 @@ export const asideSections = (t: Dict, alertCount: number) =>
   [
     { id: 'info' as const, Icon: AlertTriangle, label: t.menu.alerts, badge: alertCount },
     { id: 'fares' as const, Icon: CreditCard, label: t.menu.fares, badge: 0 },
+    { id: 'settings' as const, Icon: Settings, label: t.menu.settings, badge: 0 },
   ].map((s) => ({ ...s, name: s.badge > 0 ? `${s.label}: ${s.badge}` : undefined }));

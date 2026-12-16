@@ -49,6 +49,30 @@ export const gl = {
     sourceCode: 'Código, licenzas e privacidade',
     reportProblem: 'Enviar un erro ou suxestión',
     contact: (email: string) => `Contacto: ${email}`,
+    settings: 'Axustes',
+  },
+
+  /** The settings screen: how the app looks and opens, its alerts, and what it keeps on the phone. */
+  settings: {
+    display: 'Pantalla',
+    alerts: 'Avisos',
+    watchLead: 'Avisarme antes do bus',
+    watchLeadNote: 'O que falta cando soa o aviso dunha saída.',
+    minutes: (n: number) => `${n} min`,
+    nightBanner: 'Aviso de noite sen servizo',
+    nightBannerNote: 'Enriba de Paradas, cando xa non hai buses.',
+    show: 'Amosar',
+    hide: 'Agochar',
+    saved: 'O gardado neste móbil',
+    savedNote: 'Nada disto sae do móbil, e non hai conta.',
+    savedStops: 'Paradas gardadas',
+    savedLines: 'Liñas gardadas',
+    recentStops: 'Paradas vistas hai pouco',
+    recentRoutes: 'Rutas recentes',
+    nothingSaved: 'Non hai nada gardado.',
+    eraseAll: 'Borrar todo o gardado',
+    erased: 'Borrado todo o gardado. Os axustes de enriba quedan.',
+    version: (version: string) => `Urbanos de Lugo ${version}`,
   },
 
   search: {
