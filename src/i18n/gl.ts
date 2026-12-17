@@ -672,7 +672,7 @@ export const gl = {
     fav: 'Gardar parada',
     unfav: 'Gardada',
     /** The words under a board's action icons: each one a word of the button's name. */
-    captions: { fav: 'Gardar', map: 'Mapa', planTo: 'Como chegar', alarm: 'Avisarme', watch: 'Avisar' },
+    captions: { fav: 'Gardar', map: 'Mapa', planTo: 'Como chegar', alarm: 'Baixar aquí', watch: 'Avisar' },
     map: 'Ver no mapa',
     share: 'Copiar ligazón',
     /** On a touch screen the button opens the phone's own share sheet, and says so. */
@@ -690,12 +690,15 @@ export const gl = {
     watchTitle: 'Urbanos de Lugo',
     watchHint: (minutes: number) => `Avísate cando falten ${minutes} minutos para que chegue este bus.`,
     watchFired: (line: string, eta: number, stop: string) =>
-      `A liña ${line} chega en ${eta} min a "${stop}".`,
+      `Segundo o horario, a liña ${line} chega en ${eta} min a "${stop}".`,
     watchForeground:
       'Os avisos só soan con esta pantalla aberta: unha páxina web non pode espertarse en segundo plano.',
-    alarmCta: 'Avisarme ao chegar',
+    alarmCta: 'Avisarme antes de baixar aquí',
     alarmOn: 'Aviso activo',
-    alarmHelp: 'Avísate cando esteas preto desta parada para que non a pases.',
+    alarmHelp: 'Para cando vas no bus: avisa ao achegarte a esta parada, para que non a pases.',
+    alarmAlreadyHere: (metres: number) => `Xa estás a ${metres} m desta parada: non fai falta aviso.`,
+    alarmElsewhere: (name: string, metres: number) => `Aviso activo para "${name}": soará a menos de ${metres} m.`,
+    alarmOff: 'Apagar',
     alarmWatching: (metres: number) => `Avisarémoste cando esteas a menos de ${metres} m desta parada.`,
     alarmFired: (name: string) => `Estás a chegar a "${name}". Prepárate para baixar.`,
     alarmForeground: 'Ten esta pantalla aberta: o navegador non pode avisarte en segundo plano.',

@@ -274,14 +274,41 @@ export const JOURNEYS: Journey[] = [
   {
     task: 'next bus at a stop',
     entry: 'board, then another tab and back',
-    start: { stored: REGULAR, geo: 'granted', at: [HOME.lat, HOME.lng] },
+    // A kilometre north of the stop, as on a bus coming to it: standing at it, the alarm is not set.
+    start: { stored: REGULAR, geo: 'granted', at: [HOME.lat + 0.01, HOME.lng] },
     steps: [
       { tap: `[...document.querySelectorAll('main ul li button')].find(shown)`, wait: board },
       { tap: `labelled(T.arrivals.alarmCta)`, wait: `labelled(T.arrivals.alarmOn)` },
     ],
-    // What the bell just did: it is on. (Standing at the stop, the alarm has also fired.)
+    // What the bell just did: it is on.
     answer: `labelled(T.arrivals.alarmOn)`,
     away: { tab: 'T.nav.map', still: `labelled(T.arrivals.alarmOn)`, what: 'the alarm set on the board' },
+  },
+  {
+    // Set at the pole the reader stands at, it rang at once with "get ready to get off". It says
+    // how far the stop is, under the bell, and the bell is off again.
+    task: 'arrival alarm, already at the stop',
+    entry: 'board',
+    start: { stored: REGULAR, geo: 'granted', at: [HOME.lat, HOME.lng] },
+    steps: [
+      { tap: `[...document.querySelectorAll('main ul li button')].find(shown)`, wait: board },
+      { tap: `labelled(T.arrivals.alarmCta)`, wait: `[...document.querySelectorAll('main header [role=status]')].some((n) => /\\d+ m/.test(n.textContent))` },
+    ],
+    answer: `labelled(T.arrivals.alarmCta) && [...document.querySelectorAll('main header *')].find((n) => shown(n) && n.children.length === 0 && /\\d+ m/.test(n.textContent) && !n.closest('button'))`,
+  },
+  {
+    // On the bus, alarm set, the stop to change at is read: the alarm went with the board's stop.
+    // It stays, and that board says which stop it is for, with the way to turn it off.
+    task: 'arrival alarm, another stop read',
+    entry: 'board, back, another saved stop',
+    start: { stored: REGULAR, geo: 'granted', at: [HOME.lat + 0.01, HOME.lng] },
+    steps: [
+      { tap: `[...document.querySelectorAll('main ul li button')].find(shown)`, wait: board },
+      { tap: `labelled(T.arrivals.alarmCta)`, wait: `labelled(T.arrivals.alarmOn)` },
+      { tap: `labelled(T.arrivals.back) || saying(T.arrivals.back)`, wait: `!(${board})`, stack: 'pop' },
+      { tap: `[...document.querySelectorAll('main ul li button')].filter(shown)[1]`, wait: board },
+    ],
+    answer: `[...document.querySelectorAll('main header button')].find((b) => shown(b) && b.textContent.trim() === T.arrivals.alarmOff)`,
   },
   {
     // Location refused: the bell lit and went dark at once, and the reason was 441 px down the

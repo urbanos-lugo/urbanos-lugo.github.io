@@ -8269,3 +8269,37 @@ unha contrastouse aquí coa súa fonte).
   - A titoría para instalar como app, que vivirá nesta pantalla: planificala.
   - A cifra do service worker no README (29 ficheiros, 21 de novembro) ten agora un máis, `axustes/index.html`:
     medila coa seguinte pasada.
+
+## Rolda 124: os avisos, revisados — 17 de decembro de 2026
+
+- **De onde veu:** no navegador da app, «Avisarme ao chegar» acendíase e volvía apagarse. O navegador tiña a
+  localización denegada (`permissions` → `denied`); o motivo saía, pero 441 px máis abaixo, baixo «Outras liñas
+  preto», e o lector de pantalla non o dicía. Arranxado aparte (56015c0): agora vai baixo a campá, na cabeceira,
+  e na súa rexión de estado.
+- **Os avisos que hai:** no taboleiro, arriba, o de chegar (a localización, 300 m desta parada: para quen vai
+  no bus); en cada saída, o de antes do bus (o horario, 3, 5 ou 10 min: para quen espera); en Ruta, «Vou
+  nesta», que avisa só ao chegar á parada de baixada; e os minutos, en Axustes. Ao taboleiro chégase dende a
+  busca, as gardadas e vistas, o panel de gardadas, o QR do poste, o mapa, o percorrido dunha liña, un paso de
+  Ruta, unha parada nun aviso, os postes e as liñas preto doutra parada e unha ligazón.
+- **O que non tiña sentido, e o cambio:**
+  - As dúas campás, co mesmo icono e case a mesma palabra, din cousas opostas. A de arriba chámase agora
+    «Avisarme antes de baixar aquí», con «Baixar aquí» debaixo.
+  - Posta no poste onde se espera, a de chegar soaba ao momento con «Prepárate para baixar» (medido na build cun
+    GPS finxido na parada). `watchForStop` di agora se o primeiro dato xa está dentro do radio, e o taboleiro
+    di «Xa estás a N m desta parada: non fai falta aviso.» e apágaa.
+  - Abrir outra parada apagaba os dous avisos sen dicilo (lido no código: un efecto por cambio de parada). As
+    campás das saídas gardan agora a súa parada e seguen soando; o de chegar segue, e o taboleiro doutra
+    parada di para cal está posto, cun «Apagar». Premido noutra parada, o aviso pasa a ela.
+  - A mensaxe da campá dicía «A liña 5.2 chega en 5 min» sen dicir de onde sae a hora: agora «Segundo o
+    horario, …», nos tres idiomas.
+- **Comprobado:**
+  - Na build, en 3044, cun GPS finxido a 1 km: o aviso posto, «(1112 m)»; aberta outra parada, a súa cabeceira
+    di «Aviso activo para "Agro da Torna (Psicotécnico)": sonará a menos de 300 m.» con «Apagar», e a súa campá
+    queda apagada.
+  - A comprobación da alarma de chegada sabe agora se o primeiro dato xa estaba dentro. A palabra baixo a
+    campá tiña que ser parte do seu nome (2.5.3): «Baixo aquí» non o era, e quedou «Baixar aquí».
+  - Viaxes: a que poñía o aviso estando no poste vai agora a 1 km; dúas novas, «xa no poste» e
+    «outra parada lida»; coa do lugar rexeitado, 26 percorridos, 0 achados. `lint`, 221 comprobacións, 26
+    políticas e a `build`. Unha vez, coa máquina cargada (a build tardou 21 s no canto de 9), fallou a
+    comprobación do camiño a pé dende unha beirarrúa solta; repetida, pasou. Non se buscou a causa.
+- **Queda:** a campá dunha saída co novo texto non se viu soar: de noite non hai buses no horario de agora.

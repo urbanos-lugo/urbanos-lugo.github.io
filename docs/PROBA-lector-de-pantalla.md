@@ -61,7 +61,7 @@ Antes de empezar: o teléfono en galego ou non, dá igual; a app en galego desde
 6. «Gardar parada» (a estrela): debe dicir o seu nome e, ao activalo, que cambiou.
 7. «Ver no mapa»: abrir o despregable «Outros postes aquí preto». Debe dicir que está
    pregado ou despregado, e os postes deben lerse coa distancia.
-8. «Avisarme ao chegar»: activar, escoitar que cambia de estado, desactivar.
+8. «Avisarme antes de baixar aquí»: activar, escoitar que cambia de estado, desactivar. Co lugar rexeitado, escoitar o motivo.
 9. «Como chegar aquí», na cabeceira do taboleiro: debe dicirse así, e abrir Ruta con esa
    parada de destino.
 10. Na portada, «Borrar» as paradas vistas hai pouco: debe anunciarse «Borráronse as

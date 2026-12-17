@@ -170,8 +170,15 @@ Dous avisos, os dous opcionais:
   bus e de ningún outro da súa liña, aínda que mentres se mire o taboleiro doutra hora.
   Os cinco minutos poden ser tres ou dez en **Axustes** («Avisarme antes do bus»), e o
   botón di os que se escolleron.
-- **"Avisarme ao chegar"**, que soa ao achegarte a menos de 300 m da parada elixida,
-  para non pasarte de largo.
+- **"Avisarme antes de baixar aquí"** («Baixar aquí» baixo a campá), que soa ao achegarte
+  a menos de 300 m da parada elixida, para non pasarte de largo. É para quen vai no bus:
+  posto xa a menos de 300 m —no poste onde se espera, chegado polo seu QR—, non soa, e di a
+  que distancia está. Mirar outra parada non o apaga: alí di para cal está posto, cun
+  «Apagar». As campás das saídas tampouco se apagan ao mirar outra parada, e a
+  mensaxe di «segundo o horario», porque nada aquí é unha medición.
+
+Antes, os dous se apagaban sen dicilo ao abrir outra parada, e ese aviso posto no propio
+poste soaba ao momento co «Prepárate para baixar».
 
 Ambos usan vibración, son e notificación do sistema se a concedes; nun teléfono, onde a
 páxina non pode facela, amósaa o *service worker*, e tocala abre a app. Funcionan só coa
@@ -2640,7 +2647,7 @@ que o mapa dixese o lado da rúa: hoxe os pins do operador marcan a calzada, non
 
 #### Que o móbil vibre coa aplicación pechada
 
-Hoxe os avisos («avisar 5 min antes», «avisarme ao chegar») só soan con la pantalla
+Hoxe os avisos («avisar 5 min antes», «avisarme antes de baixar aquí») só soan con la pantalla
 aberta, e a interface dío en ámbar en canto se activa un. Non é unha limitación nosa:
 **unha páxina web non pode espertarse soa a unha hora concreta.**
 

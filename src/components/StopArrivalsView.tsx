@@ -114,8 +114,12 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
     if (!atTime && kind !== today) setAtTime(formatMinutes(Math.floor(minutesNow())));
   };
 
-  /** "Tell me before the bus gets here": the buses asked about, by their busKey. Each rings once. */
-  const [watches, setWatches] = useState<string[]>([]);
+  /**
+   * "Tell me before the bus gets here": the buses asked about, by their busKey and the stop they
+   * were asked at. Each rings once. Kept while other stops are read: a glance at the pole across
+   * the road, or at the stop to change at, silently took every bell with it.
+   */
+  const [watches, setWatches] = useState<{ stop: BusStop; key: string }[]>([]);
   const [firedMessage, setFiredMessage] = useState<string | null>(null);
 
   /** Computed once: a timezone does not change while somebody reads a bus board. */
@@ -124,48 +128,60 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
   const polesNearby = useMemo(() => getNearbyStops(selectedStop.lat, selectedStop.lng).filter((s) => s.id !== selectedStop.id && s.walkMeters <= 350).slice(0, 8), [selectedStop]);
   const timingPoints = timingPointStopCount();
 
+  const isWatched = (key: string) => watches.some((w) => w.stop.id === selectedStop.id && w.key === key);
   const toggleWatch = (key: string) => {
-    setWatches((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
+    const stop = selectedStop;
+    setWatches((prev) => (prev.some((w) => w.stop.id === stop.id && w.key === key) ? prev.filter((w) => !(w.stop.id === stop.id && w.key === key)) : [...prev, { stop, key }]));
     void requestNotificationPermission();
   };
 
-  // Watches belong to one stop.
-  useEffect(() => {
-    setWatches([]);
-    setFiredMessage(null);
-  }, [selectedStop.id]);
-
-  // Alarm for "wake me when I am nearly at my stop". It belongs to one stop.
-  const [alarmOn, setAlarmOn] = useState(false);
+  // Alarm for "wake me when I am nearly at my stop": one at a time, for the stop it was set at,
+  // kept while other boards are read — the stop to change at is read on the bus, alarm on.
+  const [alarmStop, setAlarmStop] = useState<BusStop | null>(null);
   const [alarmDistance, setAlarmDistance] = useState<number | null>(null);
   const [alarmFired, setAlarmFired] = useState(false);
   const [alarmError, setAlarmError] = useState<string | null>(null);
+  /** Set at the pole the reader already stands at: how far it is, said instead of a ring. */
+  const [alarmNear, setAlarmNear] = useState<number | null>(null);
   const [bellPressedAt, setBellPressedAt] = useState<string | null>(null);
   const alarmRef = useRef<AlarmHandle | null>(null);
+  const alarmHere = alarmStop?.id === selectedStop.id;
   const stopAlarm = () => {
     alarmRef.current?.stop();
     alarmRef.current = null;
-    setAlarmOn(false);
+    setAlarmStop(null);
     setAlarmDistance(null);
     setAlarmFired(false);
   };
   useEffect(() => stopAlarm, []);
+  // The answer to a press belongs to the board it was pressed on.
   useEffect(() => {
-    if (alarmOn) stopAlarm();
+    setAlarmError(null);
+    setAlarmNear(null);
   }, [selectedStop.id]);
   const toggleAlarm = () => {
-    if (alarmOn) return stopAlarm();
+    if (alarmHere) return stopAlarm();
+    // Pressed here with one set elsewhere: it moves, it is not a second GPS client.
+    alarmRef.current?.stop();
     setAlarmError(null);
+    setAlarmNear(null);
     setAlarmFired(false);
+    setAlarmDistance(null);
+    const stop = selectedStop;
     // On before the watch: a browser with no geolocation answers inside watchForStop, and the off that answer sets must come last.
-    setAlarmOn(true);
+    setAlarmStop(stop);
     void requestNotificationPermission();
     alarmRef.current = watchForStop(
-      selectedStop,
-      () => {
+      stop,
+      (distance, already) => {
+        if (already) {
+          stopAlarm();
+          setAlarmNear(Math.round(distance));
+          return;
+        }
         setAlarmFired(true);
         ringAlarm();
-        notify(t.arrivals.watchTitle, t.arrivals.alarmFired(selectedStop.name));
+        notify(t.arrivals.watchTitle, t.arrivals.alarmFired(stop.name));
       },
       setAlarmDistance,
       (reason) => {
@@ -209,10 +225,17 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
   useEffect(() => {
     if (!watches.length) return;
     const check = () => {
-      const { due, waiting } = dueWatches(watches, getArrivalsForStop(selectedStop.id).arrivals, watchLead);
-      if (waiting.length < watches.length) setWatches(waiting);
-      if (!due.length) return;
-      const message = due.map((a) => t.arrivals.watchFired(a.lineNumber, a.etaMinutes, selectedStop.name)).join(' ');
+      const left: typeof watches = [];
+      const said: string[] = [];
+      for (const stop of new Map(watches.map((w) => [w.stop.id, w.stop])).values()) {
+        const keys = watches.filter((w) => w.stop.id === stop.id).map((w) => w.key);
+        const { due, waiting } = dueWatches(keys, getArrivalsForStop(stop.id).arrivals, watchLead);
+        left.push(...waiting.map((key) => ({ stop, key })));
+        said.push(...due.map((a) => t.arrivals.watchFired(a.lineNumber, a.etaMinutes, stop.name)));
+      }
+      if (left.length < watches.length) setWatches(left);
+      if (!said.length) return;
+      const message = said.join(' ');
       setFiredMessage(message);
       ringAlarm();
       notify(t.arrivals.watchTitle, message);
@@ -223,7 +246,7 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
       clearInterval(interval);
       unshown();
     };
-  }, [watches, selectedStop, t, watchLead]);
+  }, [watches, t, watchLead]);
 
   // Read again every 15 s because the minutes count down against the wall clock, and the moment
   // the phone is woken; nothing is fetched, so no "last updated". While a finger is on the board
@@ -344,7 +367,7 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
   const watchButton = (a: StopArrival, worded = false) => {
     if (atTime || a.etaMinutes <= watchLead || skipsHere(a.lineNumber)) return null;
     const key = busKey(a);
-    const on = watches.includes(key);
+    const on = isWatched(key);
     return (
       <button
         onClick={() => toggleWatch(key)}
@@ -399,11 +422,11 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
           <IconButton icon={Navigation} label={t.arrivals.planTo} caption={t.arrivals.captions.planTo} onClick={() => onPlanTo(selectedStop)} />
           <IconButton
             icon={Bell}
-            label={alarmOn ? t.arrivals.alarmOn : t.arrivals.alarmCta}
-            caption={alarmOn ? t.arrivals.alarmOn : t.arrivals.captions.alarm}
+            label={alarmHere ? t.arrivals.alarmOn : t.arrivals.alarmCta}
+            caption={alarmHere ? t.arrivals.alarmOn : t.arrivals.captions.alarm}
             title={t.arrivals.alarmHelp}
-            on={alarmOn}
-            iconClassName={alarmOn && bellPressedAt === selectedStop.id ? 'anim-ring' : ''}
+            on={alarmHere}
+            iconClassName={alarmHere && bellPressedAt === selectedStop.id ? 'anim-ring' : ''}
             onClick={() => {
               setBellPressedAt(selectedStop.id);
               toggleAlarm();
@@ -419,17 +442,27 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
           {/* The tick is the confirmation for the eye; this is the one for the ear. So is a refused
               location: the bell lights and goes dark at once, and the reason must be heard too. */}
           <span role="status" className="sr-only">
-            {link.copied ? t.arrivals.copied : (alarmError ?? '')}
+            {link.copied ? t.arrivals.copied : (alarmError ?? (alarmNear !== null ? t.arrivals.alarmAlreadyHere(alarmNear) : ''))}
           </span>
         </ActionRow>
         {/* Under the bell that set it. Below the view toggle, a notice and the lines nearby, a
-            refused location was 441 px down: the bell went on and off and the reason went unseen. */}
-        {(alarmOn || alarmError) && (
+            refused location was 441 px down: the bell went on and off and the reason went unseen.
+            On another stop's board, which stop it is for and the way to turn it off. */}
+        {(alarmStop || alarmError || alarmNear !== null) && (
           <Notice role={alarmFired ? 'alert' : undefined}>
             {alarmError ? (
               alarmError
-            ) : alarmFired ? (
-              <span className="font-semibold">{t.arrivals.alarmFired(selectedStop.name)}</span>
+            ) : alarmNear !== null ? (
+              t.arrivals.alarmAlreadyHere(alarmNear)
+            ) : alarmStop && alarmFired ? (
+              <span className="font-semibold">{t.arrivals.alarmFired(alarmStop.name)}</span>
+            ) : alarmStop && !alarmHere ? (
+              <span className="flex flex-wrap items-center justify-between gap-x-3">
+                <span>{t.arrivals.alarmElsewhere(alarmStop.name, ALARM_RADIUS_M)}</span>
+                <button onClick={stopAlarm} className="link min-h-tap">
+                  {t.arrivals.alarmOff}
+                </button>
+              </span>
             ) : (
               <>
                 {t.arrivals.alarmWatching(ALARM_RADIUS_M)}

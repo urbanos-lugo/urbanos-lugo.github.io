@@ -1786,14 +1786,16 @@ ok('the arrival alarm rings once and lets go of the position', () => {
     const far = stop.lat + (3 * ALARM_RADIUS_M) / 111_320;
     const rang: number[] = [];
     const seen: number[] = [];
+    const already: boolean[] = [];
     // Read through functions, as above: TypeScript narrows a length to a literal after one assert.
     const rings = () => rang.length;
     const heard = () => seen.length;
-    const alarm = watchForStop(stop, (d) => rang.push(d), (d) => seen.push(d), () => {});
+    const alarm = watchForStop(stop, (d, at) => (rang.push(d), already.push(at)), (d) => seen.push(d), () => {});
     fix(far);
     assert(rings() === 0 && heard() === 1 && clears() === 0, 'the alarm rang, or let go, before the stop was near');
     fix(stop.lat);
     assert(rings() === 1 && clears() === 1, `at the stop the alarm rang ${rings()} times and the watch was cleared ${clears()} times`);
+    assert(already[0] === false, 'coming from afar, the ring was taken for the reader standing there all along');
     fix(far);
     fix(stop.lat);
     assert(rings() === 1 && heard() === 2, 'the alarm kept listening after it rang');
@@ -1803,8 +1805,11 @@ ok('the arrival alarm rings once and lets go of the position', () => {
     // With the map following the reader too, the alarm leaves and the map keeps its fixes.
     const map: number[] = [];
     const offMap = subscribePosition((f) => map.push(f.lat), () => {});
-    watchForStop(stop, () => {}, () => {}, () => {});
+    // Set at the pole the reader stands at: answered as "already here", not as a ring to get off.
+    const standing: { at?: boolean } = {};
+    watchForStop(stop, (_, at) => (standing.at = at), () => {}, () => {});
     fix(stop.lat);
+    assert(standing.at === true, 'set at the stop the reader stood at, the alarm rang to get off');
     fix(far);
     assert(clears() === 1 && map.length === 2, 'the rung alarm took the map’s watch with it');
     offMap();

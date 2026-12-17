@@ -78,18 +78,25 @@ export function subscribePosition(onFix: (fix: PositionFix) => void, onError: (r
   };
 }
 
-/** Rings once, then lets go of the position: the board shows "arrived" from then on, and a GPS kept on for nothing is battery and a location mark on the phone. */
-export function watchForStop(target: { lat: number; lng: number }, onApproach: (distanceMeters: number) => void, onDistance: (distanceMeters: number) => void, onError: (reason: AlarmFailure) => void): AlarmHandle {
+/**
+ * Rings once, then lets go of the position: the board shows "arrived" from then on, and a GPS
+ * kept on for nothing is battery and a location mark on the phone. `already` when the very first
+ * fix is inside the radius: set at the pole the reader stands at (reached by its QR, or as the
+ * stop nearby), it rang at once with "get ready to get off".
+ */
+export function watchForStop(target: { lat: number; lng: number }, onApproach: (distanceMeters: number, already: boolean) => void, onDistance: (distanceMeters: number) => void, onError: (reason: AlarmFailure) => void): AlarmHandle {
   let fired = false;
+  let first = true;
   const stop = subscribePosition((fix) => {
     if (fired) return;
     const distance = getDistanceMeters(fix.lat, fix.lng, target.lat, target.lng);
     onDistance(distance);
     if (distance <= ALARM_RADIUS_M) {
       fired = true;
-      onApproach(distance);
+      onApproach(distance, first);
       stop();
     }
+    first = false;
   }, onError);
   return { stop };
 }

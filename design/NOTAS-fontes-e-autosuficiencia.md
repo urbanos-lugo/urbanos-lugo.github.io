@@ -319,6 +319,10 @@ datos estean mal, e facer fallar a semana por iso ensina a todo o mundo a ignora
 
 ## Feito dende que se escribiu isto
 
+- **Os avisos, revisados** (17 de decembro de 2026, rolda 124): «Avisarme antes de baixar aquí» no canto de
+  «ao chegar»; posto xa no poste non soa e di a distancia; ningún aviso se apaga ao mirar outra parada; a
+  campá dunha saída di «segundo o horario»; e un lugar rexeitado dise baixo a campá.
+
 - **Axustes, unha pantalla propia** (16 de decembro de 2026, rolda 123): fóra do menú e do rail, que quedan co
   idioma; ademais os minutos do aviso (3, 5 ou 10), a franxa nocturna que se pode volver amosar, o gardado no
   móbil contado con «Borrar todo o gardado» e «Desfacer», e a versión. O paso ao andar, para outra rolda.
