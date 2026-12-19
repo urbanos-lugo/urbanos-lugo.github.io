@@ -7,6 +7,8 @@ import type { Lang } from '../i18n';
 import { asideSections, type Tab } from './navSections';
 import { AboutProject } from './ui/AboutProject';
 import { LanguageChoice } from './ui/Settings';
+import { Wordmark } from './ui/Wordmark';
+import type { NavTab } from './navSections';
 
 interface MoreSheetProps {
   onClose: () => void;
@@ -14,6 +16,9 @@ interface MoreSheetProps {
   alertCount: number;
   onOpenFeedback: () => void;
   setLang: (lang: Lang) => void;
+  /** To the first screen of the tab the app opens on: the sheet's title, the app's name. */
+  onHome: () => void;
+  start: NavTab;
 }
 
 /**
@@ -22,12 +27,26 @@ interface MoreSheetProps {
  * to be found at once; the computer has it at the foot of its rail. Favourites are deliberately
  * NOT here: they are the home screen, and the star in the search.
  */
-export function MoreSheet({ onClose, onOpenTab, alertCount, onOpenFeedback, setLang }: MoreSheetProps) {
+export function MoreSheet({ onClose, onOpenTab, alertCount, onOpenFeedback, setLang, onHome, start }: MoreSheetProps) {
   const t = useT();
   const lang = useLang();
 
   return (
-    <Sheet modal label={t.nav.more} title={t.nav.appName} closeLabel={t.menu.close} onClose={onClose}>
+    <Sheet
+      modal
+      label={t.nav.more}
+      title={
+        <Wordmark
+          start={start}
+          onHome={() => {
+            onHome();
+            onClose();
+          }}
+        />
+      }
+      closeLabel={t.menu.close}
+      onClose={onClose}
+    >
       <div className="@container flex flex-col gap-0.5 px-2.5 py-3">
         {asideSections(t, alertCount).map(({ id, Icon, label, badge, name }) => (
           <SheetItem

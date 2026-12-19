@@ -528,7 +528,7 @@ export default function App() {
           <BottomNav activeTab={activeTab} setActiveTab={goToTab} tripActive={companion.trip !== null} hidden={searching} onMore={() => setIsMenuOpen(true)} moreOpen={isMenuOpen} alertCount={alerts.announcedIncidents} />
         </div>
 
-        {isMenuOpen && <MoreSheet onClose={() => setIsMenuOpen(false)} onOpenTab={goToTab} alertCount={alerts.announcedIncidents} onOpenFeedback={() => openFeedback()} setLang={setLang} />}
+        {isMenuOpen && <MoreSheet onClose={() => setIsMenuOpen(false)} onOpenTab={goToTab} alertCount={alerts.announcedIncidents} onOpenFeedback={() => openFeedback()} setLang={setLang} onHome={goHome} start={start} />}
         <FavoritesDrawer
           isOpen={isFavoritesOpen}
           onClose={() => setIsFavoritesOpen(false)}

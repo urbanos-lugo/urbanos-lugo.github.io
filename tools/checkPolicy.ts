@@ -598,7 +598,7 @@ ok('the saved stops and every modal sheet are two shells, each over a scrim that
   // lines' filter) are ui/Sheet.tsx's modal form, and the drawer is the saved stops' alone,
   // a sheet from the bottom on a phone and a panel from the right on a computer.
   assert(/<Drawer open=\{\w+\} onClose=\{onClose\} label=\{t\.\w+\.\w+\} closeLabel=\{t\.\w+\.close\}/.test(read('src/components/FavoritesDrawer.tsx')), 'FavoritesDrawer.tsx: the drawer is not the shared shell');
-  assert(/<Sheet modal /.test(read('src/components/MoreSheet.tsx')), 'MoreSheet.tsx: «Máis» is not the shared sheet');
+  assert(/<Sheet\s+modal\b/.test(read('src/components/MoreSheet.tsx')), 'MoreSheet.tsx: «Máis» is not the shared sheet');
   const scrim = /export function Scrim[\s\S]*?<button type="button" tabIndex=\{-1\} aria-label=\{label\} onClick=\{onClose\} className=\{`anim-fade-full inset-0 bg-scrim /.test(read('src/components/ui/controls.tsx'));
   assert(scrim, 'controls.tsx: the scrim is not a button that closes, out of the Tab order');
   const drawer = read('src/components/ui/Drawer.tsx');

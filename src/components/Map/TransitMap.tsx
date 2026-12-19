@@ -21,6 +21,7 @@ import { Sheet } from '../ui/Sheet';
 import { LinesHereSheet, type RouteHit } from './LinesHereSheet';
 import { VehicleLayer } from './VehicleLayer';
 import { Dock, DockButton } from '../ui/Dock';
+import { LineBadge } from '../ui/LineBadge';
 import { AROUND_STOP_RADIUS_M, MapControls, NEARBY_RADIUS_M, type Layer, type Preset } from './MapControls';
 import { useFollowMe } from './useFollowMe';
 import { MapUnavailable } from './MapUnavailable';
@@ -152,6 +153,7 @@ export function TransitMap({ selectedStop, focus = 'line', place = null, selecte
     : presetAreaLineIds.length ? presetAreaLineIds
     : null;
   const visibleLineIds = pickedLineIds.length ? pickedLineIds : scopeLineIds;
+  const pickedLines = pickedLineIds.map(lineById).filter((line): line is BusLine => !!line);
   // The list has to agree with the map: offering all twenty-four while drawing four read as the filter doing nothing.
   const listedLines = scopeLineIds ? BUS_LINES.filter((l) => scopeLineIds.includes(l.id)) : BUS_LINES;
 
@@ -485,7 +487,19 @@ export function TransitMap({ selectedStop, focus = 'line', place = null, selecte
                 the layers. In the row above the tabs on a phone, beside the search; the line chips
                 that rode over the top of the map were a second hand's reach, and are in it too. */}
             <Dock shown={visible}>
-              <DockButton icon={SlidersHorizontal} label={t.map.controls} text={t.map.controls} expanded={sheetOpen} onClick={() => setSheetOpen(true)} />
+              {/* With lines picked, their badges on it, the way the chips said which were. */}
+              <DockButton
+                icon={SlidersHorizontal}
+                label={pickedLines.length ? `${t.map.controls}: ${pickedLines.map((line) => line.number).join(', ')}` : t.map.controls}
+                text={t.map.controls}
+                expanded={sheetOpen}
+                onClick={() => setSheetOpen(true)}
+              >
+                {pickedLines.slice(0, 2).map((line) => (
+                  <LineBadge key={line.id} number={line.number} color={line.color} size="sm" />
+                ))}
+                {pickedLines.length > 2 && <span className="tnum">+{pickedLines.length - 2}</span>}
+              </DockButton>
             </Dock>
           </div>
         </div>

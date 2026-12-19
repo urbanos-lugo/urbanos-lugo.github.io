@@ -20,8 +20,9 @@ export function Dock({ shown, children }: { shown: boolean; children: ReactNode 
  * A round button in the row above the tabs, the capsule's own look: an icon alone (the search's
  * 🔍, a screen's ⋯), or an icon and a word (the lines' filter, the map's layers). `expanded` makes
  * it the opener of a sheet, said with aria-haspopup and aria-expanded. The name holds the words.
+ * children follow the words: the map's picked lines, as their badges.
  */
-export function DockButton({ icon: Icon, label, text, expanded, onClick, buttonRef }: { icon: LucideIcon; label: string; text?: string; expanded?: boolean; onClick: () => void; buttonRef?: Ref<HTMLButtonElement> }) {
+export function DockButton({ icon: Icon, label, text, expanded, onClick, buttonRef, children }: { icon: LucideIcon; label: string; text?: string; expanded?: boolean; onClick: () => void; buttonRef?: Ref<HTMLButtonElement>; children?: ReactNode }) {
   return (
     <button
       ref={buttonRef}
@@ -35,6 +36,7 @@ export function DockButton({ icon: Icon, label, text, expanded, onClick, buttonR
     >
       <Icon className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
       {text}
+      {children}
     </button>
   );
 }
