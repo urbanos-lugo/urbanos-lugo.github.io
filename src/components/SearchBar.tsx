@@ -11,6 +11,7 @@ import { LineBadge } from './ui/LineBadge';
 import { PoleCode } from './ui/PoleCode';
 import { IconButton, asTyped, walkRows } from './ui/controls';
 import { NameStack } from './ui/NameStack';
+import { DockButton } from './ui/Dock';
 import { asideSections, navSections, type Tab } from './navSections';
 import { useBackLayer } from '../hooks/useBackLayer';
 import { useAddresses } from '../hooks/useAddresses';
@@ -252,10 +253,10 @@ export function SearchBar({ mode, open, onOpen: setOpen, scroller, tab, onDock, 
           else. Whatever the list's edge left of a button, 21 px of one at "catedral", was a target (2.5.8). */}
       {showRows && <div aria-hidden="true" onClick={() => setOpen(false)} className="fixed inset-0 z-map-sheet lg:left-(--container-rail)" />}
       <div className={`flex items-center gap-2 ${showRows ? 'relative z-map-sheet' : ''}`}>
-        {mode !== 'full' && !open && (
-          <button ref={iconRef} type="button" onClick={openField} aria-label={t.search.fold} title={t.search.fold} className={`capsule w-bar-field shrink-0 justify-center text-ink-2 lg:hidden ${mode === 'none' ? 'hidden' : ''}`}>
-            <Search className="h-4.5 w-4.5" aria-hidden="true" />
-          </button>
+        {mode === 'icon' && !open && (
+          <div className="contents lg:hidden">
+            <DockButton icon={Search} label={t.search.fold} onClick={openField} buttonRef={iconRef} />
+          </div>
         )}
         {/* The buttons in the bar are sized in px like the bar itself: in rem they doubled with
             the type inside a 46 px bar, and at 200% the QR button was pushed half out of it. */}

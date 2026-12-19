@@ -429,6 +429,7 @@ export default function App() {
                       onOpenFeedback={openFeedback}
                       deferMiniMap={!boardStop && !stopWasChosen}
                       watchLead={watchLead}
+                      docked={activeTab === 'stops' && !!boardStop}
                     />
                   </Pane>
                 </div>
@@ -452,6 +453,8 @@ export default function App() {
                   notices={operatorNotices}
                   changes={noticeChanges}
                   onOpenAlerts={openAlerts}
+                  onOpenFavorites={() => setIsFavoritesOpen(true)}
+                  savedCount={favoriteStopIds.length + favoriteLineIds.length}
                 />
                 </div>
               )}

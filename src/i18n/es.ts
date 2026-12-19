@@ -402,8 +402,8 @@ export const es: Dict = {
     layers: 'Capas visibles',
     linesList: 'Elegir líneas',
     linesPicked: (count: number) => (count === 1 ? '1 elegida' : `${count} elegidas`),
-    controls: 'Filtros y capas',
-    closeControls: 'Cerrar filtros y capas',
+    controls: 'Líneas y capas',
+    closeControls: 'Cerrar líneas y capas',
     closeStop: 'Cerrar esta parada',
     closePlace: 'Cerrar este sitio',
     nearestStopOf: (stop: string) => `Parada más cercana: ${stop}`,
@@ -487,6 +487,8 @@ export const es: Dict = {
   },
 
   lines: {
+    moreActions: 'Más acciones de la línea',
+    filter: 'Filtrar líneas',
     title: 'Líneas de autobús',
     backToLines: 'Volver a las líneas',
     subtitle: 'Red completa de autobuses urbanos de Lugo operada por Monbus',
@@ -561,6 +563,7 @@ export const es: Dict = {
   },
 
   arrivals: {
+    moreActions: 'Más acciones de la parada',
     operatorNoticeFor: (lines: string[]) =>
       lines.length === 0
         ? 'Aviso del operador sobre cambios en las líneas'

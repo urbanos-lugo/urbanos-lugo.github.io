@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef, type CSSProperties, type TouchEvent } from 'react';
-import { Bell, Check, Clock, Map as MapIcon, Navigation, Share2 } from 'lucide-react';
+import { Bell, Check, Clock, Ellipsis, Map as MapIcon, Navigation, Share2, Star } from 'lucide-react';
 import { BusStop, BusLine, DayKind, ServiceAlert, StopArrival } from '../types';
 import { dayKind, daysUntilKind, formatMinutes, minutesNow } from '../utils/schedule';
 import { NOTICE_LANG, namesLine } from '../utils/operatorNotices';
@@ -25,6 +25,8 @@ import { SectionLabel } from './ui/SectionLabel';
 import { EmptyState } from './ui/EmptyState';
 import { NameStack } from './ui/NameStack';
 import { StopRank } from './ui/StopRank';
+import { Dock, DockButton } from './ui/Dock';
+import { Sheet, SheetItem } from './ui/Sheet';
 import { watchForStop, ringAlarm, notify, requestNotificationPermission, ALARM_RADIUS_M, AlarmHandle } from '../services/stopAlarm';
 
 interface StopArrivalsViewProps {
@@ -53,6 +55,8 @@ interface StopArrivalsViewProps {
   deferMiniMap?: boolean;
   /** How long before a watched bus the bell rings, as chosen in the settings: enough to put a coat on and get to the door. */
   watchLead?: WatchLead;
+  /** The board is on show on a phone: its view toggle and its ⋯ go in the row above the tabs (ui/Dock). */
+  docked?: boolean;
 }
 
 /** The operator's label for a service, not shouted: they call one AVENIDA where we say 5.1, and the mapping is not published. */
@@ -86,7 +90,7 @@ interface LineGroup {
 }
 
 
-export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSelectStop, onBack, backTo, isFavorite, onToggleFavorite, viaQr, notices = [], changes = null, onOpenAlerts, onPlanTo, onOpenFeedback, deferMiniMap = false, watchLead = DEFAULT_WATCH_LEAD }: StopArrivalsViewProps) {
+export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSelectStop, onBack, backTo, isFavorite, onToggleFavorite, viaQr, notices = [], changes = null, onOpenAlerts, onPlanTo, onOpenFeedback, deferMiniMap = false, watchLead = DEFAULT_WATCH_LEAD, docked = false }: StopArrivalsViewProps) {
   const t = useT();
   const lang = useLang();
   // The lines here that a notice names; with a notice and none of them named, the strip still shows, since its
@@ -97,6 +101,23 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
   /** Bumped by the board's own refresh; another stop or time asked for is read at once, below. */
   const [tick, setTick] = useState(0);
   const [view, setView] = useState<'next' | 'byLine'>('next');
+  /** The phone's sheet of the board's five actions, from the ⋯ in the row above the tabs. */
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const afterClosing = (act: () => void) => () => {
+    setActionsOpen(false);
+    act();
+  };
+  const viewToggle = (className = '') => (
+    <Segmented
+      value={view}
+      onChange={setView}
+      options={[
+        { id: 'next', label: t.arrivals.viewNext, title: t.arrivals.viewNextHint },
+        { id: 'byLine', label: t.arrivals.viewByLine, title: t.arrivals.viewByLineHint },
+      ]}
+      className={className}
+    />
+  );
   /** A time to read the board at, or '' for now — the question the night before. */
   const [atTime, setAtTime] = useState('');
   /** The timetable that time is read on: today's, unless another is asked for (on a Friday night, Saturday's). */
@@ -410,6 +431,9 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
             </span>
           </div>
         </div>
+        {/* On a phone these are in the sheet the row's ⋯ opens: each is used once a visit at most,
+            and here, under the name, they were in the top quarter, a second hand's reach. */}
+        <div className="max-lg:hidden">
         <ActionRow>
           <SaveStar
             key={selectedStop.id}
@@ -439,12 +463,13 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
             iconClassName={link.copied ? 'anim-tick-in text-official stroke-bold' : ''}
             onClick={shareStop}
           />
-          {/* The tick is the confirmation for the eye; this is the one for the ear. So is a refused
-              location: the bell lights and goes dark at once, and the reason must be heard too. */}
-          <span role="status" className="sr-only">
-            {link.copied ? t.arrivals.copied : (alarmError ?? (alarmNear !== null ? t.arrivals.alarmAlreadyHere(alarmNear) : ''))}
-          </span>
         </ActionRow>
+        </div>
+        {/* The tick is the confirmation for the eye; this is the one for the ear. So is a refused
+            location: the bell lights and goes dark at once, and the reason must be heard too. */}
+        <span role="status" className="sr-only">
+          {link.copied ? t.arrivals.copied : (alarmError ?? (alarmNear !== null ? t.arrivals.alarmAlreadyHere(alarmNear) : ''))}
+        </span>
         {/* Under the bell that set it. Below the view toggle, a notice and the lines nearby, a
             refused location was 441 px down: the bell went on and off and the reason went unseen.
             On another stop's board, which stop it is for and the way to turn it off. */}
@@ -501,17 +526,33 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
         </NoticeDisclosure>
       )}
 
-      {/* By time when you will take whatever comes, by line when you are waiting for one in particular. */}
-      <div className="border-b border-line py-3">
-        <Segmented
-          value={view}
-          onChange={setView}
-          options={[
-            { id: 'next', label: t.arrivals.viewNext, title: t.arrivals.viewNextHint },
-            { id: 'byLine', label: t.arrivals.viewByLine, title: t.arrivals.viewByLineHint },
-          ]}
-        />
-      </div>
+      {/* By time when you will take whatever comes, by line when you are waiting for one in
+          particular: touched on every visit, so on a phone it is in the row above the tabs. */}
+      <div className="border-b border-line py-3 max-lg:hidden">{viewToggle()}</div>
+      <Dock shown={docked}>
+        {viewToggle('min-w-0 flex-1')}
+        <DockButton icon={Ellipsis} label={t.arrivals.moreActions} expanded={actionsOpen} onClick={() => setActionsOpen(true)} />
+      </Dock>
+      {actionsOpen && (
+        <Sheet modal label={t.arrivals.moreActions} title={selectedStop.name} hint={`${selectedStop.zone} · ${t.common.lines(selectedStop.lines.length)}`} closeLabel={t.menu.close} onClose={() => setActionsOpen(false)}>
+          <div className="flex flex-col gap-0.5 px-2.5 py-3">
+            <SheetItem icon={Star} on={isFavorite} label={isFavorite ? t.arrivals.unfav : t.arrivals.fav} onClick={() => onToggleFavorite(selectedStop.id)} />
+            {/* What goes elsewhere, or sets a watch whose word is said under the name, closes the sheet. */}
+            <SheetItem icon={MapIcon} label={t.arrivals.map} onClick={afterClosing(() => onViewOnMap(selectedStop))} />
+            <SheetItem icon={Navigation} label={t.arrivals.planTo} onClick={afterClosing(() => onPlanTo(selectedStop))} />
+            <SheetItem
+              icon={Bell}
+              on={alarmHere}
+              label={alarmHere ? t.arrivals.alarmOn : t.arrivals.alarmCta}
+              onClick={afterClosing(() => {
+                setBellPressedAt(selectedStop.id);
+                toggleAlarm();
+              })}
+            />
+            <SheetItem icon={link.copied ? Check : Share2} label={link.copied ? t.arrivals.copied : link.viaSheet ? t.arrivals.shareSheet : t.arrivals.share} iconClassName={link.copied ? 'anim-tick-in text-official stroke-bold' : ''} onClick={shareStop} />
+          </div>
+        </Sheet>
+      )}
 
       {/* Folded, directly under the toggle: at a stop with fourteen lines the list runs past the fold. */}
       {nearbyLines.length > 0 && (

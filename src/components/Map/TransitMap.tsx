@@ -20,7 +20,7 @@ import { StopSheet } from './StopSheet';
 import { Sheet } from '../ui/Sheet';
 import { LinesHereSheet, type RouteHit } from './LinesHereSheet';
 import { VehicleLayer } from './VehicleLayer';
-import { LineChips } from './LineChips';
+import { Dock, DockButton } from '../ui/Dock';
 import { AROUND_STOP_RADIUS_M, MapControls, NEARBY_RADIUS_M, type Layer, type Preset } from './MapControls';
 import { useFollowMe } from './useFollowMe';
 import { MapUnavailable } from './MapUnavailable';
@@ -444,15 +444,10 @@ export function TransitMap({ selectedStop, focus = 'line', place = null, selecte
               }}
             />
 
-            {/* Two controls cannot wait a viewport away on a phone: which line, and where you are. They ride over the map below `lg`.
-                The lines come before the buses notice drawn under them, so Tab and a screen reader meet the two in the order they are drawn. */}
-            <LineChips listed={listedLines} picked={pickedLineIds} onToggle={handleSelectLine} onAll={() => handlePreset('all')} />
-
             {/* While the buses are drawn, the map says what they are, on the map: the popup that
-                said it is opened by nobody who is only looking. Under the line chips on a phone,
-                and beneath them when those open; one tap takes the buses off again. */}
+                said it is opened by nobody who is only looking; one tap takes the buses off again. */}
             {layers.buses && (
-              <div className="pointer-events-none absolute inset-x-0 top-16 z-map-float flex justify-center px-3 lg:top-3">
+              <div className="pointer-events-none absolute inset-x-0 top-3 z-map-float flex justify-center px-3">
                 <p className="pointer-events-auto flex items-center gap-1 map-glass edge-estimated pl-3.5 shadow-raised">
                   <span className="text-label font-semibold">~ {t.map.busesEstimatedNotice}</span>
                   <CloseButton label={t.map.hideBuses} title={t.map.hideBuses} onClick={() => setLayers((l) => ({ ...l, buses: false }))} round />
@@ -486,16 +481,12 @@ export function TransitMap({ selectedStop, focus = 'line', place = null, selecte
             >
               <LocateIcon className="h-5 w-5" aria-hidden="true" />
             </button>
-            {/* The way to everything the sidebar holds, without leaving the map. */}
-            <button
-              type="button"
-              onClick={() => setSheetOpen(true)}
-              aria-expanded={sheetOpen}
-              className="pointer-events-auto absolute bottom-5 left-1/2 z-map-float flex h-12 -translate-x-1/2 items-center gap-2 map-glass px-4 text-label font-bold text-ink shadow-float lg:hidden"
-            >
-              <SlidersHorizontal className="h-4 w-4 text-accent" aria-hidden="true" />
-              {t.map.controls}
-            </button>
+            {/* The way to everything the sidebar holds, without leaving the map: the lines to pick,
+                the layers. In the row above the tabs on a phone, beside the search; the line chips
+                that rode over the top of the map were a second hand's reach, and are in it too. */}
+            <Dock shown={visible}>
+              <DockButton icon={SlidersHorizontal} label={t.map.controls} text={t.map.controls} expanded={sheetOpen} onClick={() => setSheetOpen(true)} />
+            </Dock>
           </div>
         </div>
       </div>

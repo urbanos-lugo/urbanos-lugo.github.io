@@ -468,8 +468,8 @@ export const gl = {
     layers: 'Capas visibles',
     linesList: 'Escoller liñas',
     linesPicked: (count: number) => (count === 1 ? '1 escollida' : `${count} escollidas`),
-    controls: 'Filtros e capas',
-    closeControls: 'Pechar filtros e capas',
+    controls: 'Liñas e capas',
+    closeControls: 'Pechar liñas e capas',
     closeStop: 'Pechar esta parada',
     closePlace: 'Pechar este sitio',
     nearestStopOf: (stop: string) => `Parada máis próxima: ${stop}`,
@@ -557,6 +557,10 @@ export const gl = {
   },
 
   lines: {
+    /** The ⋯ in a line's row above the tabs, on a phone: save, share, see the route on the map. */
+    moreActions: 'Máis accións da liña',
+    /** The button in the lines' row above the tabs that says which kind is shown, and opens the choice. */
+    filter: 'Filtrar liñas',
     title: 'Liñas de autobús',
     backToLines: 'Volver ás liñas',
     subtitle: 'Rede completa de autobuses urbanos de Lugo operada por Monbus',
@@ -638,6 +642,8 @@ export const gl = {
   },
 
   arrivals: {
+    /** The ⋯ in a board's row above the tabs, on a phone: its five actions, in a sheet. */
+    moreActions: 'Máis accións da parada',
     operatorNoticeFor: (lines: string[]) =>
       lines.length === 0
         ? 'Aviso do operador sobre cambios nas liñas'

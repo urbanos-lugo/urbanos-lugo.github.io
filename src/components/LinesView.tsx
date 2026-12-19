@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { Bus, Calendar, Check, ChevronRight, Clock, MapPin, Route, Share2, Star, TriangleAlert } from 'lucide-react';
+import { Bus, Calendar, Check, ChevronRight, Clock, Ellipsis, Funnel, MapPin, Route, Search, Share2, Star, TriangleAlert } from 'lucide-react';
 import { useLang, useT } from '../i18n';
 import { BusLine, BusStop, DayKind, ServiceAlert } from '../types';
 import { lineZones, mainZones } from '../utils/places';
@@ -14,6 +14,8 @@ import { daysLabel, directionLabel, frequencyLabel } from '../utils/serviceLabel
 import { MAX_QUERY_LENGTH, matchesQuery } from '../utils/searchUtils';
 import { BackButton, ChoiceChip, IconButton, Notice, NoticeDisclosure, SaveStar, Segmented, asTyped } from './ui/controls';
 import { Pane } from './ui/Pane';
+import { Dock, DockButton } from './ui/Dock';
+import { Sheet, SheetItem } from './ui/Sheet';
 import { SectionTitle } from './ui/SectionTitle';
 import { Approx } from './ui/Provenance';
 import { NotHere } from './ui/NoticeHere';
@@ -50,6 +52,9 @@ interface LinesViewProps {
   onOpenAlerts?: () => void;
   /** False while another tab is on screen: the lines stay mounted, and their clock stops. */
   visible?: boolean;
+  /** The star in the phone's lines field, as in the search it stands in for. */
+  onOpenFavorites: () => void;
+  savedCount: number;
 }
 
 /** One fact about the line: an icon, a label and the value. */
@@ -87,11 +92,15 @@ function RunningBuses({ count, compact = false }: { count: number; compact?: boo
   );
 }
 
-export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBack, backTo, onSelectStop, onViewLineOnMap, favoriteLineIds = [], onToggleFavoriteLine, notices = [], changes = null, onOpenAlerts, visible = true }: LinesViewProps) {
+export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBack, backTo, onSelectStop, onViewLineOnMap, favoriteLineIds = [], onToggleFavoriteLine, notices = [], changes = null, onOpenAlerts, visible = true, onOpenFavorites, savedCount }: LinesViewProps) {
   const t = useT();
   const lang = useLang();
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  /** The phone's sheets, from the row above the tabs: the kind of line shown, and a line's actions. */
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const categoryLabel = (category: string) => t.lines.categories[category as keyof typeof t.lines.categories] || category;
   /** "Which run is on the road now" is a function of the time, so it follows the clock. */
   const now = useClock(visible ? TICK_MS : null);
   const buses = useMemo(() => getScheduledBuses(now), [now]);
@@ -228,10 +237,12 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
               </SectionTitle>
             </div>
 
-            <div className="chip-rail pb-2">
+            {/* On a phone the field and the kind are in the row above the tabs, where the thumb is:
+                here, under the title, they were the top quarter's eight controls. */}
+            <div className="chip-rail pb-2 max-lg:hidden">
               {['all', ...CATEGORIES].map((category) => (
                 <ChoiceChip key={category} on={categoryFilter === category} onClick={() => setCategoryFilter(category)}>
-                  {t.lines.categories[category as keyof typeof t.lines.categories] || category}
+                  {categoryLabel(category)}
                 </ChoiceChip>
               ))}
             </div>
@@ -247,8 +258,47 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
               onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
               placeholder={t.lines.searchLines}
               aria-label={t.lines.searchLines}
-              className="field"
+              className="field max-lg:hidden"
             />
+            <Dock shown={visible && !lineOpen}>
+              <div className="capsule min-w-0 flex-1 gap-2.5 pl-3">
+                <Search className="h-4.5 w-4.5 shrink-0 text-ink-3" aria-hidden="true" />
+                <input
+                  type="text"
+                  maxLength={MAX_QUERY_LENGTH}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  {...asTyped}
+                  enterKeyHint="search"
+                  onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                  placeholder={t.lines.searchLines}
+                  aria-label={t.lines.searchLines}
+                  className="h-full min-w-0 flex-1 bg-transparent text-body text-ink outline-hidden placeholder:text-ink-3"
+                />
+                <button onClick={onOpenFavorites} className="flex h-tap-bar w-tap-bar shrink-0 items-center justify-center border-l border-line text-ink-2" aria-label={t.favourites.title} title={t.favourites.title}>
+                  <Star className={`h-4.5 w-4.5 stroke-filled ${savedCount > 0 ? 'text-warn-ink' : ''}`} fill={savedCount > 0 ? 'currentColor' : 'none'} aria-hidden="true" />
+                </button>
+              </div>
+              <DockButton icon={Funnel} label={`${t.lines.filter}: ${categoryLabel(categoryFilter)}`} text={categoryLabel(categoryFilter)} expanded={filterOpen} onClick={() => setFilterOpen(true)} />
+            </Dock>
+            {filterOpen && (
+              <Sheet modal label={t.lines.filter} title={t.lines.filter} closeLabel={t.menu.close} onClose={() => setFilterOpen(false)}>
+                <div className="flex flex-wrap gap-2 px-3.5 py-3">
+                  {['all', ...CATEGORIES].map((category) => (
+                    <ChoiceChip
+                      key={category}
+                      on={categoryFilter === category}
+                      onClick={() => {
+                        setCategoryFilter(category);
+                        setFilterOpen(false);
+                      }}
+                    >
+                      {categoryLabel(category)}
+                    </ChoiceChip>
+                  ))}
+                </div>
+              </Sheet>
+            )}
 
             {/* No scroll box of its own: on a phone the page scrolls, on a desktop the column
                 does, and a 520 px box inside either was a scroll within a scroll -- and left a
@@ -328,7 +378,7 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
                   <p className="mt-0.5 break-words text-label text-ink-2">{t.lines.passesThrough(mainZones(currentLine).join(' · '))}</p>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+              <div className="flex flex-wrap items-center gap-2 self-start max-lg:hidden sm:self-auto">
                 {onToggleFavoriteLine && (
                   <SaveStar
                     key={currentLine.id}
@@ -345,15 +395,38 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
                   iconClassName={link.copied ? 'anim-tick-in text-official stroke-bold' : ''}
                   onClick={shareLine}
                 />
-                <span role="status" className="sr-only">
-                  {link.copied ? t.arrivals.copied : ''}
-                </span>
                 <button id="btn-view-line-map" onClick={() => onViewLineOnMap(currentLine)} className="btn btn-primary">
                   <MapPin className="w-4 h-4" />
                   <span>{t.lines.viewOnMap}</span>
                 </button>
               </div>
             </div>
+
+            {/* The tick is the confirmation for the eye; this is the one for the ear. */}
+            <span role="status" className="sr-only">
+              {link.copied ? t.arrivals.copied : ''}
+            </span>
+            <Dock shown={visible && lineOpen}>
+              <span className="ml-auto">
+                <DockButton icon={Ellipsis} label={t.lines.moreActions} expanded={actionsOpen} onClick={() => setActionsOpen(true)} />
+              </span>
+            </Dock>
+            {actionsOpen && (
+              <Sheet modal label={t.lines.moreActions} title={currentLine.name} hint={t.lines.lineLabel(currentLine.number)} closeLabel={t.menu.close} onClose={() => setActionsOpen(false)}>
+                <div className="flex flex-col gap-0.5 px-2.5 py-3">
+                  {onToggleFavoriteLine && <SheetItem icon={Star} on={isSaved} label={isSaved ? t.lines.unsaveLine : t.lines.saveLine} onClick={() => onToggleFavoriteLine(currentLine.id)} />}
+                  <SheetItem icon={link.copied ? Check : Share2} label={link.copied ? t.arrivals.copied : link.viaSheet ? t.arrivals.shareSheet : t.arrivals.share} iconClassName={link.copied ? 'anim-tick-in text-official stroke-bold' : ''} onClick={shareLine} />
+                  <SheetItem
+                    icon={MapPin}
+                    label={t.lines.viewOnMap}
+                    onClick={() => {
+                      setActionsOpen(false);
+                      onViewLineOnMap(currentLine);
+                    }}
+                  />
+                </div>
+              </Sheet>
+            )}
 
             {link.failedUrl && (
               <Notice>

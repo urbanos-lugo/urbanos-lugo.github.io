@@ -247,7 +247,6 @@
   --opacity-faint: 30%;     /* the bus step's card in the itinerary */
   --opacity-tint: 10%;      /* the accent behind a callout */
   --opacity-frame: 70%;     /* the QR reader's frame over the camera's picture */
-  --opacity-branch: 90%;    /* a line's branch beside its number, on the line's own colour */
   --opacity-struck: 60%;    /* a departure the notice says will not stop here, struck through */
   --opacity-disabled: 50%;  /* a control that cannot be pressed now */
   --opacity-attention: 55%; /* the disc that calls the eye to «Vou nesta» once */
@@ -363,7 +362,6 @@
   /* How tall a panel or a list may grow before it scrolls. */
   --spacing-sheet-max: 78dvh;       /* the map's controls sheet: the map stays visible above */
   --spacing-stop-sheet-max: 70%;    /* the stop sheet leaves a third of the map */
-  --spacing-chips-max: 45dvh;       /* the unfolded line chips */
   --spacing-results-max: 60vh;      /* the search results */
   --spacing-suggestions-max: 14rem; /* a field's suggestions */
   --spacing-list-nearby-max: 150px; /* the map panel's nearby lines */
@@ -413,7 +411,6 @@
   --border-width-heavy: 3px;    /* the bar of a chosen option, the QR reader's frame */
   --ring-width-hair: 1px;
   --ring-width-strong: 2px;
-  --ring-offset-width-gap: 2px;
   --outline-width-focus: 2px;
   --outline-offset-focus: 2px;
   --text-underline-offset-link: 2px;
@@ -447,8 +444,7 @@
   --z-index-map-bus: 1;      /* a bus over the map's other markers (VehicleLayer) */
   --z-index-map-popup: 2;    /* a popup over the buses, which pass under an open one */
   --z-index-map-float: 400;  /* a control floating on a map */
-  --z-index-map-chips: 401;  /* the line chips, over the buses' notice that follows them */
-  --z-index-map-alert: 402;  /* why the locate button found nothing, over the chips it can grow under at 200 % text */
+  --z-index-map-alert: 402;  /* why the locate button found nothing, over the controls floating on the map */
   --z-index-map-overlay: 500; /* the scrim under the map's controls sheet */
   --z-index-map-sheet: 520;  /* the stop sheet, inside the map's card */
   --z-index-nav: 1200;       /* the bottom bar */

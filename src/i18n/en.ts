@@ -413,8 +413,8 @@ export const en: Dict = {
     layers: 'Visible layers',
     linesList: 'Choose lines',
     linesPicked: (count: number) => (count === 1 ? '1 chosen' : `${count} chosen`),
-    controls: 'Filters and layers',
-    closeControls: 'Close filters and layers',
+    controls: 'Lines and layers',
+    closeControls: 'Close lines and layers',
     closeStop: 'Close this stop',
     closePlace: 'Close this place',
     nearestStopOf: (stop: string) => `Nearest stop: ${stop}`,
@@ -498,6 +498,8 @@ export const en: Dict = {
   },
 
   lines: {
+    moreActions: 'More for this line',
+    filter: 'Filter lines',
     title: 'Bus lines',
     backToLines: 'Back to lines',
     subtitle: 'The full urban bus network of Lugo, operated by Monbus',
@@ -572,6 +574,7 @@ export const en: Dict = {
   },
 
   arrivals: {
+    moreActions: 'More for this stop',
     operatorNoticeFor: (lines: string[]) =>
       lines.length === 0
         ? 'Operator notice about changes to the lines'
