@@ -264,6 +264,24 @@ export const gl = {
       'Lembra que o transbordo dentro dos 75 minutos é gratuíto coa Tarxeta Cidadá.',
     placeholderOrig: 'Escribe unha rúa, praza ou parada...',
     placeholderDest: 'Escribe o teu destino en Lugo...',
+    /** The destination field while the form is folded low on a phone. */
+    whereTo: 'A onde vas?',
+    /** The low form's line under it: where from, then when. */
+    fromLabel: 'Desde',
+    noOrigin: 'escolle a orixe',
+    collapse: 'Recoller o formulario',
+    pickOnMap: 'Escoller no mapa',
+    pickTitle: 'Escoller un sitio no mapa',
+    pickHint: 'Move o mapa ata o sitio, ou toca onde queiras',
+    /** For the keyboard and a screen reader, beside the map: the arrows move it under the pin. */
+    pickKeys: 'As frechas do teclado moven o mapa baixo o alfinete.',
+    pickHere: 'No alfinete',
+    useAsDestination: 'Usar como destino',
+    useAsOrigin: 'Usar como saída',
+    cancel: 'Cancelar',
+    /** A point picked on the map with no door near it. */
+    mapPoint: 'Punto no mapa',
+    nearDoor: (door: string) => `Preto de ${door}`,
     lineWithStops: (line: string, stops: number) => `Liña ${line} · ${stops} ${stops === 1 ? 'parada' : 'paradas'}`,
     routeMap: 'Mapa do traxecto',
     enlargeMap: 'Ampliar o mapa',

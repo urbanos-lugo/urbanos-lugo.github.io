@@ -237,8 +237,9 @@ camiño a pé, polas beirarrúas e calculado no dispositivo, chega ata a parada 
 MapLibre GL debuxa os tres mapas, sobre teselas vectoriais cortadas do planeta de OpenFreeMap e
 servidas desde a propia web (`public/map`: 458 teselas, 7,5 MB, zooms 9 a 14, as letras e as iconas),
 e non pasan duns 10 km máis alá da última parada: fóra non hai nada desta rede nin teselas que
-debuxar. Ninguén baixa todo iso: abrir o mapa nun teléfono son catro teselas, e Ruta non baixa ningunha ata
-que se toca o formulario ou hai resposta. As rúas
+debuxar. Ninguén baixa todo iso: abrir o mapa nun teléfono son catro teselas. Ruta, nun teléfono, debuxa a
+cidade detrás do seu formulario baixo segundo e medio despois de abrir, e nunca mentres o formulario está
+aberto; nunha pantalla ancha non baixa ningunha ata que se toca o formulario ou hai resposta. As rúas
 renóvanse unha vez ao mes, soas (`tools/importTiles.ts`, en `deploy-pages.yml`), e cando se
 pida á man; se deixan de renovarse, a revisión dos luns dío aos cincuenta días. Nun
 dispositivo sen WebGL2, no sitio do mapa hai un aviso que o di, e as listas din o mesmo. Se o
@@ -433,6 +434,26 @@ non fai «en servizo» o primeiro bus do día seguinte.
 
 **«Usar a miña localización» sen permiso dío e non calcula**, igual que a pantalla de
 paradas se nega a inventar unha posición que o móbil non deu.
+
+**Nun teléfono, o formulario descansa baixo, sobre o mapa da cidade.** Os destinos rápidos,
+«A onde vas?», «Desde · Agora» e as últimas rutas, ao alcance do polgar; con algo de destino
+(a última ruta, un sitio do buscador) tamén «Calcular ruta». Tocar o campo, «Desde» ou a hora
+abre o formulario enteiro, que enche a pantalla para que as suxestións caiban baixo o campo
+co teclado aberto; a frecha de arriba, o atrás e Esc volven baixalo. O mapa constrúese
+segundo e medio despois de abrir, co formulario baixo, e nunca mentres está aberto: medido a
+4× de CPU, cinco cargas en frío, un toque no campo 300 ms despois de abrir levaba 296 ms co
+mapa construíndose debaixo e leva 152 (80 sen mapa). O prezo que queda é o LCP desa carga en
+frío de `/ruta/`: o texto máis grande que se pinta pasa a ser a atribución do mapa, aos 2.536 ms
+de mediana, onde sen mapa eran 360.
+
+**Un sitio sen nome, no mapa.** «Escoller no mapa» pon un alfinete fixo no medio e o mapa
+móvese debaixo; tamén se toca onde se queira, ou móveno as frechas do teclado. «Usar como
+destino» ou «Usar como saída» levan ese punto mesmo, non o portal máis próximo: nunha grella
+de 200 m sobre a cidade servida, o portal máis próximo quedaba a 52 m na mediana e a 316 m no
+percentil 99, e 8 de 709 nomes de portal buscados levaban a outra parte. O punto chámase polo
+portal: o seu nome a menos de 40 m, «Preto de …» ata 250 m, e «Punto no mapa» máis lonxe. O
+nome sae no dispositivo; a ligazón e as últimas rutas levan as coordenadas, a cinco
+decimais (`?a=geo:43.01172,-7.55561`), e un punto a máis de 3 km de calquera parada non se acepta.
 
 **Calquera rúa ou sitio con nome, non só as paradas.** Ruta atopa as 798 rúas da rede
 peonil, e 2.179 sitios a menos dun paseo de 1,5 km dunha parada:

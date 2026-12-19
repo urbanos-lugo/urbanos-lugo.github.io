@@ -161,9 +161,51 @@ export function loadAddresses(): Promise<void> {
 
 export const addressesLoaded = (): boolean => doorBook !== null;
 
-/** The door a query names, street and number, or null: none named, or no doors here yet. */
+/** The door a query names, street and number, or a point's nearest door; null when none, or no doors here yet. */
 export function doorFor(q: string): Door | null {
-  return knownDoors.get(q.trim()) ?? (doorBook && findDoor(doorBook, q));
+  const point = asPoint(q);
+  return knownDoors.get(q.trim()) ?? (doorBook && (point ? nearestDoor(doorBook, point) : findDoor(doorBook, q)));
+}
+
+/**
+ * A point picked on the map, as every field, list and link carries a place: a query, written as
+ * RFC 5870's geo URI to five decimals (about a metre). Its door's name would not do: the nearest
+ * door was 52 m off at the median of a 200 m grid over the served city, and 8 of 709 such names
+ * found a stop that begins the same way, one a kilometre off.
+ */
+export const pointQuery = (lat: number, lng: number): string => `geo:${lat.toFixed(5)},${lng.toFixed(5)}`;
+const GEO = /^geo:(-?\d{1,2}(?:\.\d{1,7})?),(-?\d{1,3}(?:\.\d{1,7})?)$/i;
+/** Further than this from every stop a point is no trip of this network's: a link's point in Madrid finds no route. */
+const POINT_REACH_M = 3000;
+
+/** The point a query is, or null: not a geo URI, or nowhere near the network. */
+export function asPoint(q: string): { lat: number; lng: number } | null {
+  const m = q.trim().match(GEO);
+  if (!m) return null;
+  const [lat, lng] = [Number(m[1]), Number(m[2])];
+  return BUS_STOPS.some((s) => getDistanceMeters(lat, lng, s.lat, s.lng) <= POINT_REACH_M) ? { lat, lng } : null;
+}
+
+function nearestDoor(streets: readonly AddressStreet[], { lat, lng }: { lat: number; lng: number }): Door | null {
+  let best: Door | null = null;
+  let gap = Infinity;
+  for (const [street, doors] of streets)
+    for (const [n, dLat, dLng] of doors) {
+      const d = getDistanceMeters(lat, lng, dLat, dLng);
+      if (d < gap) [gap, best] = [d, { name: `${street}, ${n}`, lat: dLat, lng: dLng }];
+    }
+  return best;
+}
+
+/** A door this close is where the point is; up to the next, the point is near it; further, it has no name of its own. */
+const AT_DOOR_M = 40;
+const NEAR_DOOR_M = 250;
+
+/** What a picked point is called: its door, near its door, or a point on the map. Never typed by anyone, so never read from a link. */
+export function pointName(point: { lat: number; lng: number }, door: Door | null, lang: Lang): string {
+  const t = translations(lang).planner;
+  const gap = door ? getDistanceMeters(point.lat, point.lng, door.lat, door.lng) : Infinity;
+  return door && gap <= AT_DOOR_M ? door.name : door && gap <= NEAR_DOOR_M ? t.nearDoor(door.name) : t.mapPoint;
 }
 
 /** The doors a question names, found on the page, for the worker that plans it. */
@@ -264,6 +306,11 @@ function resolveFresh(query: string, userGps: [number, number] | undefined, lang
     return atPlace(translations(lang).map.myLocation, userGps[0], userGps[1]);
   }
 
+  // A point picked on the map: that very point, named by the door nearest it when the doors are here.
+  const point = asPoint(q);
+  if (point) return atPlace(pointName(point, doorFor(q), lang), point.lat, point.lng);
+  if (GEO.test(q)) return null; // a point nowhere near the network, not a name to search for
+
   // An explicit code: the whole query ("101") or one marked as a code ("Cód. 605"). Not any
   // number in a name: «Avda. Coruña 131», a house number, went to the pole whose code is 131.
   const code = q.match(/^#?\s*(\d{3})$/)?.[1] ?? q.match(/(?:\bc[óo]d\.?|#)\s*(\d{3})\b/i)?.[1];
@@ -356,7 +403,7 @@ export const usedName = (used: Used, name: string) => used.ends.some((end) => sa
  */
 export function usedEnds(used: Used, q: string): string[] {
   const ends = new Map<string, string>();
-  for (const end of used.ends) if (end !== 'my_location' && !isStopName(end) && !ends.has(normalizeText(end))) ends.set(normalizeText(end), end);
+  for (const end of used.ends) if (end !== 'my_location' && !GEO.test(end) && !isStopName(end) && !ends.has(normalizeText(end))) ends.set(normalizeText(end), end);
   return [...ends.values()]
     .map((end) => ({ end, score: nameScore(end, q) }))
     .filter((c) => c.score > 0)

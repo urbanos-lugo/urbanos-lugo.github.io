@@ -8332,3 +8332,41 @@ unha contrastouse aquí coa súa fonte).
 - **Queda:** «ou busca arriba» e o texto da portada baleira («Busca a túa parada arriba») deixan de ser certos
   cando a busca baixe á cápsula, e esa rolda ten que cambialos. Os dous achados da casa entre as barras (48 px)
   son dos estados «noite», non deste bloque.
+
+## Rolda 126: Ruta sobre o mapa, e un punto escollido nel — 19 de decembro de 2026
+
+Parte do paquete dunha man (punto 5: R1 e R3), na rama `claude/ruta-mapa-da8023`.
+
+- **O que se pediu:** nun teléfono, Ruta baixa sobre o mapa da cidade (os destinos rápidos, «A onde vas?»,
+  «Desde · Agora», as últimas rutas), que ao tocar o campo se abre enteira e trae unha liña nova, «Escoller no
+  mapa»: un alfinete fixo no medio, o mapa movéndose debaixo, «Usar como destino» / «Usar como saída», e o
+  punto chamado polo portal do Catastro máis próximo. Medir antes dúas cousas.
+- **Medida 1, un punto como destino:** o planificador non aceptaba un punto. Mandarlle o nome do portal máis
+  próximo non chega: nunha grella de 200 m sobre os 709 puntos a menos de 400 m dunha parada, o portal máis
+  próximo quedaba a 52 m na mediana, 178 no p90, 316 no p99 e 588 no peor; e 8 dos 709 nomes de portal,
+  buscados, levaban a outra parte («Avenida de Madrid, 1» a «Avda. Madrid 169-171», a 1.016 m). Por iso o punto
+  viaxa como el mesmo, `geo:LAT,LNG` a cinco decimais (RFC 5870): unha póla nova en `resolveFresh`, o nome
+  calculado no dispositivo cos portais (o nome a menos de 40 m, «Preto de …» ata 250, «Punto no mapa» máis
+  lonxe), nunca lido dunha ligazón; un punto a máis de 3 km de toda parada non se acepta. Na ligazón vai
+  enteiro, nos dous extremos (`?a=geo:43.01172,-7.55561`), e nas últimas rutas tamén: PRIVACY.md dío.
+- **Medida 2, o que custa MapLibre en Ruta:** o anaco de MapLibre son 1.181,90 kB (316,07 kB en gzip), máis
+  71,33 kB de CSS; develop xa o baixa ao primeiro toque no formulario, e `PickMap` engade 0,90 kB. A 4× de CPU,
+  cinco cargas en frío, develop (3074) → a rama (3073), co mapa construído de entrada: LCP 364 → 1.064 ms, un
+  toque no campo 300 ms despois de abrir 80 → 296 ms. Co mapa pedido segundo e medio despois e nunca co
+  formulario aberto, o mesmo toque 80 → 152 ms e, cinco segundos despois de abrir, 56 → 136 (o que custa abrir
+  o formulario enteiro). O LCP da carga en frío pasa a ser a atribución do mapa: 360 → 2.536 ms de mediana. Non
+  se foi a R2, a franxa estática: o que queda é o LCP dunha carga en frío de `/ruta/`, non o dunha navegación
+  dentro da app, e a constante `MAP_AFTER_MS` é o mando se se quere doutra maneira.
+- **Decisións desta sesión (non do dono):**
+  - Aberto, o formulario enche a pantalla e o mapa agóchase. Na maqueta o mapa seguía arriba; co teclado aberto
+    non quedaba sitio para as suxestións baixo o campo. Así a lista segue baixo o seu campo, como decidiu a
+    rolda 121, e esa decisión non se toca.
+  - Baixo, «Calcular ruta» sae tamén en canto hai destino (a última ruta, un sitio do buscador): un toque ata
+    a resposta, como antes.
+  - Pechar: a frecha de arriba, o atrás (un paso no historial, `useBackLayer`) e Esc. O alfinete é un diálogo
+    (`useDialog`): as frechas moven o mapa co foco nel, que é onde cae ao abrir (2.1.1), e tocar un punto
+    lévao ao medio, sen ter que arrastrar (2.5.7). Nunha pantalla ancha o alfinete enche a xanela.
+  - «Editar viaxe» dende a resposta volve ao formulario baixo, coa pregunta enriba.
+- **Comprobado:** á man no navegador da app, a 375 px e en escritorio (o punto, o seu nome, as frechas, a
+  viaxe a «Rúa do Progreso, 38», a ligazón e o atrás). Unha comprobación nova na suite: un punto vai a ese
+  punto, co nome do seu portal, e enteiro na ligazón; as suxestións nunca ofrecen un punto.

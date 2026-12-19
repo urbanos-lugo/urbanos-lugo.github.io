@@ -33,6 +33,9 @@ indexes into, but `urbanos-lugo-recent-routes` holds the words you typed — and
 typed your street, your street is what it holds. It is kept so you do not have to type
 the same trip twice, it is capped at four, and "Borrar" beside the list removes it. As
 with everything above, nothing in this project reads it back out or sends it anywhere.
+A point you picked on Route's map ("Escoller no mapa") is kept there as its coordinates,
+`geo:` and five decimals, about a metre: the name the screen shows for it, the nearest
+door, is worked out again on the device each time and never stored.
 
 The search box and Route's fields read the starred stops, the recent stops and these
 trips to put what you used before first among the rows that match what you type. That
@@ -153,7 +156,9 @@ opens it until "Add them to mine" is pressed (`savedFromLink` in `src/utils/link
 A trip that starts at **"my location"** is shared as its destination alone (`?a=…`), and
 whoever opens it chooses their own starting point: your position is never written into a
 link (`tripSearch` in `src/utils/links.ts`). If you typed your street as the origin, though,
-the link carries your street, as you typed it.
+the link carries your street, as you typed it. A point picked on the map is not your
+position, so it does go into the link, either end, as its coordinates to five decimals
+(`?a=geo:43.01172,-7.55561`): picking your own door shares your door.
 
 Opening a stop link asks the API for the operator's minutes at that pole, as scanning the
 pole does (`src/utils/links.ts`, `useOperatorTimes`). That request carries the pole's code

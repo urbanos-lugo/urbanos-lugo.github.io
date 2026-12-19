@@ -941,6 +941,9 @@
      nothing to say. A tap on it puts north back up, and it goes. */
   .maplibregl-ctrl-group .maplibregl-ctrl-compass { display: none !important; }
   .map-turned .maplibregl-ctrl-group .maplibregl-ctrl-compass { display: block !important; }
+  /* Ruta's map behind the form (PickMap) is inert until a point is picked on it: no zoom bar that
+     no tap would reach. The attribution stays, as the licence asks. */
+  [inert] > .maplibregl-map .maplibregl-ctrl-group { display: none; }
   /* With a stop's or a line's sheet up (TransitMap) the zoom bar steps aside: it floated over the
      sheet's buttons, and a tap meant for them zoomed the map. The attribution stays. */
   .map-sheet-up .maplibregl-ctrl-group { visibility: hidden; }

@@ -524,6 +524,9 @@ async function planner(browser: Browser): Promise<void> {
     await page.goto(`${BASE}/ruta/`);
     await page.waitFor(`document.querySelector('main input')`);
     await sleep(SETTLE_MS);
+    // On a phone the form rests low, the origin out of sight: «Desde» opens it.
+    await page.evaluate(`document.getElementById('btn-plan-from')?.click()`);
+    await sleep(300);
     if (!((await fill(page, 0, from)) && (await fill(page, 1, to)))) {
       console.log('  could not find the two fields; nothing measured.');
       await page.close();

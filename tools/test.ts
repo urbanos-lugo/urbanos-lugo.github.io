@@ -73,7 +73,7 @@ import { POLE_SEEN_AT_OSM, at, councilRow } from './lib';
 import { suggestionsFor } from '../src/components/planner/PlaceField';
 import { byRank, fareFor, planTrips, MAX_HEADLINE_WALK_MIN, MAX_OPTIONS, TRANSFER_BUFFER_MIN, TRANSFER_BUFFER_ESTIMATED_MIN, WALK_MUST_BEAT_BUS_BY_MIN } from '../src/utils/planner';
 import { answerJob, rejoin } from '../src/utils/plannerJob';
-import { estimateWalk, getNearbyStops, rankLandmarks, rankSites, NEARBY_STOP_LIMIT_METRES, getNearestStopToCoords, findStop, resolveLocationQuery, QUICK_DESTINATIONS, LUGO_LANDMARKS, lineZones, mainZones, warmSearch, knowDoors, addressesLoaded, loadAddresses, usedSites, NOTHING_USED } from '../src/utils/places';
+import { estimateWalk, getNearbyStops, rankLandmarks, rankSites, NEARBY_STOP_LIMIT_METRES, getNearestStopToCoords, findStop, resolveLocationQuery, QUICK_DESTINATIONS, LUGO_LANDMARKS, lineZones, mainZones, warmSearch, knowDoors, addressesLoaded, loadAddresses, usedSites, NOTHING_USED, pointName, pointQuery, doorFor } from '../src/utils/places';
 import { busKey, directionBoardingAt, dueWatches, getArrivalsForStop, getNextLineDeparture, networkAtRest, nextServiceAtStop, rowKeys, timingPointStopCount, watchLeadFrom } from '../src/utils/arrivals';
 import { busStopsInOrder, getScheduledBuses } from '../src/utils/vehicles';
 import { squaresOf } from './importSquares';
@@ -1052,6 +1052,32 @@ await okAsync('the search box puts the places of recent trips first, a door once
   const door = findDoor(ADDRESSES.streets as unknown as AddressStreet[], 'raíña 12')!;
   assert(metresBetween(first.lat, first.lng, door.lat, door.lng) < 1, 'the door of a recent trip is not where its door is');
   assert.equal(usedSites('raíña', 3, NOTHING_USED).some((s) => s.name === 'Rúa da Raíña, 12'), false, 'a door was offered with no number and no history');
+});
+
+await okAsync('a point picked on the map is planned to that very point, named by its door, and kept whole in a link', async () => {
+  // Named by its door's name alone it would have moved: over a 200 m grid of the served city the
+  // nearest door was 52 m off at the median, and «Avenida de Madrid, 1» found a stop a kilometre away.
+  await loadAddresses();
+  const door = findDoor(ADDRESSES.streets as unknown as AddressStreet[], 'raíña 12')!;
+  const at = { lat: door.lat + 0.0001, lng: door.lng };
+  const q = pointQuery(at.lat, at.lng);
+  const place = resolveLocationQuery(q);
+  assert(place && metresBetween(place.lat, place.lng, at.lat, at.lng) < 2, 'a picked point was planned to somewhere else');
+  assert.equal(place.name, pointName(at, doorFor(q), 'gl'));
+  assert.notEqual(place.name, pointName(at, null, 'gl'), 'a point beside a door went without its name');
+  // The door where the point is, near it, or none: «Preto de» says it is not that door.
+  const named = (metres: number) => pointName(at, { name: 'Rúa X, 1', lat: at.lat + metres / 111_320, lng: at.lng }, 'gl');
+  assert.equal(named(10), 'Rúa X, 1');
+  assert.equal(named(120), 'Preto de Rúa X, 1');
+  assert.equal(named(400), 'Punto no mapa');
+  // A link's point far from the network is no place, and not a search for its letters.
+  assert.equal(resolveLocationQuery('geo:40.41680,-3.70380'), null, 'a point in Madrid was planned to');
+  const trip = { from: 'Praza Maior / Concello de Lugo', to: q, mode: 'now' as const, at: '' };
+  assert.deepStrictEqual(screenFromLink(tripSearch(trip)!), { tab: 'plan', trip }, 'the link brought back another question');
+  assert(planTrips(trip.from, q, { now: new Date('2026-12-16T10:00:00') }).length > 0, 'no trip to a picked point');
+  // Kept among the recent trips, the point is not a name the search offers back.
+  assert(!suggestionsFor('geo', { stops: new Set(), ends: [q] }).some((r) => r.name === q), 'a point was offered as a name');
+  assert.deepStrictEqual(suggestionsFor(q), [], 'a point in a field opened suggestions');
 });
 
 ok('the places import believes a chain and the health service over an old OSM point', () => {

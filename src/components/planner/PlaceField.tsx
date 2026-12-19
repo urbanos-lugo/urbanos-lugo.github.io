@@ -2,7 +2,7 @@ import { History, LocateFixed, MapPin, X } from 'lucide-react';
 import { useRef } from 'react';
 import { useT } from '../../i18n';
 import { MAX_QUERY_LENGTH, normalizeText } from '../../utils/searchUtils';
-import { NOTHING_USED, rankLandmarks, rankPlaces, rankStops, usedEnds, usedFirst, usedName, usedStop, type Used } from '../../utils/places';
+import { asPoint, NOTHING_USED, rankLandmarks, rankPlaces, rankStops, usedEnds, usedFirst, usedName, usedStop, type Used } from '../../utils/places';
 import { PoleCode } from '../ui/PoleCode';
 import { asTyped, walkRows } from '../ui/controls';
 
@@ -27,7 +27,7 @@ export interface Suggestion {
  */
 export function suggestionsFor(query: string, used: Used = NOTHING_USED): Suggestion[] {
   const q = query.trim();
-  if (!q || q === 'my_location') return [];
+  if (!q || q === 'my_location' || asPoint(q)) return [];
   const offered = new Set<string>();
   const rows = [
     ...rankStops(q).map(({ stop, score }): Suggestion => ({ id: stop.id, name: stop.name, code: stop.code, type: 'stop', score, used: usedStop(used, stop) })),

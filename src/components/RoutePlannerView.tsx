@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, useReducer, useRef, lazy, Suspense, startTransition } from 'react';
+import { useState, useEffect, useMemo, useReducer, useRef, useSyncExternalStore, lazy, Suspense, startTransition } from 'react';
+import { flushSync } from 'react-dom';
 import { Navigation, MapPin, ArrowDownUp, Clock, Bus, Footprints, AlertCircle, ArrowRight, ChevronDown, Check, Share2 } from 'lucide-react';
 import { useLang, useT } from '../i18n';
 import { BusStop, BusLine, RoutePlanResult } from '../types';
@@ -7,7 +8,7 @@ import type { PlanJob } from '../utils/plannerJob';
 import { askPlanner, Superseded } from './planner/askPlanner';
 import { changesNow, pastTimetable, runsUntil, setsOff, type NoticeChanges } from '../utils/noticeChanges';
 import { FARES, formatEuros, stopById } from '../data/transitData';
-import { doorFor, loadAddresses, resolveLocationQuery, QUICK_DESTINATIONS, type Used } from '../utils/places';
+import { asPoint, doorFor, loadAddresses, pointName, pointQuery, resolveLocationQuery, QUICK_DESTINATIONS, type Used } from '../utils/places';
 import { asAddress } from '../utils/addresses';
 import { dayWord } from '../utils/serviceLabels';
 import { fetchWalkingPath, hopFromOrigin, walkHopKey, walkHopsOf, type Hop, type WalkPaths } from '../services/walkingPath';
@@ -20,10 +21,12 @@ import { boardingIsNow, type TripPlace } from '../utils/tripProgress';
 import { sideBySide, type Screen } from '../hooks/useTabRoute';
 import { useSeen } from '../hooks/useSeen';
 import { useAddresses } from '../hooks/useAddresses';
+import { useBackLayer } from '../hooks/useBackLayer';
+import { useDialog } from '../hooks/useDialog';
 import { SectionLabel } from './ui/SectionLabel';
 import { EmptyState } from './ui/EmptyState';
 import { Figure } from './ui/Figure';
-import { ChoiceChip, Disclosure, Notice, NoticeDisclosure, Segmented, TimeField } from './ui/controls';
+import { ChoiceChip, CloseButton, Disclosure, Notice, NoticeDisclosure, Segmented, TimeField } from './ui/controls';
 import { PlaceField, suggestionsFor, type Suggestion } from './planner/PlaceField';
 import { TripOptions } from './planner/TripOptions';
 import { Itinerary } from './planner/Itinerary';
@@ -31,6 +34,19 @@ import { answers, correctionFor, formatKm, measuredWalkFor, rankMeasured, shiftC
 // The map renderer loads with this screen, not with the app; the map is built once it is on screen.
 const loadRouteMap = () => import('./Map/RouteMap');
 const RouteMap = lazy(() => loadRouteMap().then((m) => ({ default: m.RouteMap })));
+// Lugo behind the form on a phone, and the map a point is picked on; MapLibre is the same chunk as the trip's map.
+const PickMap = lazy(() => import('./Map/PickMap').then((m) => ({ default: m.PickMap })));
+
+/** How long the form is on screen, low, before the map behind it is built: a first tap usually comes sooner. */
+const MAP_AFTER_MS = 1500;
+
+/** Two panes side by side from lg up, followed as the window changes: below it the form is a sheet over the map. */
+const WIDE = '(width >= 64rem)';
+const onWideChange = (changed: () => void) => {
+  const media = window.matchMedia(WIDE);
+  media.addEventListener('change', changed);
+  return () => media.removeEventListener('change', changed);
+};
 
 /** How far one press of the answer's «−15 min» / «+15 min» moves the time asked for. */
 const TIME_STEP_MIN = 15;
@@ -130,6 +146,34 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
   const formOpen = !answerShown;
   /** The last question answered, for the row that goes back to its answer. */
   const lastTrip = useRef<Trip | null>(null);
+
+  const wide = useSyncExternalStore(onWideChange, () => window.matchMedia(WIDE).matches);
+  /**
+   * Below lg the form waits low, over the map, where a thumb reaches it: the destination, where
+   * from and when, the reader's last trips. A tap on it opens the whole form; its chevron, back
+   * and Escape put it low again. From lg up the form is always whole, beside the answer.
+   */
+  const [opened, setOpened] = useState(false);
+  const low = !wide && !opened;
+  useBackLayer(opened && !wide, () => setOpened(false));
+  /** A point being picked on the map, and the point under the pin. */
+  const [picking, setPicking] = useState(false);
+  const [centre, setCentre] = useState<{ lat: number; lng: number } | null>(null);
+  /**
+   * The map behind the form, built a moment after the form is on screen and never while the
+   * form is open: at 4× CPU a tap on the field 300 ms after the tab took 296 ms with the map
+   * being built under it, against 80 without a map. Picking builds it at once.
+   */
+  const [mapWanted, setMapWanted] = useState(false);
+  useEffect(() => {
+    if (wide || opened || mapWanted) return;
+    const later = setTimeout(() => afterPaint(() => setMapWanted(true)), MAP_AFTER_MS);
+    return () => clearTimeout(later);
+  }, [wide, opened, mapWanted]);
+  // A point is named by its nearest door: the doors come once a field, a trip kept or the pin is on one.
+  const centreQuery = centre ? pointQuery(centre.lat, centre.lng) : '';
+  const doorsKnown = useAddresses(originQuery, destQuery, centreQuery, ...recentRoutes.flatMap((route) => [route.from, route.to]));
+  const centreName = useMemo(() => (centre ? pointName(centre, doorFor(centreQuery), lang) : ''), [centreQuery, doorsKnown, lang]);
 
   // Close the autocomplete when a click lands anywhere outside the two fields: on the click,
   // when the finger lifts, rather than on mousedown and touchstart (WCAG 2.5.2), and every
@@ -309,7 +353,8 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
         const opts = { ...timeOptions(time.mode, time.at), userLocation: gps };
         // A door named and the doors not here yet (a trip kept from before, a link): fetched first,
         // or the trip would start at the street's middle. Offline and not kept, the street it is.
-        if (asAddress(orig) || asAddress(dest)) await loadAddresses().catch(() => {});
+        // A point picked on the map waits for them too, for the door it is named by.
+        if ([orig, dest].some((q) => asAddress(q) || asPoint(q))) await loadAddresses().catch(() => {});
         let plans: RoutePlanResult[];
         try {
           plans = await askPlanner(jobFor(orig, dest, opts));
@@ -445,8 +490,48 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
     submit({ mode: timeMode, at }, false);
   };
 
-  /** The GPS origin is a token, not a name: shown as what it means wherever a place is shown. */
-  const placeLabel = (query: string) => (query === 'my_location' ? t.map.myLocation : query);
+  /** The GPS origin and a point picked on the map are tokens, not names: shown as what they mean wherever a place is shown. */
+  const placeLabel = (query: string) => {
+    const point = asPoint(query);
+    return query === 'my_location' ? t.map.myLocation : point ? pointName(point, doorFor(query), lang) : query;
+  };
+  /** What a field shows in place of its token. */
+  const tokenLabel = (query: string) => (query === 'my_location' || asPoint(query) ? placeLabel(query) : undefined);
+
+  /** The form low again; the focus, if it was on something that went with it, on the line that opens it. */
+  const putLow = () => {
+    flushSync(() => setOpened(false));
+    const at = document.activeElement;
+    if (at instanceof HTMLElement && at !== document.body && !at.getClientRects().length) document.getElementById('btn-plan-from')?.focus();
+  };
+  /** Opened from the low form's line, with the focus on what was asked for: the keyboard comes up with the tap that asked. */
+  const openAt = (focus: () => HTMLElement | null | undefined) => {
+    flushSync(() => setOpened(true));
+    focus()?.focus();
+  };
+  useEffect(() => {
+    if (answerShown) setOpened(false);
+  }, [answerShown]);
+  useEffect(() => {
+    if (!opened || wide || picking) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !(activeInput && suggestions.length)) putLow();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [opened, wide, picking, activeInput, suggestions.length]);
+
+  /** The map over the screen, the pin in its middle, and the point under it given to a field. Back and Escape cancel it. */
+  const pickRef = useDialog(picking, () => setPicking(false));
+  const startPicking = () => {
+    setMapWanted(true);
+    setPicking(true);
+  };
+  const takePoint = (role: 'origin' | 'dest') => {
+    if (!centre) return;
+    (role === 'origin' ? setOriginQuery : setDestQuery)(centreQuery);
+    setPicking(false);
+  };
 
   const pick = (role: 'origin' | 'dest') => (name: string) => {
     setActiveInput(null);
@@ -462,6 +547,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
       setSuggestions(suggestionsFor(next, used));
     },
     onFocus: () => {
+      if (!wide) setOpened(true);
       setActiveInput(role);
       setSuggestions(suggestionsFor(value, used));
     },
@@ -501,11 +587,62 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
     wasFolded.current = folded;
   }, [folded]);
 
+  /** Below lg, the form as a sheet over Lugo's map, until an answer folds it. */
+  const overMap = !wide && !folded;
+  /** The places most trips are to, one tap each: over the field on a phone, where the thumb is, and under the trips kept from lg up. */
+  const quickDestinations = (
+    <div role={wide ? undefined : 'group'} aria-label={wide ? undefined : t.planner.quickDestinations}>
+      {wide && <SectionLabel className="mb-2">{t.planner.quickDestinations}</SectionLabel>}
+      {/* A rail on a phone, wrapping from sm: the right shape for a shortcut, where you see the one you wanted or you type. */}
+      <div className="chip-rail -mx-1 snap-x px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+        {QUICK_DESTINATIONS.map((qp) => {
+          // The chosen one is filled in, and said: the fill alone told a screen reader nothing.
+          const chosen = destQuery.includes(qp.label) || destQuery === qp.query;
+          return (
+            <ChoiceChip
+              key={qp.query}
+              on={chosen}
+              onClick={() => {
+                setDestQuery(qp.query);
+                if (!wide) setOpened(true);
+              }}
+              className="snap-start"
+            >
+              {qp.label}
+            </ChoiceChip>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   return (
-    <div className="page page-gutter py-4">
+    <div
+      ref={pickRef}
+      role={picking ? 'dialog' : undefined}
+      aria-modal={picking || undefined}
+      aria-label={picking ? t.planner.pickTitle : undefined}
+      className={`page ${picking && wide ? 'fixed inset-0 z-dialog flex flex-col bg-bg' : overMap ? 'relative flex h-full flex-col justify-end' : 'page-gutter py-4'}`}
+    >
+      {/* First, so the focus lands on the map when a point is picked: the arrow keys move it at once. Kept once built, hidden under an answer. */}
+      {mapWanted && (
+        <Suspense fallback={null}>
+          <PickMap picking={picking} region={t.planner.pickTitle} onCentre={(lat, lng) => setCentre({ lat, lng })} className={picking || (overMap && !opened) ? 'relative min-h-0 flex-1' : 'hidden'} />
+        </Suspense>
+      )}
+      {picking && (
+        <p className="pointer-events-none absolute inset-x-0 top-3 z-map-float flex justify-center px-3">
+          <span className="map-glass px-3 py-1.5 text-center text-label font-semibold text-ink shadow-raised">{t.planner.pickHint}</span>
+        </p>
+      )}
       {/* The form stays put while the itinerary scrolls beside it from lg up; below, the two take turns. */}
-      <div className="lg:grid lg:grid-cols-12 lg:gap-6">
-        <div ref={formRef} onPointerDown={touch} onFocus={touch} className="space-y-4 lg:col-span-5 lg:sticky lg:top-4 lg:self-start">
+      <div className={picking ? 'hidden' : overMap ? `relative z-map-float flex min-h-0 flex-col ${opened ? 'flex-1' : ''}` : 'lg:grid lg:grid-cols-12 lg:gap-6'}>
+        <div
+          ref={formRef}
+          onPointerDown={touch}
+          onFocus={touch}
+          className={`space-y-4 ${overMap ? `min-h-0 overflow-y-auto rounded-t-sheet ${opened ? 'flex-1' : ''} border-t border-edge bg-bg px-3.5 pb-4 pt-3 shadow-overlay` : 'lg:col-span-5 lg:sticky lg:top-4 lg:self-start'}`}
+        >
           {/* What you asked for, in one line, and the way in and out of the fields. The question
               answered, not the fields: read from them, it changed with every letter typed into a
               new origin, and named as the answer a trip nobody had asked for. */}
@@ -551,46 +688,82 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
           >
             {/* A bare wrapper: the row can only shrink to its item's padding and border, so the card itself as the item left a 30 px stub when folded. */}
             <div>
-          <div className="card py-4 px-cap-4 sm:p-6">
+          {/* On a phone the sheet is the card: a card inside it was a box in a box. */}
+          <div className={overMap ? 'space-y-3' : 'card py-4 px-cap-4 sm:p-6'}>
             <h2 className="sr-only">{t.planner.title}</h2>
+            {overMap && opened && (
+              <div id="plan-collapse" className="-mt-2 -mb-1 flex justify-end">
+                <CloseButton label={t.planner.collapse} icon={ChevronDown} onClick={putLow} className="-mr-1" />
+              </div>
+            )}
+            {overMap && quickDestinations}
             <div className="relative">
               <div className="relative rounded-card border border-edge bg-surface">
-                <PlaceField
-                  key={`origin-${swaps}`}
-                  id="input-origin-query"
-                  {...fieldFor('origin', originQuery)}
-                  display={originQuery === 'my_location' ? placeLabel(originQuery) : undefined}
-                  placeholder={t.planner.placeholderOrig}
-                  label={t.planner.origin}
-                  trailing={{ kind: 'gps', locating: isLocating, onClick: () => useGps() }}
-                />
+                {/* Low, the destination alone: where from and when are the line under it. */}
+                {!low && (
+                  <PlaceField
+                    key={`origin-${swaps}`}
+                    id="input-origin-query"
+                    {...fieldFor('origin', originQuery)}
+                    display={tokenLabel(originQuery)}
+                    placeholder={t.planner.placeholderOrig}
+                    label={t.planner.origin}
+                    trailing={{ kind: 'gps', locating: isLocating, onClick: () => useGps() }}
+                  />
+                )}
                 {/* How many rows opened, for the ear; one line for both fields so the count is announced when it changes. */}
                 <span role="status" className="sr-only">
                   {activeInput && suggestions.length > 0 ? t.planner.suggestionsCount(suggestions.length) : ''}
                 </span>
-                <div className="mx-3.5 border-t border-line" aria-hidden="true" />
+                {!low && <div className="mx-3.5 border-t border-line" aria-hidden="true" />}
                 <PlaceField
                   key={`dest-${swaps}`}
                   id="input-dest-query"
                   {...fieldFor('dest', destQuery)}
                   // A swap carries the GPS origin over here, and it read "my_location".
-                  display={destQuery === 'my_location' ? placeLabel(destQuery) : undefined}
-                  placeholder={t.planner.placeholderDest}
+                  display={tokenLabel(destQuery)}
+                  placeholder={low ? t.planner.whereTo : t.planner.placeholderDest}
                   label={t.planner.destination}
                   trailing={destQuery ? { kind: 'clear', onClick: () => setDestQuery('') } : null}
                 />
                 {/* One swap for both rows, on the edge where a thumb already is. */}
-                <button
-                  id="btn-swap-stops"
-                  onClick={swap}
-                  className="absolute left-1 top-1/2 flex h-tap w-tap -translate-x-1 -translate-y-1/2 items-center justify-center rounded-pill text-ink-2 before:absolute before:h-9 before:w-9 before:rounded-pill before:border before:border-edge before:bg-bg before:shadow-hair"
-                  aria-label={t.planner.swap}
-                  title={t.planner.swap}
-                >
-                  {/* Turns with the swap, so the button shows what it just did to the fields. */}
-                  <ArrowDownUp className="relative h-4 w-4 transition-transform duration-arrive ease-enter" style={{ transform: `rotate(${swaps * 180}deg)` }} />
-                </button>
+                {!low && (
+                  <button
+                    id="btn-swap-stops"
+                    onClick={swap}
+                    className="absolute left-1 top-1/2 flex h-tap w-tap -translate-x-1 -translate-y-1/2 items-center justify-center rounded-pill text-ink-2 before:absolute before:h-9 before:w-9 before:rounded-pill before:border before:border-edge before:bg-bg before:shadow-hair"
+                    aria-label={t.planner.swap}
+                    title={t.planner.swap}
+                  >
+                    {/* Turns with the swap, so the button shows what it just did to the fields. */}
+                    <ArrowDownUp className="relative h-4 w-4 transition-transform duration-arrive ease-enter" style={{ transform: `rotate(${swaps * 180}deg)` }} />
+                  </button>
+                )}
               </div>
+
+              {/* Where from and when, as one line under the low field: each opens the form on its own control. */}
+              {low && (
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3">
+                  <button
+                    id="btn-plan-from"
+                    type="button"
+                    onClick={() => openAt(() => document.getElementById('input-origin-query'))}
+                    className="flex min-h-tap min-w-0 flex-1 items-center gap-2 pl-5 text-left text-label"
+                  >
+                    <span className="h-2 w-2 shrink-0 rounded-pill bg-ink-2" aria-hidden="true" />
+                    <span className="text-ink-2">{t.planner.fromLabel}</span>
+                    <span className="min-w-0 break-words font-semibold text-ink">{originQuery ? placeLabel(originQuery) : t.planner.noOrigin}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openAt(() => document.querySelector<HTMLElement>('#plan-when [aria-pressed="true"]'))}
+                    className="flex min-h-tap shrink-0 items-center gap-1 text-label font-semibold text-ink"
+                  >
+                    {timeMode === 'now' ? t.planner.timeModes.now : `${t.planner.timeModes[timeMode]} ${timeValue}`}
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
 
               {gpsRefused && (
                 <p role="alert" className="field-error mt-2">
@@ -598,36 +771,55 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
                 </p>
               )}
 
-              <div className="mt-3">
-                <Segmented dense options={(['now', 'depart', 'arrive'] as const).map((mode) => ({ id: mode, label: t.planner.timeModes[mode] }))} value={timeMode} onChange={setTimeMode} />
-                {/* Wraps, as the board's does. At 200 % text the CI runner found this row 14 to 49 px
-                    wider than the phone: the clock field's monospace face is wider on Linux than on
-                    Windows, where the same row fitted and the audit saw nothing. */}
-                {timeMode !== 'now' && (
-                  <TimeField clock label={timeMode === 'arrive' ? t.planner.arriveByLabel : t.planner.departAtLabel} value={timeValue} onChange={setTimeValue} className="mt-2" />
-                )}
-              </div>
+              {!low && (
+                <>
+                  <div id="plan-when" className="mt-3">
+                    <Segmented dense options={(['now', 'depart', 'arrive'] as const).map((mode) => ({ id: mode, label: t.planner.timeModes[mode] }))} value={timeMode} onChange={setTimeMode} />
+                    {/* Wraps, as the board's does. At 200 % text the CI runner found this row 14 to 49 px
+                        wider than the phone: the clock field's monospace face is wider on Linux than on
+                        Windows, where the same row fitted and the audit saw nothing. */}
+                    {timeMode !== 'now' && (
+                      <TimeField clock label={timeMode === 'arrive' ? t.planner.arriveByLabel : t.planner.departAtLabel} value={timeValue} onChange={setTimeValue} className="mt-2" />
+                    )}
+                  </div>
+                </>
+              )}
 
-              {/* The button keeps the size of its words while «Calculando» stands over them: at 200 %
-                  text "Calcular ruta" took two lines and «Calculando» one, and at the tap everything
-                  under the finger moved up a line, the shortcut just tapped with it. */}
-              <button onClick={() => submit()} aria-busy={calculating} className="btn btn-primary btn-lg relative mt-2 w-full">
-                <span className={calculating ? 'invisible' : undefined}>{t.planner.calculate}</span>
-                {calculating && (
-                  <span className="absolute inset-0 flex items-center justify-center">
-                    {t.planner.calculating}
-                    <span className="calc-dots" aria-hidden="true">
-                      <span>.</span>
-                      <span>.</span>
-                      <span>.</span>
-                    </span>
-                  </span>
-                )}
-              </button>
+              {/* Low too once there is somewhere to go (a place sent from the search, the last trip): one tap to the answer. */}
+              {(!low || destQuery.trim()) && (
+                <>
+                  {/* The button keeps the size of its words while «Calculando» stands over them: at 200 %
+                      text "Calcular ruta" took two lines and «Calculando» one, and at the tap everything
+                      under the finger moved up a line, the shortcut just tapped with it. */}
+                  <button onClick={() => submit()} aria-busy={calculating} className="btn btn-primary btn-lg relative mt-2 w-full">
+                    <span className={calculating ? 'invisible' : undefined}>{t.planner.calculate}</span>
+                    {calculating && (
+                      <span className="absolute inset-0 flex items-center justify-center">
+                        {t.planner.calculating}
+                        <span className="calc-dots" aria-hidden="true">
+                          <span>.</span>
+                          <span>.</span>
+                          <span>.</span>
+                        </span>
+                      </span>
+                    )}
+                  </button>
+                </>
+              )}
+
+              {!low && (
+                <>
+                  {/* A place with no name to type: the map, a pin in its middle, and the point under it. */}
+                  <button type="button" onClick={startPicking} className="link mt-2 gap-2 text-body">
+                    <MapPin className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+                    {t.planner.pickOnMap}
+                  </button>
+                </>
+              )}
             </div>
 
             {/* Your own trips first, then everybody's. Folded with the form, and back when the form is. */}
-            <div className={`mt-5 space-y-4 border-t border-line pt-4 ${folded ? 'hidden lg:block' : ''}`}>
+            <div className={`space-y-4 border-t border-line pt-4 ${overMap ? 'mt-4' : 'mt-5'} ${folded || (overMap && !recentRoutes.length && !cleared.length) ? 'hidden lg:block' : ''}`}>
               {(recentRoutes.length > 0 || cleared.length > 0) && (
                 <div>
                   <div className="mb-2 flex items-baseline justify-between gap-3">
@@ -657,6 +849,8 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
                         onClick={() => {
                           setOriginQuery(route.from);
                           setDestQuery(route.to);
+                          // Opened, with «Calcular ruta» in sight; asked only on it, as everywhere here.
+                          if (!wide) setOpened(true);
                         }}
                         className={`flex min-h-tap w-full items-center gap-2 py-1.5 text-left ${idx > 0 ? 'border-t border-t-line' : ''}`}
                       >
@@ -675,26 +869,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
                   </div>
                 </div>
               )}
-              <div>
-                <SectionLabel className="mb-2">{t.planner.quickDestinations}</SectionLabel>
-                {/* A rail on a phone, wrapping from sm: the right shape for a shortcut, where you see the one you wanted or you type. */}
-                <div className="chip-rail -mx-1 snap-x px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-                  {QUICK_DESTINATIONS.map((qp) => {
-                    // The chosen one is filled in, and said: the fill alone told a screen reader nothing.
-                    const chosen = destQuery.includes(qp.label) || destQuery === qp.query;
-                    return (
-                      <ChoiceChip
-                        key={qp.query}
-                        on={chosen}
-                        onClick={() => setDestQuery(qp.query)}
-                        className="snap-start"
-                      >
-                        {qp.label}
-                      </ChoiceChip>
-                    );
-                  })}
-                </div>
-              </div>
+              {!overMap && quickDestinations}
             </div>
           </div>
             </div>
@@ -952,7 +1127,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
               {/* The question as a link, after the trip it answers: whoever opens it gets it asked again from their own clock. */}
               {sharedSearch && lastTrip.current && (
                 <div>
-                  <button type="button" onClick={() => lastTrip.current && link.share(`${window.location.origin}${window.location.pathname}${sharedSearch}`, `${lastTrip.current.from} → ${lastTrip.current.to}`)} className="btn btn-secondary w-full">
+                  <button type="button" onClick={() => lastTrip.current && link.share(`${window.location.origin}${window.location.pathname}${sharedSearch}`, `${placeLabel(lastTrip.current.from)} → ${placeLabel(lastTrip.current.to)}`)} className="btn btn-secondary w-full">
                     {link.copied ? <Check className="anim-tick-in h-4 w-4 shrink-0 text-official stroke-bold" aria-hidden="true" /> : <Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />}
                     {link.copied ? t.arrivals.copied : link.viaSheet ? t.planner.shareTrip : t.planner.copyTrip}
                   </button>
@@ -978,6 +1153,30 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
           )}
         </div>
       </div>
+
+      {/* The point under the pin, named as it will be in the field, and where it goes. */}
+      {picking && (
+        <div className={`rounded-t-sheet border-t border-edge bg-bg px-3.5 pt-3 shadow-overlay relative z-map-float ${wide ? 'pb-sheet-foot' : 'pb-4'}`}>
+          <div className="mx-auto max-w-dialog">
+            <SectionLabel>{t.planner.pickHere}</SectionLabel>
+            <p role="status" className="mt-1 break-words text-body font-bold text-ink">
+              {centreName}
+            </p>
+            <p className="text-note text-ink-2">{t.planner.pickKeys}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" onClick={() => setPicking(false)} className="btn btn-secondary btn-lg flex-1">
+                {t.planner.cancel}
+              </button>
+              <button type="button" disabled={!centre} onClick={() => takePoint('dest')} className="btn btn-primary btn-lg grow-2">
+                {t.planner.useAsDestination}
+              </button>
+            </div>
+            <button type="button" disabled={!centre} onClick={() => takePoint('origin')} className="btn btn-lg mt-1 w-full text-ink">
+              {t.planner.useAsOrigin}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
