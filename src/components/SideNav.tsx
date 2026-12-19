@@ -2,11 +2,13 @@ import { asideSections, navSections, type Tab } from './navSections';
 import { tabLink } from '../hooks/useTabRoute';
 import { useLang, useT } from '../i18n';
 import { LanguageChoice, type SettingsProps } from './ui/Settings';
+import type { Lang } from '../i18n';
 import { CountBadge } from './ui/CountBadge';
 import { OnTripMark } from './ui/OnTripMark';
 import { Wordmark } from './ui/Wordmark';
 
-interface SideNavProps extends Pick<SettingsProps, 'start' | 'setLang'> {
+interface SideNavProps extends Pick<SettingsProps, 'start'> {
+  setLang: (lang: Lang) => void;
   activeTab: Tab;
   setActiveTab: (tab: Tab) => void;
   /** To the first screen of the tab the app opens on. */

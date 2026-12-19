@@ -172,7 +172,7 @@ export function FavoritesDrawer({ isOpen, onClose, favoriteStopIds, favoriteLine
   };
 
   return (
-    <Drawer open={isOpen} onClose={onClose} label={t.favourites.title} closeLabel={t.favourites.close} wide>
+    <Drawer open={isOpen} onClose={onClose} label={t.favourites.title} closeLabel={t.favourites.close}>
       <div className="@container py-5 px-cap-5 border-b border-edge bg-surface">
         <div className="flex items-center justify-between gap-3 mb-4">
           <DialogTitle icon={Star} tone="warn" title={t.favourites.title} subtitle={t.favourites.subtitle} compact />

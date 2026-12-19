@@ -53,13 +53,16 @@ export interface SettingsProps {
   setTheme: (choice: ThemeChoice) => void;
   largeText: boolean;
   setLargeText: (large: boolean) => void;
-  setLang: (lang: Lang) => void;
   start: NavTab;
   setStart: (tab: NavTab) => void;
 }
 
-/** Dark, light or automatic, the text size, the three languages and the tab to open on: the settings screen's first group. */
-export function Settings({ theme, setTheme, largeText, setLargeText, setLang, start, setStart }: SettingsProps) {
+/**
+ * Dark, light or automatic, the text size and the tab to open on: the settings screen's first
+ * group. Not the language: it had a copy here beside the one in the menu, and is now where it is
+ * found at once, at the foot of the computer's rail and in the phone's «Máis».
+ */
+export function Settings({ theme, setTheme, largeText, setLargeText, start, setStart }: SettingsProps) {
   const t = useT();
   return (
     <div className="flex flex-col gap-3">
@@ -75,7 +78,6 @@ export function Settings({ theme, setTheme, largeText, setLargeText, setLang, st
         onChoose={setTheme}
       />
       <Choices icon={ALargeSmall} label={t.menu.textSize} choices={[{ id: false, label: t.menu.textNormal }, { id: true, label: t.menu.textLarge }]} value={largeText} onChoose={setLargeText} />
-      <LanguageChoice setLang={setLang} />
       <Choices icon={House} label={t.menu.start} choices={navSections(t).map(({ id, label }) => ({ id, label }))} value={start} onChoose={setStart} />
     </div>
   );

@@ -4,7 +4,7 @@ import { useLang, useT } from '../../i18n';
 import { directionLabel } from '../../utils/serviceLabels';
 import { LineBadge } from '../ui/LineBadge';
 import { IconButton } from '../ui/controls';
-import { MapSheet } from './MapSheet';
+import { Sheet } from '../ui/Sheet';
 
 /** A route under the finger: the line, and the direction drawn there. */
 export interface RouteHit {
@@ -24,7 +24,7 @@ export function LinesHereSheet({ hits, onChoose, onOpenLine, onClose, onHeight }
   for (const { line, dir } of hits) byLine.set(line.id, { line, dirs: [...(byLine.get(line.id)?.dirs ?? []), dir] });
 
   return (
-    <MapSheet label={t.map.linesHere} title={t.map.linesHere} hint={t.map.linesHereHint} closeLabel={t.map.closeLinesHere} onClose={onClose} onHeight={onHeight}>
+    <Sheet label={t.map.linesHere} title={t.map.linesHere} hint={t.map.linesHereHint} closeLabel={t.map.closeLinesHere} onClose={onClose} onHeight={onHeight}>
       <ul className="mt-2 divide-y divide-line border-t border-line pb-sheet-foot">
         {[...byLine.values()].map(({ line, dirs }) => (
           <li key={line.id} className="flex items-center gap-1 pr-2">
@@ -36,6 +36,6 @@ export function LinesHereSheet({ hits, onChoose, onOpenLine, onClose, onHeight }
           </li>
         ))}
       </ul>
-    </MapSheet>
+    </Sheet>
   );
 }

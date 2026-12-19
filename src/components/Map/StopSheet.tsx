@@ -7,7 +7,7 @@ import { atStop, type NoticeChanges } from '../../utils/noticeChanges';
 import { dayWord, dueWord } from '../../utils/serviceLabels';
 import { useLang, useT } from '../../i18n';
 import { useClock } from '../../hooks/useClock';
-import { MapSheet } from './MapSheet';
+import { Sheet } from '../ui/Sheet';
 import { LineBadge } from '../ui/LineBadge';
 import { Approx, Provenance } from '../ui/Provenance';
 import { NoticeHere, NotHere } from '../ui/NoticeHere';
@@ -27,7 +27,7 @@ interface StopSheetProps {
   onOpenFullBoard: (stop: BusStop) => void;
   /** Ruta, with this stop as the destination. */
   onPlanTo: (stop: BusStop) => void;
-  /** The sheet's height once drawn (MapSheet). */
+  /** The sheet's height once drawn (ui/Sheet). */
   onHeight?: (px: number) => void;
 }
 
@@ -65,7 +65,7 @@ export function StopSheet({ stop, changes = null, onClose, onChooseLine, onOpenL
   };
 
   return (
-    <MapSheet
+    <Sheet
       label={stop.name}
       title={stop.name}
       hint={
@@ -150,6 +150,6 @@ export function StopSheet({ stop, changes = null, onClose, onChooseLine, onOpenL
           </button>
         </div>
       </div>
-    </MapSheet>
+    </Sheet>
   );
 }

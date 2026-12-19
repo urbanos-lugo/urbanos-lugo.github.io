@@ -22,6 +22,8 @@ export const gl = {
     plan: 'Ruta',
     main: 'Navegación principal',
     appName: 'Urbanos de Lugo',
+    /** The phone's fifth tab: the notices, the fares, the settings and the language, in a sheet. */
+    more: 'Máis',
     skipToContent: 'Ir ao contido',
   },
 

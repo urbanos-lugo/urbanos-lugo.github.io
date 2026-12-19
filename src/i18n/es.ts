@@ -8,6 +8,7 @@ export const es: Dict = {
     plan: 'Ruta',
     main: 'Navegación principal',
     appName: 'Urbanos de Lugo',
+    more: 'Más',
     skipToContent: 'Ir al contenido',
   },
 

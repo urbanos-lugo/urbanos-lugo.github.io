@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
-import { History, Landmark, MapPin, Menu, Navigation, QrCode, Search, Star, X, type LucideIcon } from 'lucide-react';
+import { History, Landmark, MapPin, Navigation, QrCode, Search, Star, X, type LucideIcon } from 'lucide-react';
 import { BUS_LINES, poleCode } from '../data/transitData';
 import { MAX_QUERY_LENGTH, calculateRelevanceScore, matchesQuery } from '../utils/searchUtils';
 import { asAddress } from '../utils/addresses';
@@ -9,7 +9,6 @@ import { BusLine, BusStop } from '../types';
 import { useT } from '../i18n';
 import { LineBadge } from './ui/LineBadge';
 import { PoleCode } from './ui/PoleCode';
-import { CountBadge } from './ui/CountBadge';
 import { IconButton, asTyped, walkRows } from './ui/controls';
 import { NameStack } from './ui/NameStack';
 import { asideSections, navSections, type Tab } from './navSections';
@@ -47,9 +46,6 @@ interface SearchBarProps {
   onOpenQrScanner: () => void;
   onOpenFavorites: () => void;
   savedCount: number;
-  onOpenMenu: () => void;
-  /** Notices in force, on the button that hides them: the drawer's badge is behind it. */
-  alertCount: number;
   /** A screen asked for by name. */
   onOpenTab: (tab: Tab) => void;
   /** What the reader used before, first in the rows. */
@@ -101,7 +97,7 @@ const Row = ({ onClick, children }: { onClick: () => void; children: ReactNode }
  * on a phone, a capsule in the row above the tabs, where the thumb is: the rows open upward, the
  * best one next to the field, and the screen's own controls share the row (ui/Dock).
  */
-export function SearchBar({ mode, open, onOpen: setOpen, scroller, tab, onDock, onSelectStop, onSelectLine, onSelectPlace, onShowPlace, placesOnMap = false, onOpenQrScanner, onOpenFavorites, savedCount, onOpenMenu, alertCount, onOpenTab, used }: SearchBarProps) {
+export function SearchBar({ mode, open, onOpen: setOpen, scroller, tab, onDock, onSelectStop, onSelectLine, onSelectPlace, onShowPlace, placesOnMap = false, onOpenQrScanner, onOpenFavorites, savedCount, onOpenTab, used }: SearchBarProps) {
   const t = useT();
   const [query, setQuery] = useState('');
   const boxRef = useRef<HTMLElement>(null);
@@ -313,10 +309,6 @@ export function SearchBar({ mode, open, onOpen: setOpen, scroller, tab, onDock, 
         </div>
         {/* The screen's own controls (ui/Dock), away while the search has the row. */}
         <div ref={onDock} className={`flex min-w-0 items-center gap-2 empty:hidden lg:hidden ${field ? 'shrink-0' : 'flex-1'} ${open ? 'hidden' : ''}`} />
-        {/* The same badge as the drawer row: the count was only inside the drawer, so on a phone it existed for whoever opened the menu. */}
-        <IconButton bar icon={Menu} onClick={onOpenMenu} label={alertCount > 0 ? `${t.menu.open}. ${t.menu.alerts}: ${alertCount}` : t.menu.open} className={`relative shrink-0 lg:hidden ${open ? 'hidden' : ''}`}>
-          <CountBadge n={alertCount} overlay />
-        </IconButton>
       </div>
 
       {/* What the rows hold, for the ear: the kinds present, or the "nothing matches" sentence, once the rows are current. */}

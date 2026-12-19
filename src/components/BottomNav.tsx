@@ -1,7 +1,9 @@
+import { Menu } from 'lucide-react';
 import { useLang, useT } from '../i18n';
-import { navSections, type Tab } from './navSections';
+import { asideSections, navSections, type Tab } from './navSections';
 import { tabLink } from '../hooks/useTabRoute';
 import { OnTripMark } from './ui/OnTripMark';
+import { CountBadge } from './ui/CountBadge';
 
 interface BottomNavProps {
   activeTab: Tab;
@@ -10,35 +12,37 @@ interface BottomNavProps {
   tripActive?: boolean;
   /** Away while the search is open: the keyboard needs the room, and the field stays in sight above it. */
   hidden?: boolean;
+  /** The fifth tab, «Máis», opens a sheet rather than a screen. */
+  onMore: () => void;
+  moreOpen: boolean;
+  /** Notices in force, on «Máis», which holds them. */
+  alertCount: number;
 }
 
 /**
- * The four places worth going, along the bottom: this is read one-handed, standing at a
- * stop, and the top third of a phone needs a second hand. 60 px targets, aimed at without looking.
+ * The four places worth going and «Máis», along the bottom: this is read one-handed, standing at
+ * a stop, and the top third of a phone needs a second hand. 60 px targets, aimed at without looking.
  */
-export function BottomNav({ activeTab, setActiveTab, tripActive = false, hidden = false }: BottomNavProps) {
+export function BottomNav({ activeTab, setActiveTab, tripActive = false, hidden = false, onMore, moreOpen, alertCount }: BottomNavProps) {
   const t = useT();
   const lang = useLang();
   const items = navSections(t);
-  // -1 on the two screens the bar does not list (notices, fares): the mark hides.
-  const current = items.findIndex((item) => item.id === activeTab);
+  // The notices, the fares and the settings are opened from «Máis», which is marked while one is on show.
+  const onMoreScreen = asideSections(t, 0).some((s) => s.id === activeTab);
+  const current = onMoreScreen ? items.length : items.findIndex((item) => item.id === activeTab);
+  const tab = (on: boolean) => `flex h-tab flex-1 flex-col items-center justify-center gap-1 transition-colors ${on ? 'text-accent' : 'text-ink-3'}`;
   return (
     <nav className={`relative sticky bottom-0 z-nav flex border-t border-line bg-bg pb-1.5 max-lg:order-2 lg:hidden ${hidden ? 'hidden' : ''}`} aria-label={t.nav.main}>
       {/* The mark slides from the tab you left to the one you chose, which is the whole of what a tab change looks like; `aria-current` says which tab is on. */}
       <span
         aria-hidden="true"
         className="absolute -top-px left-0 h-0.5 bg-accent transition-transform duration-move ease-enter"
-        style={{ width: `${100 / items.length}%`, transform: `translateX(${Math.max(current, 0) * 100}%)`, opacity: current < 0 ? 0 : 1 }}
+        style={{ width: `${100 / (items.length + 1)}%`, transform: `translateX(${Math.max(current, 0) * 100}%)`, opacity: current < 0 ? 0 : 1 }}
       />
       {items.map(({ id, Icon, label }) => {
         const on = activeTab === id;
         return (
-          <a
-            key={id}
-            {...tabLink(id, setActiveTab, lang)}
-            aria-current={on ? 'page' : undefined}
-            className={`flex h-tab flex-1 flex-col items-center justify-center gap-1 transition-colors ${on ? 'text-accent' : 'text-ink-3'}`}
-          >
+          <a key={id} {...tabLink(id, setActiveTab, lang)} aria-current={on ? 'page' : undefined} className={tab(on)}>
             <span className="relative">
               <Icon className="h-5 w-5" aria-hidden="true" />
               {tripActive && id === 'plan' && <OnTripMark className="absolute -right-1.5 -top-1 border-strong border-bg bg-accent" />}
@@ -47,6 +51,22 @@ export function BottomNav({ activeTab, setActiveTab, tripActive = false, hidden 
           </a>
         );
       })}
+      {/* The count is part of the name, after a colon, as on the rows it stands for. */}
+      <button
+        type="button"
+        onClick={onMore}
+        aria-haspopup="dialog"
+        aria-expanded={moreOpen}
+        aria-current={onMoreScreen ? 'page' : undefined}
+        aria-label={alertCount > 0 ? `${t.nav.more}. ${t.menu.alerts}: ${alertCount}` : undefined}
+        className={tab(onMoreScreen)}
+      >
+        <span className="relative">
+          <Menu className="h-5 w-5" aria-hidden="true" />
+          <CountBadge n={alertCount} overlay />
+        </span>
+        <span className={`text-label ${onMoreScreen ? 'font-semibold' : 'font-normal'}`}>{t.nav.more}</span>
+      </button>
     </nav>
   );
 }

@@ -17,7 +17,7 @@ import { DRAW, mapColors } from './palette';
 import { RouteLayer } from './RouteLayer';
 import { StopLayer } from './StopLayer';
 import { StopSheet } from './StopSheet';
-import { MapSheet } from './MapSheet';
+import { Sheet } from '../ui/Sheet';
 import { LinesHereSheet, type RouteHit } from './LinesHereSheet';
 import { VehicleLayer } from './VehicleLayer';
 import { LineChips } from './LineChips';
@@ -391,7 +391,7 @@ export function TransitMap({ selectedStop, focus = 'line', place = null, selecte
             )}
             {/* Under a stop's sheet opened from it, and back when that one is put away. */}
             {shownPlace && placeNear && !tappedStop && !linesHere && (
-              <MapSheet
+              <Sheet
                 label={shownPlace.name}
                 title={shownPlace.name}
                 hint={t.search.nearestStop(placeNear.stop.name, placeNear.walkMeters)}
@@ -415,7 +415,7 @@ export function TransitMap({ selectedStop, focus = 'line', place = null, selecte
                     {t.map.nearestStopOf(placeNear.stop.name)}
                   </button>
                 </div>
-              </MapSheet>
+              </Sheet>
             )}
             {linesHere && (
               <LinesHereSheet

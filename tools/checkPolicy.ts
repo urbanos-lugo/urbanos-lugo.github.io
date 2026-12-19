@@ -590,18 +590,24 @@ ok('a ring that cuts a dot out of what it sits on is the ground, in both themes'
   assert(white.length === 0, `a dot ringed in white, or ink on ink: ${white.join(', ')}`);
 });
 
-ok('the two drawers from the right are one shell, over a scrim that is a button', () => {
+ok('the saved stops and every modal sheet are two shells, each over a scrim that is a button', () => {
   // The menu sat at z 1500 and the favourites at 2000; one panel had the overlay shadow
   // and the edge border, the other neither; the favourites' scrim was a div that closed
-  // on a click and said nothing to anyone. Same gesture, same edge, so the same shell.
-  // One shell since 19 October 2026, ui/Drawer.tsx, which both drawers render.
-  for (const file of ['MenuDrawer.tsx', 'FavoritesDrawer.tsx']) {
-    assert(/<Drawer open=\{\w+\} onClose=\{onClose\} label=\{t\.\w+\.\w+\} closeLabel=\{t\.\w+\.close\}/.test(read(`src/components/${file}`)), `${file}: the drawer is not the shared shell`);
-  }
-  const code = read('src/components/ui/Drawer.tsx');
-  assert(/role="dialog" aria-modal="true"[^>]*className="fixed inset-0 z-dialog\b/.test(code), `Drawer.tsx: the drawer is not on the dialogs' layer`);
-  assert(/<Scrim label=\{closeLabel\} onClose=\{onClose\} className="absolute" \/>/.test(code) && /export function Scrim[\s\S]*?<button type="button" tabIndex=\{-1\} aria-label=\{label\} onClick=\{onClose\} className=\{`anim-fade-full inset-0 bg-scrim /.test(read('src/components/ui/controls.tsx')), `Drawer.tsx: the scrim is not a button that closes, out of the Tab order`);
-  assert(/const panel = '[^']*\banim-slide-in\b[^']*\bborder-l border-edge\b[^']*\bshadow-overlay\b/.test(code) && (code.match(/\$\{panel\}/g) ?? []).length === 2, `Drawer.tsx: a panel lacks the edge border or the overlay shadow`);
+  // on a click and said nothing to anyone. One shell since 19 October 2026, ui/Drawer.tsx.
+  // Since round 125 the phone's sheets (the «Máis» tab, a board's and a line's actions, the
+  // lines' filter) are ui/Sheet.tsx's modal form, and the drawer is the saved stops' alone,
+  // a sheet from the bottom on a phone and a panel from the right on a computer.
+  assert(/<Drawer open=\{\w+\} onClose=\{onClose\} label=\{t\.\w+\.\w+\} closeLabel=\{t\.\w+\.close\}/.test(read('src/components/FavoritesDrawer.tsx')), 'FavoritesDrawer.tsx: the drawer is not the shared shell');
+  assert(/<Sheet modal /.test(read('src/components/MoreSheet.tsx')), 'MoreSheet.tsx: «Máis» is not the shared sheet');
+  const scrim = /export function Scrim[\s\S]*?<button type="button" tabIndex=\{-1\} aria-label=\{label\} onClick=\{onClose\} className=\{`anim-fade-full inset-0 bg-scrim /.test(read('src/components/ui/controls.tsx'));
+  assert(scrim, 'controls.tsx: the scrim is not a button that closes, out of the Tab order');
+  const drawer = read('src/components/ui/Drawer.tsx');
+  assert(/role="dialog" aria-modal="true"[^>]*className="fixed inset-0 z-dialog\b/.test(drawer), `Drawer.tsx: the drawer is not on the dialogs' layer`);
+  assert(/<Scrim label=\{closeLabel\} onClose=\{onClose\} className="absolute" \/>/.test(drawer), 'Drawer.tsx: the drawer has no scrim');
+  assert(/\banim-drawer\b[^"]*\bborder-edge\b[^"]*\bshadow-overlay\b/.test(drawer), 'Drawer.tsx: the panel lacks the edge border or the overlay shadow');
+  const sheet = read('src/components/ui/Sheet.tsx');
+  assert(/<Scrim label=\{closeLabel\} onClose=\{onClose\} className="fixed z-dialog" \/>/.test(sheet) && /'fixed z-dialog\b/.test(sheet), 'Sheet.tsx: the modal sheet is not over a scrim on the dialogs\' layer');
+  assert(/\banim-sheet-up\b[^`]*\bborder-edge\b[^`]*\bshadow-overlay\b/.test(sheet), 'Sheet.tsx: the sheet lacks the edge border or the overlay shadow');
 });
 
 ok('a pole code is one chip, or one inline form', () => {
@@ -1047,10 +1053,10 @@ ok('every repeated pattern is drawn by its one component or class', () => {
       use: 'Scrim',
     },
     {
-      name: 'a panel from the right over a scrim',
-      copy: /\banim-slide-in\b/,
+      name: 'a panel rising or sliding in over a scrim',
+      copy: /\banim-drawer\b/,
       home: /ui[\\/]Drawer\.tsx$/,
-      use: 'Drawer',
+      use: 'Drawer, or Sheet with modal',
     },
     {
       name: 'a dialog’s title',

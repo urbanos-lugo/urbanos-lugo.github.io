@@ -17,7 +17,7 @@ import { DockContext } from './components/ui/Dock';
 import { useKeyboardFit } from './hooks/useKeyboardFit';
 import { BottomNav } from './components/BottomNav';
 import { SideNav } from './components/SideNav';
-import { MenuDrawer } from './components/MenuDrawer';
+import { MoreSheet } from './components/MoreSheet';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { useTripCompanion } from './hooks/useTripCompanion';
 import { useFavourites, useRecentRoutes, useRecentStops } from './hooks/useStoredList';
@@ -343,10 +343,8 @@ export default function App() {
             onShowPlace={showPlaceOnMap}
             placesOnMap={activeTab === 'map'}
             onOpenQrScanner={() => setIsQrModalOpen(true)}
-            onOpenMenu={() => setIsMenuOpen(true)}
             onOpenTab={goToTab}
             used={used}
-            alertCount={alerts.announcedIncidents}
           />
 
           {/* Nothing is running: the one useful sentence at 03:00 is when the first bus goes. Two lines, the whole row a link to the notices; the festival sentence keeps "no service" from being a lie on San Froilán. */}
@@ -510,7 +508,6 @@ export default function App() {
                   setTheme={setTheme}
                   largeText={largeText}
                   setLargeText={setLargeText}
-                  setLang={setLang}
                   start={start}
                   setStart={setStart}
                   watchLead={watchLead}
@@ -525,10 +522,10 @@ export default function App() {
             </ErrorBoundary>
           </main>
 
-          <BottomNav activeTab={activeTab} setActiveTab={goToTab} tripActive={companion.trip !== null} hidden={searching} />
+          <BottomNav activeTab={activeTab} setActiveTab={goToTab} tripActive={companion.trip !== null} hidden={searching} onMore={() => setIsMenuOpen(true)} moreOpen={isMenuOpen} alertCount={alerts.announcedIncidents} />
         </div>
 
-        <MenuDrawer open={isMenuOpen} onClose={() => setIsMenuOpen(false)} onOpenTab={goToTab} onHome={goHome} alertCount={alerts.announcedIncidents} onOpenFeedback={() => openFeedback()} setLang={setLang} start={start} />
+        {isMenuOpen && <MoreSheet onClose={() => setIsMenuOpen(false)} onOpenTab={goToTab} alertCount={alerts.announcedIncidents} onOpenFeedback={() => openFeedback()} setLang={setLang} />}
         <FavoritesDrawer
           isOpen={isFavoritesOpen}
           onClose={() => setIsFavoritesOpen(false)}

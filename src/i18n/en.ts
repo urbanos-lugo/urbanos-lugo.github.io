@@ -19,6 +19,7 @@ export const en: Dict = {
     plan: 'Route',
     main: 'Main navigation',
     appName: 'Urbanos de Lugo',
+    more: 'More',
     skipToContent: 'Skip to content',
   },
 

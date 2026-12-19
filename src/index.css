@@ -378,8 +378,6 @@
   --container-column: 48rem;
   --container-dialog: 32rem;
   --container-drawer: 28rem;
-  --container-menu: 306px;
-  --container-menu-max: 85vw;
   --container-rail: 236px;
   --container-icons: 14rem;      /* a drawer's title tile and tab icons */
   --container-chevron: 15rem;    /* the menu rows' chevron */
@@ -544,8 +542,10 @@
   }
   .anim-fade { animation: fade var(--transition-duration-swap) var(--ease-fade); }
   .anim-fade-full { animation: fade-full var(--transition-duration-move) var(--ease-fade); }
-  .anim-slide-in { animation: slide-in var(--transition-duration-panel) var(--ease-enter); }
   .anim-sheet-up { animation: sheet-up var(--transition-duration-arrive) var(--ease-sheet); }
+  /* The saved stops: up from the bottom on a phone, in from the right on a computer (ui/Drawer). */
+  .anim-drawer { animation: sheet-up var(--transition-duration-arrive) var(--ease-sheet); }
+  @media (width >= 64rem) { .anim-drawer { animation: slide-in var(--transition-duration-panel) var(--ease-enter); } }
   .anim-push-in { animation: push-in var(--transition-duration-mark) var(--ease-enter); }
   .anim-scale-in { animation: scale-in var(--transition-duration-swap) var(--ease-enter); }
   .anim-pop { animation: pop var(--transition-duration-arrive) var(--ease-enter); }
