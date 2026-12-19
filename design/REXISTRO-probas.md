@@ -8392,6 +8392,11 @@ Parte do paquete dunha man (punto 5: R1 e R3), na rama `claude/ruta-mapa-da8023`
   servidor escoita só en IPv4), e a primeira carga da auditoría esgotaba o tempo. Con `BASE=http://127.0.0.1:…`
   responde en 3-7 ms. Aínda así, a primeira navegación dun Chrome novo quedou dúas veces nunha auditoría enteira
   e tres nun script de capturas sen chegar ao evento `load`, e despois pasou; nunha sonda de 20 cargas non se
-  repetiu. Sen diagnosticar.
+  repetiu. Por que morría a auditoría enteira, e non só ese estado: `goto` (tools/cdp.ts) armaba o reloxo do
+  `load` e esperaba primeiro a resposta de `Page.navigate`, que non ten límite; se o reloxo vencía antes, o
+  rexeitamento quedaba sen ninguén escoitando e Node remataba o proceso. Agora espera os dous á vez, e un atasco
+  queda como fallo do estado que o atopou. Os tres anacos pasaron despois con 0 achados (467, 150 e 195 s), sen
+  ningún atasco, así que ese camiño novo non se viu funcionar. Por que o navegador tarda tanto en responder segue
+  sen medir.
 - **Queda:** probar o teclado nun teléfono de verdade; o mapa de debaixo non debuxa paradas nin liñas; o LCP da
   carga en frío de `/ruta/`, para que o dono xulgue.

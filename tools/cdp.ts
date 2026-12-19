@@ -180,9 +180,9 @@ export class Session {
 
   /** Navigate and wait for the load event, or give up after `timeout`. */
   async goto(url: string, timeout = 30_000): Promise<void> {
-    const loaded = this.once('Page.loadEventFired', timeout);
-    await this.send('Page.navigate', { url });
-    await loaded;
+    // Both awaited together: a load timer that ran out while the navigate was still unanswered
+    // rejected with nobody listening, and Node ended the whole audit instead of failing one state.
+    await Promise.all([this.once('Page.loadEventFired', timeout), this.send('Page.navigate', { url })]);
   }
 
   once(event: string, timeout = 30_000): Promise<Params> {
