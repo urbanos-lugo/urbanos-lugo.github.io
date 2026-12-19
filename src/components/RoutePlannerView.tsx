@@ -154,7 +154,6 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
    * and Escape put it low again. From lg up the form is always whole, beside the answer.
    */
   const [opened, setOpened] = useState(false);
-  const low = !wide && !opened;
   useBackLayer(opened && !wide, () => setOpened(false));
   /** A point being picked on the map, and the point under the pin. */
   const [picking, setPicking] = useState(false);
@@ -558,7 +557,9 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
     onFocus: () => {
       if (!wide) setOpened(true);
       setActiveInput(role);
-      setSuggestions(suggestionsFor(value, used));
+      // On a phone the list waits for a letter: opened on the place already in the field, it only
+      // repeated it, over the time, «Calcular ruta» and «Escoller no mapa», with the keyboard up.
+      setSuggestions(wide ? suggestionsFor(value, used) : []);
     },
     onPick: pick(role),
     onLeave: () => setActiveInput((current) => (current === role ? null : current)),
@@ -598,6 +599,8 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
 
   /** Below lg, the form as a sheet over Lugo's map, until an answer folds it. */
   const overMap = !wide && !folded;
+  /** Low over the map; folded under an answer the form keeps its fields whole, as the answer's question. */
+  const low = overMap && !opened;
   /** The places most trips are to, one tap each: over the field on a phone, where the thumb is, and under the trips kept from lg up. */
   const quickDestinations = (
     <div role={wide ? undefined : 'group'} aria-label={wide ? undefined : t.planner.quickDestinations}>
@@ -631,7 +634,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
       role={picking ? 'dialog' : undefined}
       aria-modal={picking || undefined}
       aria-label={picking ? t.planner.pickTitle : undefined}
-      className={`page ${picking && wide ? 'fixed inset-0 z-dialog flex flex-col bg-bg' : overMap ? 'relative flex h-full flex-col justify-end' : 'page-gutter py-4'}`}
+      className={`page transition-none ${picking && wide ? 'fixed inset-0 z-dialog flex flex-col bg-bg' : overMap ? 'relative flex h-full flex-col justify-end' : 'page-gutter py-4'}`}
     >
       {/* First, so the focus lands on the map when a point is picked: the arrow keys move it at once. Kept once built, hidden under an answer. */}
       {mapWanted && (
@@ -645,13 +648,13 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
         </p>
       )}
       {/* The form stays put while the itinerary scrolls beside it from lg up; below, the two take turns. */}
-      {/* No transition on these boxes: under reduced motion every property gets an instant one, and a frame of flex-grow at 0 laid the opened form out at the bottom, 0 px tall. */}
-      <div className={picking ? 'hidden' : overMap ? `relative z-map-float flex min-h-0 flex-col transition-none ${opened ? 'flex-1' : ''}` : 'lg:grid lg:grid-cols-12 lg:gap-6'}>
+      {/* No transition on these boxes, nor on the root above: under reduced motion every property gets an instant one; a frame of flex-grow at 0 laid the opened form out at the bottom, 0 px tall, and the gutter the answer brings slid its rows sideways. */}
+      <div className={`transition-none ${picking ? 'hidden' : overMap ? `relative z-map-float flex min-h-0 flex-col ${opened ? 'flex-1' : ''}` : 'lg:grid lg:grid-cols-12 lg:gap-6'}`}>
         <div
           ref={formRef}
           onPointerDown={touch}
           onFocus={touch}
-          className={`space-y-4 ${overMap ? `relative min-h-0 overflow-y-auto transition-none rounded-t-sheet ${opened ? 'flex-1' : ''} border-t border-edge bg-bg px-3.5 pb-4 pt-3 shadow-overlay` : 'lg:col-span-5 lg:sticky lg:top-4 lg:self-start'}`}
+          className={`space-y-4 transition-none ${overMap ? `relative min-h-0 overflow-y-auto rounded-t-sheet ${opened ? 'flex-1' : ''} border-t border-edge bg-bg px-3.5 pb-4 pt-3 shadow-overlay` : 'lg:col-span-5 lg:sticky lg:top-4 lg:self-start'}`}
         >
           {/* What you asked for, in one line, and the way in and out of the fields. The question
               answered, not the fields: read from them, it changed with every letter typed into a

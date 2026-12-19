@@ -629,7 +629,8 @@ export const JOURNEYS: Journey[] = [
     // The time moves from the answer, which changes with it: before, it was back to the form, another time and «Calcular ruta» again.
     steps: [
       tab('T.nav.plan'),
-      openForm,
+      // The time on the low line opens the form on the time's own control.
+      { tap: `[...document.querySelectorAll('#btn-plan-from ~ button')].find(shown)`, wait: `css('#plan-when')` },
       { tap: `all().filter(shown).find((b) => b.getAttribute('aria-pressed') !== null && b.textContent.trim() === T.planner.timeModes.depart)`, wait: `[...document.querySelectorAll('main input[type=time]')].find(shown)` },
       calculate,
       // The question is the history entry's, not the address's: kept to tell the next answer from this one.
