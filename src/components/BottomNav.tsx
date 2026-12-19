@@ -51,21 +51,23 @@ export function BottomNav({ activeTab, setActiveTab, tripActive = false, hidden 
           </a>
         );
       })}
-      {/* The count is part of the name, after a colon, as on the rows it stands for. */}
+      {/* The name begins with what shows, the word and then the count (2.5.3), so the word comes
+          first in the markup and the icon with its count is drawn above it; then what is counted. */}
       <button
         type="button"
         onClick={onMore}
         aria-haspopup="dialog"
         aria-expanded={moreOpen}
         aria-current={onMoreScreen ? 'page' : undefined}
-        aria-label={alertCount > 0 ? `${t.nav.more}. ${t.menu.alerts}: ${alertCount}` : undefined}
+        aria-label={alertCount > 0 ? `${t.nav.more}, ${alertCount}, ${t.menu.alerts}` : undefined}
         className={tab(onMoreScreen)}
       >
-        <span className="relative">
+        <span className={`text-label ${onMoreScreen ? 'font-semibold' : 'font-normal'}`}>{t.nav.more}</span>
+        {/* Drawn as nothing in a flex column; read, it keeps the word and the count apart. */}{' '}
+        <span className="relative order-first">
           <Menu className="h-5 w-5" aria-hidden="true" />
           <CountBadge n={alertCount} overlay />
         </span>
-        <span className={`text-label ${onMoreScreen ? 'font-semibold' : 'font-normal'}`}>{t.nav.more}</span>
       </button>
     </nav>
   );

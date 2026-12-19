@@ -245,7 +245,10 @@ export function SearchBar({ mode, open, onOpen: setOpen, scroller, tab, onDock, 
     <header
       ref={boxRef}
       onBlur={(event) => {
-        if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+        // The screen's own controls beside it are not the search: they are portalled in, so a blur
+        // of theirs never comes back here, and focus that reached them left the tabs hidden.
+        const to = event.relatedTarget;
+        if (to instanceof Element && (!event.currentTarget.contains(to) || to.closest('[data-dock]'))) setOpen(false);
       }}
       className="dock relative bg-bg px-3 py-2 max-lg:order-1 lg:border-b lg:border-line lg:px-6 lg:py-3"
     >
@@ -308,8 +311,9 @@ export function SearchBar({ mode, open, onOpen: setOpen, scroller, tab, onDock, 
             </>
           )}
         </div>
-        {/* The screen's own controls (ui/Dock), away while the search has the row. */}
-        <div ref={onDock} className={`flex min-w-0 items-center gap-2 empty:hidden lg:hidden ${field ? 'shrink-0' : 'flex-1'} ${open ? 'hidden' : ''}`} />
+        {/* The screen's own controls (ui/Dock), away while the search has the row: rows shown, or
+            the 🔍 opened into the field. A focused empty field keeps them, so Tab goes on to them. */}
+        <div ref={onDock} data-dock className={`flex min-w-0 items-center gap-2 empty:hidden lg:hidden ${field ? 'shrink-0' : 'flex-1'} ${showRows || (mode === 'icon' && open) ? 'hidden' : ''}`} />
       </div>
 
       {/* What the rows hold, for the ear: the kinds present, or the "nothing matches" sentence, once the rows are current. */}

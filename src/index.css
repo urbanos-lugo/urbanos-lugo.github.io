@@ -843,8 +843,8 @@
     position: fixed;
     inset: 0;
   }
-  /* A keyboard laid over the page instead of shrinking it (iOS Safari, which ignores the
-     viewport's interactive-widget): the shell is fitted to what is left above it, so the search
+  /* A keyboard laid over the page instead of shrinking it (Safari, Firefox: the head script asks
+     Chromium alone for interactive-widget): the shell is fitted to what is left above it, so the search
      at its foot stays in sight. useKeyboardFit sets the two values and the class. */
   .keyboard-over .h-viewport {
     top: var(--shell-top);

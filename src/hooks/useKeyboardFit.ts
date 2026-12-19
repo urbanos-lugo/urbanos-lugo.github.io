@@ -4,11 +4,11 @@ import { useEffect } from 'react';
 const KEYBOARD_MIN_PX = 120;
 
 /**
- * The phone's search sits at the foot of the screen, where the keyboard comes up. Chrome and
- * Firefox shrink the page for it (`interactive-widget=resizes-content` in index.html) and the
- * shell, pinned to the screen's edges, shrinks with it. iOS Safari ignores that and lays the
- * keyboard over the page: there the visual viewport is all that is left, so the shell is fitted
- * to it while the keyboard is up (`.keyboard-over` in index.css). A pinch zoom also shrinks the
+ * The phone's search sits at the foot of the screen, where the keyboard comes up. Chromium shrinks
+ * the page for it (`interactive-widget=resizes-content`, which the head script adds there only:
+ * security/themeInit.ts) and the shell, pinned to the screen's edges, shrinks with it. Safari,
+ * and any browser that lays the keyboard over the page, leaves only the visual viewport, so the
+ * shell is fitted to it while the keyboard is up (`.keyboard-over` in index.css). A pinch zoom also shrinks the
  * visual viewport, and is left alone: its scale is not 1.
  */
 export function useKeyboardFit() {

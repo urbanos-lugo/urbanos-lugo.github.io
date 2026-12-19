@@ -40,6 +40,13 @@ const KEPT_IN_SESSION: StorageKey[] = ['urbanos-lugo-trip'];
  */
 export const THEME_INIT_SOURCE = `(function () {
   var root = document.documentElement;
+  // The keyboard lays the page out above it where the browser takes the request (Chromium, which
+  // has navigator.virtualKeyboard); elsewhere useKeyboardFit fits the page to what it leaves. In
+  // the page itself the key reached Safari too, which logs every viewport key it does not know.
+  if ('virtualKeyboard' in navigator) {
+    var viewport = document.querySelector('meta[name=viewport]');
+    if (viewport) viewport.setAttribute('content', viewport.getAttribute('content') + ', interactive-widget=resizes-content');
+  }
   try {
     if (localStorage.getItem('${TEXT_SIZE_STORAGE_KEY}') === 'large') root.classList.add('text-large');
     var stored = localStorage.getItem('${THEME_STORAGE_KEY}');
