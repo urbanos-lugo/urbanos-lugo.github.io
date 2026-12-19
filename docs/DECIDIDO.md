@@ -930,6 +930,24 @@ elixir, e a que agocha non achega nada que se vexa con poucas filas. O *Understa
 contido aberto por quen le, cun combobox de exemplo. `audit:browser` non conta ese achado de axe baixo as filas
 abertas; as filas mesmas, si (rolda 121).
 
+## O teléfono, cunha man: o buscador abaixo e «Máis» — 19 de decembro de 2026
+
+O dono do proxecto decidiu o paquete; isto deixa escrito o que cambia do decidido antes e o que se
+resolveu ao facelo (rolda 127). Só no teléfono: o escritorio segue co rail e o buscador arriba.
+
+- **Cae «o cuarto de arriba da pantalla queda como está»** (rolda 42). Sen barra arriba nin logotipo: o
+  buscador é unha cápsula enriba das pestanas, e o menú, a quinta pestana, «Máis», cunha folla desde abaixo.
+- **Cada pantalla pon a súa fila enriba das pestanas**, e nunca hai dous botóns de máis opcións xuntos. Ruta
+  queda coa cápsula enteira mentres se fai alí o mapa de fondo.
+- **O QR sae da cápsula.** No teléfono queda o de «Atopar unha parada», na portada, onde se está co poste diante; no escritorio,
+  ao carón do buscador, como estaba.
+- **Os gardados abren desde abaixo no teléfono**, e pola dereita no escritorio, coma antes.
+- **Axustes perde a súa copia do idioma**: con «Máis» xa está á vista ao abrilo, e no escritorio ao pé do rail.
+- **No mapa, as fichas de liña de arriba van fóra**; «Liñas e capas» leva as insignias das liñas escollidas
+  (dúas e un «+n») e os seus números no nome.
+- **As follas péchanse co botón á vista, co atrás e con Escape; arrastralas non as pecha.** 2.5.7 pide que
+  arrastrar non sexa a única maneira, e non se engadiu.
+
 ## Quedou aberto
 
 - O filete dos bordos a 1,37:1 (arriba).

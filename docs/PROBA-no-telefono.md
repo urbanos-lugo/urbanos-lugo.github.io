@@ -16,8 +16,9 @@ ficha) para ter algo na portada.
 No iPhone, deslizar desde o bordo esquerdo en Safari. No Android, o xesto de atrás (ou o
 botón, se o teléfono o ten).
 
-1. Abrir o menú (☰) e facer atrás: o menú péchase e a pantalla de debaixo segue igual.
-   O mesmo cos favoritos (☆), co lector do QR e, no mapa, con «Filtros e capas» e coa
+1. Abrir «Máis» (a quinta pestana) e facer atrás: a folla péchase e a pantalla de debaixo
+   segue igual. O mesmo cos favoritos (a ★ do buscador), coa folla de ⋯ dun taboleiro e
+   dunha liña, co filtro de Liñas, co lector do QR e, no mapa, con «Liñas e capas» e coa
    ficha dunha parada tocada no mapa.
 2. Escribir «sindicatos» no buscador e, co teclado aberto, facer atrás: no Android o
    primeiro atrás pecha o teclado e o segundo as filas; no iPhone o teclado péchase co seu
@@ -63,7 +64,7 @@ Chrome › Instalar a app. Abrila desde a icona.
 ## 4. O teclado
 
 1. No buscador, a tecla de abaixo á dereita di «Buscar» (ou unha lupa). Escribir «hula» e
-   premela abre a fila de arriba da lista; cunhas letras que non dan nada, garda o teclado e
+   premela abre o mellor resultado, o que vai xusto ao carón do campo; cunhas letras que non dan nada, garda o teclado e
    deixa á vista o «non hai resultados».
 2. No lector do QR, a tecla di «Ir» e abre a parada; escribir «uilP» non o corrixe nin lle
    pon maiúscula.
@@ -78,7 +79,7 @@ Chrome › Instalar a app. Abrila desde a icona.
 2. Xirar o teléfono en horizontal en cada pestana e volver: nada cortado nin tapado.
 3. Letra do sistema ao máximo (iPhone: Axustes › Pantalla e brillo › Tamaño do texto;
    Android: Tamaño da fonte): nada se corta nin se monta, e a barra de abaixo segue cos
-   catro destinos.
+   cinco destinos.
 4. Ao sol, cun brillo automático: os minutos dunha parada lense co brazo estirado.
 5. No mapa con navegación por xestos no Android, arrastrar desde o bordo esquerdo: é o
    atrás do sistema e non o mapa. Isto é o sistema, non a app; apuntalo se molesta.
@@ -100,12 +101,33 @@ Nunha parada de verdade, coa localización permitida para o sitio.
 5. Desde a ficha dunha parada lonxe, «Ver no mapa»: o mapa queda nesa parada e non salta
    a onde estás.
 
+## 7. A cápsula enriba das pestanas, co teclado de verdade
+
+O buscador vai abaixo, enriba das pestanas, e co teclado aberto a app encóllese ao oco que
+este deixa: `interactive-widget=resizes-content` en Chrome, e en Firefox e no Safari do
+iPhone, medindo `visualViewport`. Ningunha emulación o proba.
+
+1. Tocar o buscador: o teclado sobe e a cápsula queda xusto enriba del, sen oco e sen
+   quedar tapada; as pestanas non se ven mentres se escribe. Escribir «sindicatos»: as
+   filas soben desde o campo, co «Mellor resultado» ao seu carón, e todas se poden rolar
+   por riba do teclado.
+2. No iPhone, o mesmo coa barra de Safari abaixo e coa barra arriba, e na app instalada.
+   Ampliar a páxina con dous dedos e tocar o buscador: a app non salta nin se corta.
+3. Gardar o teclado (o botón do sistema, ou o atrás no Android): as pestanas volven e a
+   cápsula queda enriba delas, sen oco debaixo da barra.
+4. Nun taboleiro longo e na lista de Liñas, rolar cara abaixo: a cápsula encóllese en
+   «Buscar»; cara arriba, volve. Nada rola por debaixo dela.
+5. Abrir «Máis», a folla de ⋯ dun taboleiro e o filtro de Liñas: cada unha péchase co seu
+   botón, co atrás e tocando fóra, e ningunha queda debaixo da barra de inicio.
+6. Coa letra do sistema ao máximo, nun taboleiro: a lupa, «Próximas / Por liña» e ⋯
+   caben nunha fila e lense enteiros.
+
 ## Resultado
 
-| Teléfono, sistema e versión | Navegador | Data | 1 | 2 | 3 | 4 | 5 | 6 | Notas |
-| :--- | :--- | :--- | :-: | :-: | :-: | :-: | :-: | :-: | :--- |
-| | Safari | | | | | | | | |
-| | Chrome | | | | | | | | |
+| Teléfono, sistema e versión | Navegador | Data | 1 | 2 | 3 | 4 | 5 | 6 | 7 | Notas |
+| :--- | :--- | :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :--- |
+| | Safari | | | | | | | | | |
+| | Chrome | | | | | | | | | |
 
 ## Lista curta para o iPhone
 
@@ -141,7 +163,7 @@ Media hora cun iPhone real, en Safari, con iOS 16.4 ou máis. Anotar o modelo e 
    resposta, **Compartir esta ruta**: o panel do iPhone, e a ligazón pegada en Notas leva
    `?de=…&a=…`. Calculada desde «A miña localización», leva só `?a=…`, e abrila pide a
    orixe en vez de calcular desde onde estás.
-7. Cambiar tema e idioma desde o menú: as cores (`oklch()`) e os textos cambian enteiros.
+7. Cambiar o tema en Axustes e o idioma en «Máis»: as cores (`oklch()`) e os textos cambian enteiros.
 8. Modo avión, pechar a app, abrila de novo desde a icona: abre, o taboleiro ten horas, e
    Avisos amosa unha resposta con data (a última ou a copia gardada), non unha lista baleira.
 9. **Axustes → Accesibilidade → Texto máis grande**, ao máximo: nada se solapa nin se

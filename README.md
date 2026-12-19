@@ -198,7 +198,7 @@ e gardala case ninguén, e a segunda visita non debería custar escribir outra v
 debaixo, **Atopar unha parada**, con ou sen gardadas, cos dous camiños que non piden
 escribir, un ao carón do outro e baixos na pantalla, onde chega o polgar: **Preto de min**,
 que precisa permiso de localización e non inventa distancias se llo negas, e **Escanear
-QR**, o lector do código do poste (tamén segue no botón da barra de arriba). Coa letra
+QR**, o lector do código do poste (no ordenador tamén está ao carón do buscador de arriba). Coa letra
 grande van un debaixo do outro. A portada baleira xa non trae o seu propio botón do lector:
 estaría dúas veces.
 
@@ -212,18 +212,18 @@ O QR debúxase no propio teléfono (`uqr`, un anaco de 10 KB que se carga ao abr
 hai algunha gardada). Nun iPhone, a app instalada na pantalla de inicio non comparte o que
 garda con Safari: alí a ligazón pégase no campo do lector QR.
 
-**Axustes** é unha pantalla propia, no menú do móbil e ao pé do rail do escritorio, xunto
-a Avisos e Tarifas: aparencia, tamaño do texto, idioma e pestana de entrada; os minutos do
+**Axustes** é unha pantalla propia, en «Máis» no móbil e ao pé do rail do escritorio, xunto
+a Avisos e Tarifas: aparencia, tamaño do texto e pestana de entrada; os minutos do
 aviso dunha saída e se se ve a franxa nocturna de «sen servizo»; e o que garda este móbil,
 contado (paradas e liñas gardadas, paradas vistas hai pouco, rutas recentes), co código
 para pasar as gardadas a outro teléfono e «Borrar todo o gardado», que se volve
 «Desfacer» mentres a pantalla segue aberta, como «Borrar» nas vistas hai pouco. Ao pé, a
-versión. O idioma queda ademais no menú e no rail: quen non le o idioma en que está a app
-ten que dar con el sen ler unha palabra.
+versión. O idioma non vai en Axustes, senón á vista ao abrir «Máis» no móbil e ao pé do rail
+no escritorio: quen non le o idioma en que está a app ten que dar con el sen ler unha palabra.
 
 Quen vai sempre directo a outra pestana pode escollela en **Axustes**, en **Abrir en**
 (Paradas, Liñas, Mapa ou Ruta): o enderezo de entrada, e a app instalada, abren nela, e o nome
-da app, no menú do móbil e na barra do escritorio, leva á súa primeira pantalla. Só
+da app, no alto de «Máis» no móbil e na barra do escritorio, leva á súa primeira pantalla. Só
 se garda a escolla, neste dispositivo, e unha ligazón que nomea unha pestana, unha parada
 ou unha liña segue abrindo o que nomea.
 
@@ -307,7 +307,7 @@ súa: o nome, o código, as próximas saídas —ou, se xa non queda ningunha, c
 seguinte, como no taboleiro—, o taboleiro enteiro. Unha liña, «Liñas por
 aquí»: as que pasan onde tocaches, a máis próxima ao dedo primeiro, cunha frase que di que
 é a lista; escoller unha pecha a folla, debúxaa por riba das outras e encádraa enteira,
-coma desde as fichas de arriba, e a frecha abre a súa páxina. O que se
+coma desde «Liñas e capas», e a frecha abre a súa páxina. O que se
 tocou sobe por riba da folla cando quedaría debaixo, para que o anel da parada se vexa, e
 mentres hai folla o zoom apártase. Un bus tocado abre o
 seu globo e pecha a folla que houbese: **unha cousa aberta de cada vez**.
@@ -407,7 +407,7 @@ final que pasa da hora pedida volve preguntar por unha anterior. Ao redor da med
 hora é a que é: para as 00:30 sáese ás 23:50.
 
 **Só pregunta «Calcular ruta».** Un extremo que chega —unha suxestión, un destino rápido,
-unha das últimas rutas, a túa localización, un sitio do buscador de arriba ou «Como chegar
+unha das últimas rutas, a túa localización, un sitio do buscador ou «Como chegar
 aquí»— só enche o seu campo; tamén pregunta a tecla de ir do teclado no destino. Calculada
 ao momento, a resposta saía antes de que estivese posto o outro extremo, e había que volver
 atrás para cambialo. O formulario abre coa túa última ruta, ou baleiro se aínda non fixeches
@@ -477,7 +477,7 @@ cando unha busca nomea unha rúa e un número; despois queda no móbil, como o r
 cando non hai rede. Ruta resólveo na páxina e pásallo ao seu worker, que non garda outra
 copia. Das 417 paradas, a metade ten un portal a menos de 19 m.
 
-**O que xa usaches, primeiro.** Na caixa de arriba e nos campos de Ruta, o que casa co
+**O que xa usaches, primeiro.** No buscador e nos campos de Ruta, o que casa co
 escrito e xa usaches sobe ao principio, co reloxo de «Vistas hai pouco» e «No teu historial»
 no seu nome: as paradas gardadas e as vistas hai pouco, e as orixes e os destinos das últimas
 rutas. «ranchos» son tres postes de Fonte dos Ranchos, e o de todos os días vai primeiro; un
@@ -536,7 +536,7 @@ sitios, a primeira carga é de ~200 KB en brotli; sen eles, ~165 KB (táboa de m
 
 **Unha parada como destino, dun toque.** «Como chegar aquí», no taboleiro dunha parada e
 na súa folla do mapa, abre Ruta con esa parada de destino e a orixe que houbese, lista para
-«Calcular ruta», como un lugar escollido no buscador de arriba.
+«Calcular ruta», como un lugar escollido no buscador.
 
 **Unha resposta compártese como pregunta.** Baixo o paso a paso, «Compartir esta ruta»
 (nun ordenador, «Copiar a ligazón») dá `?de=…&a=…` na ligazón da pestana, con `saida=` ou
@@ -825,7 +825,7 @@ hora final xa pasada non se di, e o lugar vai coa hora con que se escribiu: «at
 (Cementerio)» non di onde remata a 01:00 dos días 5 e 12.
 
 **Un aviso remata cos seus propios días.** Se o do San Froilán segue na páxina do operador
-o 13, a app volve ser a de antes desde as 05:00 dese día, tamén o «1» do menú e Avisos;
+o 13, a app volve ser a de antes desde as 05:00 dese día, tamén o «1» de «Máis» e Avisos;
 un aviso que non nomea días non remata así. O que di desde cando e para canto tempo («desde el
 día 19/10/26 … (previsión 2 semanas)») dío Avisos, e pasada esa data engade que o operador aínda
 non o retirou; as obras tardan, así que segue pechando paradas outro tanto, e despois sae de
@@ -857,7 +857,7 @@ urbana de Lugo desde que a cidade entrou na Área de Transporte Metropolitano en
 as normas a bordo, as preguntas frecuentes e os contactos. Os do Concello e do operador van
 nunha tarxeta, e os deste proxecto noutra debaixo, **«Sobre esta app»**: que non é oficial,
 que a localización non sae do dispositivo, o código, avisar dun erro e o correo. É o mesmo
-pé que o menú do teléfono, e no escritorio, onde o menú non ten botón, o único sitio onde
+pé que «Máis» no teléfono, e no escritorio, onde non hai «Máis», o único sitio onde
 están.
 
 ---
@@ -1019,7 +1019,6 @@ non chama ningunha.
 │   ├── components/
 │   │   ├── Map/
 │   │   │   ├── TransitMap.tsx      o mapa da rede: estado e capas
-│   │   │   ├── LineChips.tsx       a tira de fichas de liña sobre o mapa, no móbil
 │   │   │   ├── MapControls.tsx     o panel lateral / a folla de controis, un só marcado
 │   │   │   ├── useFollowMe.ts      seguir o móbil no mapa: o punto, o círculo, o reloxo
 │   │   │   ├── reader.ts           ti no mapa: o punto, o círculo da precisión e cara a onde miras
@@ -1029,7 +1028,6 @@ non chama ningunha.
 │   │   │   ├── VehicleLayer.tsx    marcadores de vehículo
 │   │   │   ├── NearbyMiniMap.tsx   as poucas paradas arredor de ti, debuxadas
 │   │   │   ├── LazyNearbyMiniMap.tsx  o minimapa, e nada del ata que está en pantalla
-│   │   │   ├── MapSheet.tsx        a folla que abre un toque no mapa, a mesma para unha parada ou unha liña
 │   │   │   ├── StopSheet.tsx       a parada aberta onde a tocaches, co seu taboleiro
 │   │   │   ├── LinesHereSheet.tsx  «Liñas por aquí»: as que pasan onde tocaches
 │   │   │   ├── StopNames.ts        os nomes das paradas, nun canvas propio
@@ -1053,7 +1051,9 @@ non chama ningunha.
 │   │   │   ├── controls.tsx        os controis: botón de icona, de pechar e de volver, estrela,
 │   │   │   │                       fichas de escolla, avisos, pregables, campo de hora, veo e
 │   │   │   │                       control segmentado
-│   │   │   ├── Drawer.tsx          o panel que entra pola dereita: menú e favoritos
+│   │   │   ├── Drawer.tsx          os favoritos: folla desde abaixo no móbil, panel pola dereita no escritorio
+│   │   │   ├── Sheet.tsx           a folla desde abaixo: a do mapa, «Máis», as de ⋯ e o filtro de liñas
+│   │   │   ├── Dock.tsx            a fila que cada pantalla pon enriba das pestanas, e o seu botón
 │   │   │   ├── DialogTitle.tsx     o título dun diálogo, coa súa tesela
 │   │   │   ├── Pane.tsx            un lado dunha pantalla de dous paneis
 │   │   │   ├── SectionLabel.tsx    as versaletas sobre un bloque
@@ -1067,12 +1067,12 @@ non chama ningunha.
 │   │   │   ├── EmptyState.tsx      o que se amosa onde iría unha lista ou unha resposta
 │   │   │   ├── OnTripMark.tsx      o punto da viaxe en curso, na barra e no rail
 │   │   │   ├── Wordmark.tsx        o nome da app á cabeza da navegación
-│   │   │   ├── AboutProject.tsx    non oficial, privacidade, código e contacto, ao pé do menú e en Tarifas e info
-│   │   │   └── Settings.tsx        as filas de escoller: tema, tamaño do texto, idioma (tamén no menú e no rail) e a pestana de entrada
-│   │   ├── TopBar.tsx              buscador único + escáner QR
+│   │   │   ├── AboutProject.tsx    non oficial, privacidade, código e contacto, ao pé de «Máis» e en Tarifas e info
+│   │   │   └── Settings.tsx        as filas de escoller: tema, tamaño do texto e a pestana de entrada; o idioma, para «Máis» e o rail
+│   │   ├── SearchBar.tsx           buscador único: cápsula enriba das pestanas no móbil, arriba e co QR no escritorio
 │   │   ├── BottomNav.tsx           navegación en móbil
 │   │   ├── SideNav.tsx             rail de navegación en escritorio
-│   │   ├── MenuDrawer.tsx          avisos, tarifas, axustes e o idioma (móbil)
+│   │   ├── MoreSheet.tsx           «Máis»: avisos, tarifas, axustes e o idioma (móbil)
 │   │   ├── SettingsView.tsx        Axustes: pantalla, avisos, o gardado no móbil e a versión
 │   │   ├── StopHome.tsx            gardadas, vistas hai pouco e preto de min
 │   │   ├── StopArrivalsView.tsx    taboleiro de chegadas
@@ -1085,7 +1085,7 @@ non chama ningunha.
 │   │   ├── FeedbackModal.tsx       formulario de problemas e suxestións sen conta
 │   │   ├── QrScannerModal.tsx      escáner QR: un poste, ou as gardadas doutro móbil
 │   │   ├── ErrorBoundary.tsx       illa un fallo nunha pestana sen tirar a app
-│   │   └── navSections.ts          as seccións, nun sitio: rail, barra e menú
+│   │   └── navSections.ts          as seccións, nun sitio: rail, barra e «Máis»
 │   ├── data/                       SÓ o que viaxa no paquete
 │   │   ├── stops.json              XERADO — o que le a app
 │   │   ├── lines.json              XERADO — o que le a app
@@ -1120,6 +1120,7 @@ non chama ningunha.
 │   │   ├── useTripCompanion.ts     a viaxe en curso, por riba das pestanas
 │   │   ├── useDialog.ts            Escape e o atrás pechan, foco atrapado e foco devolto
 │   │   ├── useBackLayer.ts         o que se pon enriba é un paso no historial: o atrás pécha o primeiro
+│   │   ├── useKeyboardFit.ts       co teclado aberto no Safari do iPhone, a app ao oco que el deixa
 │   │   ├── useIsDark.ts            se a paleta escura está activa agora mesmo
 │   │   ├── useClock.ts             o reloxo, relido cada N segundos e ao espertar o teléfono: nada se descarga
 │   │   ├── useWalkPaths.ts         o camiño a pé real de cada tramo, calculado no dispositivo
@@ -1493,7 +1494,7 @@ Normaliza tildes (NFD) e expande abreviaturas (`rda`→`ronda`, `avda`→`avenid
 `sta`→`santa`, `pza`/`plz`→`praza`, …). A consulta escápase antes de construír a
 expresión regular.
 
-O cadro de arriba atopa paradas, liñas, sitios e rúas, os mesmos ca os campos de Ruta, e
+O buscador atopa paradas, liñas, sitios e rúas, os mesmos ca os campos de Ruta, e
 tamén as pantallas da propia app polo seu nome: «tarifas» ou «avisos» abren a súa, porque a
 WCAG (2.4.5) pide máis dun camiño a cada páxina dun conxunto. Os 28 sitios escritos a man van
 diante polo seu nome, e unha rúa ou un sitio que Ruta entende doutro punto non sae na lista (unha
@@ -1751,11 +1752,11 @@ conta de todas as filas á vez, así que cada minuto anunciaría ata quince núm
 —«4», «9», «14»— sen liña nin destino e sen maneira de calalo. O taboleiro lese cando se
 quere, coma calquera lista; para que che avisen está a alarma.
 
-**Teclado nos diálogos.** O menú, os favoritos, o lector de QR, a ficha de parada no
-mapa e os seus filtros son diálogos modais: Escape pecha, o foco entra ao abrir e volve
+**Teclado nos diálogos.** «Máis», os favoritos, o lector de QR, as follas de ⋯ e do filtro
+de liñas, a ficha de parada no mapa e «Liñas e capas» son diálogos modais: Escape pecha, o foco entra ao abrir e volve
 ao que os abriu ao pechar, e **Tab non sae deles**, porque `aria-modal` esconde a páxina
 ao lector de pantalla, non ao tabulador. Todo pasa por un só hook, `useDialog`, e
-`audit:browser` percorre o menú con Tab nos dous sentidos e péchao con Escape. Ao calcular unha ruta, o foco vai á resposta
+`audit:browser` percorre «Máis» con Tab nos dous sentidos e péchao con Escape. Ao calcular unha ruta, o foco vai á resposta
 —as tres cifras, ou a frase que di que non hai— en lugar de caer ao principio do
 documento cando o formulario se prega debaixo do botón.
 
@@ -1814,7 +1815,7 @@ páxina se alargue, en todos os estados, os tres idiomas, a 320 px e co espazado
 1.4.12: 0.
 
 **Movemento.** O que se move é a interface, nunca un número. Os paneis entran polo bordo
-ao que pertencen (o menú pola dereita, a ficha de parada e a barra da viaxe por abaixo),
+ao que pertencen (no teléfono, as follas e a barra da viaxe por abaixo; no escritorio, os favoritos pola dereita),
 os despregables abren coa frecha xirando, o control Próximas/Por liña leva un pulgar que
 esvara, e a estrela, a campá e o tick confírmanse unha vez ao activalos. Todo en CSS,
 só `opacity` e `transform`, e só de entrada: pechar segue sendo instantáneo, tamén nos
@@ -1896,9 +1897,9 @@ de pantalla de verdade, hai un guión para seguir a man:
 | 3.1.2 Idioma das partes | AA | Arranxado | Os avisos citados do operador e do Concello están en castelán e non o dicían; o × dos globos chamábase «Close popup». Os nomes de lugar quedan como os publica o operador: nomes propios, que o criterio exime. |
 | 3.2.1 Ao recibir o foco | A | Cumpre | O foco só abre as suxestións do propio campo. |
 | 3.2.2 Ao recibir entradas | A | Cumpre | Escribir ou cambiar unha hora cambia o contido, nunca a pantalla. |
-| 3.2.3 Navegación coherente | AA | Cumpre | A mesma barra e o mesmo menú en todas as pantallas, dunha soa lista (`navSections.ts`). |
+| 3.2.3 Navegación coherente | AA | Cumpre | As mesmas pestanas e o mesmo «Máis» en todas as pantallas, dunha soa lista (`navSections.ts`). |
 | 3.2.4 Identificación coherente | AA | Cumpre | Os nomes saen dos dicionarios, unha chave por función. |
-| 3.2.6 Axuda coherente | A | Cumpre | As vías de contacto —o código, avisar dun erro e o correo— están sempre no mesmo sitio do menú. |
+| 3.2.6 Axuda coherente | A | Cumpre | As vías de contacto —o código, avisar dun erro e o correo— están sempre no mesmo sitio de «Máis». |
 | 3.3.1 Identificación de erros | A | Arranxado | Un código de poste que non existe dicíase só debaixo do campo: agora o campo é `aria-invalid`, o erro anúnciase e queda ligado a el. `audit:browser`. |
 | 3.3.2 Etiquetas ou instrucións | A | Arranxado | O campo do código do poste non tiña nome. |
 | 3.3.3 Suxestións ante erros | AA | Cumpre | Dun código que non existe non se pode saber cal se quería; o formato está escrito ao lado do campo, con paradas de exemplo. |
@@ -1936,7 +1937,7 @@ co galego como `x-default`), e `sitemap.xml` lista as dezaoito e as 72 páxinas 
 (abaixo). Así un buscador pode amosar a cada quen o resultado no idioma en que buscou.
 
 O enderezo decide o idioma: unha ligazón compartida ábrese no idioma en que se copiou, e
-cambiar de idioma no menú cambia o enderezo sen engadir un paso ao historial. Nun enderezo
+cambiar de idioma en «Máis» ou no rail cambia o enderezo sen engadir un paso ao historial. Nun enderezo
 sen prefixo vale a última elección, despois o idioma do navegador, despois o galego; un
 buscador le sempre galego aí, porque non ten elección gardada e o seu navegador di inglés.
 O título da pestana sae da mesma táboa ca o das copias (`src/seo.ts`), e o dunha liña
@@ -1966,15 +1967,31 @@ distintos — se non, o motor está ignorando o idioma.
 
 Non é un deseño estirado: son dous caparazóns sobre o mesmo código.
 
-**Móbil.** Buscador único arriba (paradas, liñas e rúas, co escáner QR ao lado, porque
-estando no poste escanear a pegatina é o camiño máis curto que hai entre "estou aquí" e
-"estes son os meus tempos"). A tecla «Buscar» do teclado abre a fila de arriba: «hula» e a
-tecla levan ao taboleiro cun toque e sen escoller nada; cun teclado físico, ↓ e ↑ percorren
-as filas, aquí e nos dous campos de Ruta. Catro destinos abaixo, ao alcance do polgar, de
-60 px de alto. Lista ou detalle, nunca os dous apertados.
+**Móbil.** Sen barra arriba nin logotipo: cada pantalla empeza pola súa primeira liña, e o
+que se toca vai abaixo, ao alcance do polgar. Enriba das pestanas, unha cápsula co buscador
+único (paradas, liñas, sitios, portais e as pantallas da app) e a ★ dos gardados, que abren
+nunha folla desde abaixo; nada rola por debaixo dela, e un degradado suave marca onde remata
+a pantalla. Ao rolar cara abaixo encóllese en «Buscar». Ao escribir, as pestanas apártanse e
+as filas soben desde o campo, co mellor resultado xusto ao seu carón: a tecla «Buscar» do
+teclado abre esa fila, e «hula» e a tecla levan ao taboleiro cun toque e sen escoller nada;
+cun teclado físico, ↓ e ↑ percorren as filas, aquí e nos dous campos de Ruta. O lector do QR
+está en «Atopar unha parada», na portada, que é onde se está co poste diante, e no escritorio tamén ao carón
+do buscador. Cinco destinos abaixo, de 60 px de alto: as catro pestanas e «Máis», unha folla
+con Avisos, Tarifas, Axustes e o idioma. Lista ou detalle, nunca os dous apertados.
+
+Cada pantalla pon a súa propia fila enriba das pestanas. No taboleiro, a lupa, «Próximas /
+Por liña» e ⋯, cunha folla con Gardar, Mapa, Como chegar, Baixar aquí e Compartir; en Liñas, o
+buscador de liñas, a ★ e o filtro («Todas»); na páxina dunha liña, a lupa e ⋯ (Gardar,
+Compartir, Ver percorrido no mapa); no mapa, a cápsula e «Liñas e capas», que leva os números
+das liñas escollidas; en Ruta, a cápsula. Nunca dous botóns de máis opcións xuntos. Toda folla
+ten o seu botón de pechar á vista e péchase tamén co atrás e con Escape: arrastrar non é a
+única maneira (2.5.7). Co teclado aberto, a app encóllese ao oco que el deixa
+(en Chrome, `interactive-widget=resizes-content`, que o script da cabeceira só escribe alí
+porque Safari se queixa de cada clave que non coñece; nos demais, medindo `visualViewport`), para que a cápsula quede enriba del. Isto só se proba nun teléfono de
+verdade: `docs/PROBA-no-telefono.md`.
 
 O atrás do sistema —o botón do navegador, o xesto de Android— pecha primeiro o que está
-enriba (o menú, os favoritos, o lector do QR, as follas do mapa, as filas da busca), sae
+enriba («Máis», os favoritos, as follas de ⋯, o lector do QR, as follas do mapa, as filas da busca), sae
 dunha parada, dunha liña ou dunha resposta antes de saír da pestana, e devolve cada
 pantalla co desprazamento e os campos como se deixaron; unha recarga cae na mesma pantalla.
 Cada pestana garda o que se deixou nela, e tocar outra vez a pestana na que se está leva á
@@ -2468,10 +2485,10 @@ s por minuto. Segue por riba dos 5 s do orzamento, e o perfil di de que: o mapa
 debuxándose no SwiftShader do navegador da medida, uns cinco cadros por segundo, que nun
 teléfono fai a GPU. Con movemento reducido (medido o 31 de outubro) baixa a 4,4–5,2 s,
 pero alí cambian máis cousas ca o punto. `audit:browser` mide a app contra as WCAG 2.2 nos
-niveis A e AA, estado por estado. Son corenta e catro estados —a portada baleira e a dunha
+niveis A e AA, estado por estado. Son cincuenta e catro estados —a portada baleira e a dunha
 persoa con paradas gardadas, a busca con e sen resultados, o taboleiro (por hora, por
-liña, a outra hora e aberto desde o QR), «preto de min» con permiso e sen el, o menú, os
-favoritos, o lector de QR (aberto desde a barra e desde a portada con gardadas) e o seu erro, as liñas, o mapa cos buses e coa ficha dunha
+liña, a outra hora e aberto desde o QR), a súa folla de ⋯, «preto de min» con permiso e sen el, «Máis», os
+favoritos, o lector de QR (aberto desde o botón ao carón do buscador e desde a portada con gardadas) e o seu erro, as liñas, o filtro de liñas e a folla de ⋯ dunha liña, o mapa cos buses e coa ficha dunha
 parada, o planificador baleiro, coas suxestións abertas, planificado, coas rutas recentes
 borradas, a outra hora, sen ruta e sen GPS, a viaxe agardando o bus e xa nel (o reloxo da
 páxina pasa da saída e respóndese «Si, vou nel»), os avisos con incidencias, sen elas,
@@ -2599,7 +2616,7 @@ Para un fallo de seguridade, [`SECURITY.md`](SECURITY.md).
 
 **Contacto**: unha [incidencia no repositorio](https://github.com/urbanos-lugo/urbanos-lugo.github.io/issues/new/choose)
 ou un correo a [urbanos-lugo@proton.me](mailto:urbanos-lugo@proton.me), para quen non ten
-conta en GitHub. O menú da app leva os dous.
+conta en GitHub. «Máis», na app, leva os dous.
 
 Cartografía © OpenStreetMap contributors, teselas cortadas das de OpenFreeMap © OpenMapTiles.
 

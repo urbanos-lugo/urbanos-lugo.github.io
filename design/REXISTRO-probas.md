@@ -8400,3 +8400,66 @@ Parte do paquete dunha man (punto 5: R1 e R3), na rama `claude/ruta-mapa-da8023`
   sen medir.
 - **Queda:** probar o teclado nun teléfono de verdade; o mapa de debaixo non debuxa paradas nin liñas; o LCP da
   carga en frío de `/ruta/`, para que o dono xulgue.
+
+## Rolda 127: o teléfono, cunha man — o buscador abaixo, «Máis» e a fila de cada pantalla — 19 de decembro de 2026
+
+- **A pregunta:** o paquete decidido para usar a app cunha man, só no teléfono (por baixo de `lg`): sen barra
+  arriba nin logotipo; o buscador nunha cápsula enriba das pestanas; o menú, unha quinta pestana «Máis»; e cada
+  pantalla coa súa fila nese sitio. O escritorio segue co rail e o buscador arriba. As decisións, en
+  `docs/DECIDIDO.md`.
+- **O cambio, en catro pasos:**
+  - A cápsula (`SearchBar.tsx`, antes `TopBar.tsx`): no fluxo, nada rola por debaixo dela e un degradado marca o
+    bordo (`.dock`); encóllese en «Buscar» ao rolar cara abaixo; ao escribir, as pestanas apártanse e as filas
+    soben desde o campo, co «Mellor resultado» primeiro no marcado (Intro e ↓ dan nel) e ao carón do campo. A ★
+    abre os gardados nunha folla desde abaixo (`Drawer.tsx`, pola dereita no escritorio). O QR sae da cápsula:
+    queda o de «Atopar unha parada», na portada. Co teclado, `interactive-widget=resizes-content` en Chrome,
+    e nos demais `useKeyboardFit`, que mide `visualViewport` e axusta a app ao oco.
+  - «Máis» (`MoreSheet.tsx`, antes `MenuDrawer.tsx`), sobre a folla do mapa feita compoñente común
+    (`ui/Sheet.tsx`, antes `Map/MapSheet.tsx`): Avisos, Tarifas, Axustes e o idioma, co nome da app arriba como
+    ligazón á primeira pantalla. Axustes perde a súa copia do idioma.
+  - A fila de cada pantalla (`ui/Dock.tsx`, un portal á fila da cápsula): no taboleiro, 🔍, «Próximas / Por liña»
+    e ⋯ (Gardar, Mapa, Como chegar, Baixar aquí, Compartir); en Liñas, o buscador de liñas, a ★ e o filtro; na
+    páxina dunha liña, 🔍 e ⋯ (Gardar, Compartir, Ver percorrido); no mapa, a cápsula e «Liñas e capas», que
+    leva as insignias das liñas escollidas no canto da tira de fichas de arriba (`LineChips.tsx` fóra). Ruta
+    queda coa cápsula mentres se fai alí o mapa de fondo.
+  - As follas: botón de pechar á vista, atrás e Escape (`useDialog`). Arrastrar non as pecha.
+- **O que atopou a auditoría, e arranxouse:**
+  - Con un aviso, «Máis» amosaba «1» sobre a icona e chamábase «Máis. Avisos do servizo: 1» (2.5.3). A palabra
+    vai agora primeiro no marcado, coa icona debuxada enriba, e o nome empeza por «Máis, 1». axe xunta o texto
+    dos nodos sen espazo e non quita o «·»: fixo falta un espazo no marcado e comas no nome.
+  - WebKit rexistraba en cada un dos 53 estados que non coñece a clave `interactive-widget` do viewport.
+    Agora escríbea o script da cabeceira só onde hai `navigator.virtualKeyboard` (Chromium); Safari e Firefox
+    quedan co axuste de `useKeyboardFit`.
+  - No mapa, Tab non chegaba a «Liñas e capas» e despois a ningunha pestana: o campo enfocado agochaba a fila
+    da pantalla, e os botóns desta, por ir nun portal, non devolvían o seu `blur` á cabeceira do buscador, así
+    que a busca seguía aberta e as pestanas agochadas.
+- **O que se lle cambiou á auditoría (ningunha comprobación se relaxou nin se quitou):** «Máis» no canto do
+  botón do menú; o QR polo botón da portada; o mapa e as accións dun taboleiro pola súa folla de ⋯; o
+  buscador de liñas pola fila. Tres estados novos: a folla de ⋯ dun taboleiro, o filtro de liñas e a folla de
+  ⋯ dunha liña (54 estados con «qr desde a portada» da rolda 125; o README dicía 44). Nas viaxes, a resposta é o que se ve (o texto só para
+  o lector de pantalla non conta) e unha folla modal mídese na pantalla, non no desprazamento de `main`. O
+  modelo do teclado segue a páxina: se pide `resizes-content`, a cápsula pegada abaixo sobe con el.
+- **Medido, `audit:browser` enteiro:** o antes, develop 6799e99 en 3075 (sen a rolda 125); o despois, esta
+  rama sobre develop f6f928b, en 3072.
+  - Antes: 296 medidas en 198 estados e 4 pasadas, 0 achados WCAG 2.2; barras da casa: 0 baixo 12 px, 217
+    baixo 44 px, 3 de menos de 48 px entre as barras; 81 toques das viaxes no cuarto de arriba.
+  - Despois: 314 medidas en 211 estados e 4 pasadas, 0 achados; 0, 223 e 3; 75 no cuarto de arriba, ningún
+    baixo o teclado. O teclado percorre 11 de 11 controis de «Máis». `audit:webkit`: 54 estados, 0 con
+    achados, en 92 s.
+  - O cuarto de arriba, por control (antes → despois): o buscador 14 → 0, o menú 10 → 0, e os gardados, Avisos,
+    Tarifas, o nome da app, o QR da barra, a pestana de liñas dos gardados e as filas da busca, 15 → 0. Suben
+    outros, porque sen barra o contido empeza máis arriba: «Calcular ruta» 0 → 11, a primeira parada gardada
+    18 → 28.
+  - Baixo 44 px, 217 → 223: as tres ligazóns de crédito do mapa base, 64 → 66 cada unha, nos estados novos con
+    mapa; e as filas da ficha dun bus no mapa, 6 → 6, repartidas entre dous buses segundo cal se abriu.
+  - `lint`, 221 comprobacións, 26 políticas, `check:deep` (339 respostas, todas tan boas coma a mellor) e a
+    `build`, na rama xa sobre develop.
+- **O que deixaba a rolda 125:** «ou busca arriba» e «Busca a túa parada arriba» xa non eran certos co buscador
+  abaixo. Agora din «ou busca polo nome» e «Busca a túa parada» (tamén en es e en). O QR da barra queda no
+  escritorio; no teléfono, o de «Atopar unha parada».
+- **Non probado:** o teclado de verdade sobre a cápsula (Chrome e Firefox para Android co
+  `resizes-content`, e Safari co axuste propio), o encollemento ao rolar co dedo e as follas pechadas co xesto
+  de atrás. Lista en `docs/PROBA-no-telefono.md`, sección 7.
+- **Queda:**
+  - «Calcular ruta» no cuarto de arriba en 11 viaxes: é de Ruta, onde se está a facer o mapa de fondo.
+  - Os textos de axuda das cápsulas estreitas córtanse («Parada,» no mapa).

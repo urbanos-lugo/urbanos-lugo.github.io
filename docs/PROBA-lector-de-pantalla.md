@@ -29,7 +29,7 @@ Xestos que fan falta, nos dous:
 | Ir por títulos, ligazóns, controis | rotor (xirar dous dedos) e logo deslizar arriba/abaixo | controis de lectura, e logo deslizar arriba/abaixo |
 | Saír dun diálogo | xesto de escape: dous dedos en zigzag | o botón «Pechar» do diálogo, ou o xesto «atrás», que pecha o diálogo e non sae da páxina |
 
-Antes de empezar: o teléfono en galego ou non, dá igual; a app en galego desde o menú.
+Antes de empezar: o teléfono en galego ou non, dá igual; a app en galego desde «Máis».
 
 ## 1. A páxina enteira
 
@@ -37,8 +37,8 @@ Antes de empezar: o teléfono en galego ou non, dá igual; a app en galego desde
    - Debe dicir o título da pantalla e chegar a «Ir ao contido» como primeira cousa.
    - A voz debe ser galega (ou a máis próxima que teña o teléfono) e non ler as palabras
      galegas cunha pronuncia inglesa. Se a pronuncia é inglesa, `lang` non chegou.
-2. Activar «Ir ao contido». O seguinte elemento debe ser o principio do contido, non a
-   barra de arriba.
+2. Activar «Ir ao contido». O seguinte elemento debe ser o principio do contido, non o
+   buscador nin as pestanas.
 3. No rotor ou nos controis de lectura, «Títulos»: percorrer os da pantalla. Deben ter
    sentido sós, sen o que os rodea.
 4. «Puntos de referencia» (VoiceOver) ou «Rexións» (TalkBack): debe haber cabeceira,
@@ -58,11 +58,12 @@ Antes de empezar: o teléfono en galego ou non, dá igual; a app en galego desde
      lector di «estimado» e non só un número, e se le o «~» como «til», «aproximadamente»
      ou nada.** Isto non se pode saber desde un ordenador.
 5. Cambiar a «Por liña» e volver. O control debe dicir cal está seleccionado.
-6. «Gardar parada» (a estrela): debe dicir o seu nome e, ao activalo, que cambiou.
+6. No teléfono, as accións dunha parada están na folla de ⋯, «Máis accións da parada».
+   «Gardar parada» (a estrela): debe dicir o seu nome e, ao activalo, que cambiou.
 7. «Ver no mapa»: abrir o despregable «Outros postes aquí preto». Debe dicir que está
    pregado ou despregado, e os postes deben lerse coa distancia.
 8. «Avisarme antes de baixar aquí»: activar, escoitar que cambia de estado, desactivar. Co lugar rexeitado, escoitar o motivo.
-9. «Como chegar aquí», na cabeceira do taboleiro: debe dicirse así, e abrir Ruta con esa
+9. «Como chegar aquí», na cabeceira do taboleiro (no teléfono, na folla de ⋯): debe dicirse así, e abrir Ruta con esa
    parada de destino.
 10. Na portada, «Borrar» as paradas vistas hai pouco: debe anunciarse «Borráronse as
     paradas vistas hai pouco», e o mesmo botón debe dicir agora «Desfacer». Activalo: volven.
@@ -136,8 +137,8 @@ Antes de empezar: o teléfono en galego ou non, dá igual; a app en galego desde
 
 ## 7. Diálogos e erros
 
-1. Menú: ábrese como diálogo, o foco entra, non sae cara adiante, pecha co escape e volve
-   ao botón do menú. O botón do menú debe dicir cantos avisos hai.
+1. «Máis», a quinta pestana: ábrese como diálogo, o foco entra, non sae cara adiante, pecha
+   co escape e volve á pestana. A pestana debe dicir cantos avisos hai.
 2. Favoritos, co baleiro: debe dicir «Preme na estrela dunha parada, «Gardar parada»…».
    Cunha gardada: «Eliminar de favoritos» debe anunciar «Eliminada de favoritos», e o mesmo
    botón debe dicir agora «Desfacer». Activalo: volve.
@@ -155,14 +156,14 @@ Antes de empezar: o teléfono en galego ou non, dá igual; a app en galego desde
    Android: Accesibilidade › Quitar animacións. Abrir menú, ficha do mapa e «Vou nesta»:
    nada debe moverse, tampouco o latexo.
 3. **Teléfono deitado.** Todas as pantallas deben seguir usándose.
-4. **Contraste.** Tema claro e escuro desde o menú, ao sol se se pode: as horas e os
+4. **Contraste.** Tema claro e escuro desde Axustes, ao sol se se pode: as horas e os
    números das liñas deben lerse.
 5. **Teclado físico** (opcional, Bluetooth). iPhone: Accesibilidade › Teclados › Acceso
    total co teclado. Tab percorre todo, o foco vese sempre, Escape pecha os diálogos.
 
 ## 9. Volta curta nos outros dous idiomas
 
-Cambiar a castelán no menú e repetir 1.1, 2.4 e 6.2: a voz debe ser castelá en toda a
+Cambiar a castelán en «Máis» e repetir 1.1, 2.4 e 6.2: a voz debe ser castelá en toda a
 páxina. Logo inglés: 1.1 e 2.4.
 
 ## Resultados
