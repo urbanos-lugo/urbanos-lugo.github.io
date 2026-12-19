@@ -182,7 +182,10 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
   useEffect(() => {
     if (!activeInput) return;
     const onOutside = (e: Event) => {
-      if (!formRef.current?.contains(e.target as Node)) setActiveInput(null);
+      // A control the click itself took away is not outside: «Desde» opens the form, goes with the low line and
+      // focuses the origin, and that same click, reaching the document, closed the origin's suggestions.
+      const target = e.target as Node;
+      if (target.isConnected && !formRef.current?.contains(target)) setActiveInput(null);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setActiveInput(null);
@@ -522,7 +525,13 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
   }, [opened, wide, picking, activeInput, suggestions.length]);
 
   /** The map over the screen, the pin in its middle, and the point under it given to a field. Back and Escape cancel it. */
-  const pickRef = useDialog(picking, () => setPicking(false));
+  /** Closed, the focus on the button that opened it as it is now: narrowed to a phone and back, the form went low and came back with a new button, and the dialog's own opener was gone. */
+  const pickButtonRef = useRef<HTMLButtonElement>(null);
+  const stopPicking = () => {
+    flushSync(() => setPicking(false));
+    (pickButtonRef.current ?? document.getElementById('btn-plan-from'))?.focus();
+  };
+  const pickRef = useDialog(picking, stopPicking);
   const startPicking = () => {
     setMapWanted(true);
     setPicking(true);
@@ -530,7 +539,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
   const takePoint = (role: 'origin' | 'dest') => {
     if (!centre) return;
     (role === 'origin' ? setOriginQuery : setDestQuery)(centreQuery);
-    setPicking(false);
+    stopPicking();
   };
 
   const pick = (role: 'origin' | 'dest') => (name: string) => {
@@ -636,12 +645,13 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
         </p>
       )}
       {/* The form stays put while the itinerary scrolls beside it from lg up; below, the two take turns. */}
-      <div className={picking ? 'hidden' : overMap ? `relative z-map-float flex min-h-0 flex-col ${opened ? 'flex-1' : ''}` : 'lg:grid lg:grid-cols-12 lg:gap-6'}>
+      {/* No transition on these boxes: under reduced motion every property gets an instant one, and a frame of flex-grow at 0 laid the opened form out at the bottom, 0 px tall. */}
+      <div className={picking ? 'hidden' : overMap ? `relative z-map-float flex min-h-0 flex-col transition-none ${opened ? 'flex-1' : ''}` : 'lg:grid lg:grid-cols-12 lg:gap-6'}>
         <div
           ref={formRef}
           onPointerDown={touch}
           onFocus={touch}
-          className={`space-y-4 ${overMap ? `min-h-0 overflow-y-auto rounded-t-sheet ${opened ? 'flex-1' : ''} border-t border-edge bg-bg px-3.5 pb-4 pt-3 shadow-overlay` : 'lg:col-span-5 lg:sticky lg:top-4 lg:self-start'}`}
+          className={`space-y-4 ${overMap ? `relative min-h-0 overflow-y-auto transition-none rounded-t-sheet ${opened ? 'flex-1' : ''} border-t border-edge bg-bg px-3.5 pb-4 pt-3 shadow-overlay` : 'lg:col-span-5 lg:sticky lg:top-4 lg:self-start'}`}
         >
           {/* What you asked for, in one line, and the way in and out of the fields. The question
               answered, not the fields: read from them, it changed with every letter typed into a
@@ -810,7 +820,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
               {!low && (
                 <>
                   {/* A place with no name to type: the map, a pin in its middle, and the point under it. */}
-                  <button type="button" onClick={startPicking} className="link mt-2 gap-2 text-body">
+                  <button ref={pickButtonRef} type="button" onClick={startPicking} className="link mt-2 gap-2 text-body">
                     <MapPin className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
                     {t.planner.pickOnMap}
                   </button>
@@ -1164,7 +1174,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
             </p>
             <p className="text-note text-ink-2">{t.planner.pickKeys}</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" onClick={() => setPicking(false)} className="btn btn-secondary btn-lg flex-1">
+              <button type="button" onClick={stopPicking} className="btn btn-secondary btn-lg flex-1">
                 {t.planner.cancel}
               </button>
               <button type="button" disabled={!centre} onClick={() => takePoint('dest')} className="btn btn-primary btn-lg grow-2">
