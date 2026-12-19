@@ -8370,3 +8370,28 @@ Parte do paquete dunha man (punto 5: R1 e R3), na rama `claude/ruta-mapa-da8023`
 - **Comprobado:** á man no navegador da app, a 375 px e en escritorio (o punto, o seu nome, as frechas, a
   viaxe a «Rúa do Progreso, 38», a ligazón e o atrás). Unha comprobación nova na suite: un punto vai a ese
   punto, co nome do seu portal, e enteiro na ligazón; as suxestións nunca ofrecen un punto.
+- **O que atopou a auditoría, e arranxado:**
+  - Co movemento reducido toda propiedade leva unha transición instantánea, e o `flex-grow` do formulario aberto
+    partía de 0 un fotograma: os botóns parecían saltar 500 px baixo o dedo. As caixas da folla e a raíz da
+    páxina van con `transition-none`; tamén a fiestra que trae a resposta movía as filas cara ao lado.
+  - O toque en «Desde» quitaba o seu propio botón e logo chegaba ao documento como un toque fóra, que pechaba as
+    suxestións da orixe antes da primeira letra. Un elemento que o toque levou xa non conta como fóra.
+  - Estreitada a pantalla co alfinete aberto, o formulario baixaba e volvía cun botón novo, e Esc deixaba o foco
+    na páxina. Ao pechar, o foco vai ao botón tal como é agora.
+  - Pregado baixo unha resposta, o formulario seguía contando como baixo: «Editar viaxe» volvía só co destino e
+    a orixe dunha viaxe nova non tiña campo. Baixo é agora só a folla sobre o mapa.
+  - Nun teléfono, o campo enfocado listaba o sitio que xa tiña, por riba da hora e de «Calcular ruta», co
+    teclado arriba. Alí a lista agarda pola primeira letra.
+  - O título oculto vai dentro da folla que se despraza (36 achados de reflow).
+- **A auditoría, ao final, na rama rebasada sobre develop:** os tres anacos de CI por separado, contra
+  `127.0.0.1:3073`. Estados: 0 achados WCAG en 216 estados e catro pasadas (474 s). Secuencias: 0 (147 s).
+  Viaxes: 0 (194 s). WebKit: 55 estados, 0 con achados (96 s). `lint`, 222 comprobacións, 26 políticas,
+  `check:deep` («339 answers compared with the best there is») e a `build`. Capturas a 375 e 412 px da folla
+  baixa, o formulario aberto, o alfinete e a resposta a un punto.
+- **Unha trampa da máquina:** `localhost` custa uns 2 s por conexión dende Windows (proba primeiro `::1`, e o
+  servidor escoita só en IPv4), e a primeira carga da auditoría esgotaba o tempo. Con `BASE=http://127.0.0.1:…`
+  responde en 3-7 ms. Aínda así, a primeira navegación dun Chrome novo quedou dúas veces nunha auditoría enteira
+  e tres nun script de capturas sen chegar ao evento `load`, e despois pasou; nunha sonda de 20 cargas non se
+  repetiu. Sen diagnosticar.
+- **Queda:** probar o teclado nun teléfono de verdade; o mapa de debaixo non debuxa paradas nin liñas; o LCP da
+  carga en frío de `/ruta/`, para que o dono xulgue.
