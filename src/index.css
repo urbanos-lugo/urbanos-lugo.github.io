@@ -320,7 +320,9 @@
      floor in px inside the top bar, which is sized in px so it does not double at 200 %. */
   --spacing-tap: 2.75rem;
   --spacing-tap-bar: 44px;
-  --spacing-bar-field: 46px;  /* the top bar's field and menu button: the floor and two borders */
+  --spacing-bar-field: 46px;  /* the search field and the buttons beside it: the floor and two borders */
+  --spacing-capsule-fold: 9.5rem; /* the phone's search folded to «Buscar» and its star while the page scrolls down */
+  --spacing-dock-fade: 1.5rem;    /* the page fading out above the phone's search row */
   --spacing-tab: 60px;        /* a tab in the bottom bar, aimed at without looking */
   --spacing-row-departure: 52px; /* a departure row in the map's stop sheet */
 
@@ -528,6 +530,18 @@
 @layer components {
   .anim-rise { animation: rise var(--transition-duration-move) var(--ease-enter); }
   .anim-drop { animation: drop var(--transition-duration-drop) var(--ease-enter); }
+  /* The search field, and the lines' field in its place: a bordered box below lg, a floating
+     pill above the tabs on a phone. Its focus ring is drawn on the box, the shape the eye takes
+     for the field: the input inside has its outline taken off. */
+  .capsule { display: flex; height: var(--spacing-bar-field); min-width: 0; align-items: center; overflow: hidden; border: var(--default-border-width) solid var(--c-border); border-radius: var(--radius-control); background: var(--c-surface); }
+  .capsule:has(input:focus-visible) { outline: var(--outline-width-focus) solid var(--c-accent); outline-offset: var(--outline-offset-focus); }
+  @media (width < 64rem) { .capsule { border-radius: var(--radius-pill); box-shadow: var(--shadow-float); } }
+  /* The phone's row above the tabs, in the page's flow so nothing scrolls under it: the page
+     fades out above it instead of ending on a hard edge. Nothing from lg up, where the search
+     is the bar at the top. */
+  @media (width < 64rem) {
+    .dock::before { content: ''; position: absolute; inset-inline: 0; bottom: 100%; height: var(--spacing-dock-fade); background: linear-gradient(to top, var(--c-bg), transparent); pointer-events: none; }
+  }
   .anim-fade { animation: fade var(--transition-duration-swap) var(--ease-fade); }
   .anim-fade-full { animation: fade-full var(--transition-duration-move) var(--ease-fade); }
   .anim-slide-in { animation: slide-in var(--transition-duration-panel) var(--ease-enter); }
@@ -832,6 +846,14 @@
   .h-viewport {
     position: fixed;
     inset: 0;
+  }
+  /* A keyboard laid over the page instead of shrinking it (iOS Safari, which ignores the
+     viewport's interactive-widget): the shell is fitted to what is left above it, so the search
+     at its foot stays in sight. useKeyboardFit sets the two values and the class. */
+  .keyboard-over .h-viewport {
+    top: var(--shell-top);
+    bottom: auto;
+    height: var(--shell-height);
   }
 
   /**

@@ -73,6 +73,8 @@ export const en: Dict = {
 
   search: {
     placeholder: 'Stop, line or street…',
+    fold: 'Search',
+    best: 'Best match',
     stops: 'Stops',
     lines: 'Lines',
     qr: 'Scan the QR code on the stop pole',
@@ -103,8 +105,8 @@ export const en: Dict = {
     nextLater: 'Next:',
     emptyTitle: 'You have not saved any stops yet.',
     emptyBody:
-      'Search for your stop above, scan the code on the pole, or tap it on the map. Then press the star, “Save this stop”, and it will appear here.',
-    orSearchAbove: 'or search above',
+      'Search for your stop, scan the code on the pole, or tap it on the map. Then press the star, “Save this stop”, and it will appear here.',
+    orSearchAbove: 'or search by name',
     scan: 'Scan QR',
     denied: 'Could not get your location. Check your browser permissions.',
     unavailable: 'Your browser does not support geolocation.',

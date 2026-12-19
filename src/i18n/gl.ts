@@ -77,6 +77,10 @@ export const gl = {
 
   search: {
     placeholder: 'Parada, liña ou rúa…',
+    /** The capsule folded while the page scrolls down, and the round button that opens it on a board or a line. */
+    fold: 'Buscar',
+    /** Over the row the search key opens, the one next to the field. */
+    best: 'Mellor resultado',
     stops: 'Paradas',
     lines: 'Liñas',
     qr: 'Escanear código QR do poste',
@@ -111,8 +115,8 @@ export const gl = {
     nextLater: 'A seguinte:',
     emptyTitle: 'Aínda non gardaches ningunha parada.',
     emptyBody:
-      'Busca a túa parada arriba, escanea o código do poste ou tócaa no mapa. Despois preme a estrela, «Gardar parada», e aparecerá aquí.',
-    orSearchAbove: 'ou busca arriba',
+      'Busca a túa parada, escanea o código do poste ou tócaa no mapa. Despois preme a estrela, «Gardar parada», e aparecerá aquí.',
+    orSearchAbove: 'ou busca polo nome',
     scan: 'Escanear QR',
     denied: 'Non se puido acceder á localización. Revisa os permisos do navegador.',
     unavailable: 'O teu navegador non permite a xeolocalización.',

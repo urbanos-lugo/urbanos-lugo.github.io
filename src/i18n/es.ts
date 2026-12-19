@@ -62,6 +62,8 @@ export const es: Dict = {
 
   search: {
     placeholder: 'Parada, línea o calle…',
+    fold: 'Buscar',
+    best: 'Mejor resultado',
     stops: 'Paradas',
     lines: 'Líneas',
     qr: 'Escanear código QR del poste',
@@ -92,8 +94,8 @@ export const es: Dict = {
     nextLater: 'La siguiente:',
     emptyTitle: 'Todavía no has guardado ninguna parada.',
     emptyBody:
-      'Busca tu parada arriba, escanea el código del poste o tócala en el mapa. Después pulsa la estrella, «Guardar parada», y aparecerá aquí.',
-    orSearchAbove: 'o busca arriba',
+      'Busca tu parada, escanea el código del poste o tócala en el mapa. Después pulsa la estrella, «Guardar parada», y aparecerá aquí.',
+    orSearchAbove: 'o busca por el nombre',
     scan: 'Escanear QR',
     denied: 'No se pudo acceder a la ubicación. Revisa los permisos del navegador.',
     unavailable: 'Tu navegador no permite la geolocalización.',

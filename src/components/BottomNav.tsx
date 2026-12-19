@@ -8,20 +8,22 @@ interface BottomNavProps {
   setActiveTab: (tab: Tab) => void;
   /** A ride is being followed: the Ruta tab says so from any other tab. */
   tripActive?: boolean;
+  /** Away while the search is open: the keyboard needs the room, and the field stays in sight above it. */
+  hidden?: boolean;
 }
 
 /**
  * The four places worth going, along the bottom: this is read one-handed, standing at a
  * stop, and the top third of a phone needs a second hand. 60 px targets, aimed at without looking.
  */
-export function BottomNav({ activeTab, setActiveTab, tripActive = false }: BottomNavProps) {
+export function BottomNav({ activeTab, setActiveTab, tripActive = false, hidden = false }: BottomNavProps) {
   const t = useT();
   const lang = useLang();
   const items = navSections(t);
   // -1 on the two screens the bar does not list (notices, fares): the mark hides.
   const current = items.findIndex((item) => item.id === activeTab);
   return (
-    <nav className="relative sticky bottom-0 z-nav flex border-t border-line bg-bg pb-1.5 lg:hidden" aria-label={t.nav.main}>
+    <nav className={`relative sticky bottom-0 z-nav flex border-t border-line bg-bg pb-1.5 max-lg:order-2 lg:hidden ${hidden ? 'hidden' : ''}`} aria-label={t.nav.main}>
       {/* The mark slides from the tab you left to the one you chose, which is the whole of what a tab change looks like; `aria-current` says which tab is on. */}
       <span
         aria-hidden="true"

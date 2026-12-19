@@ -158,7 +158,7 @@ export function StopHome({ favoriteStopIds, favoriteLineIds, onSelectLine, recen
           <p className="text-body font-semibold">{t.stopHome.emptyTitle}</p>
           <p className="mt-1.5 text-body leading-prose text-ink-2">{t.stopHome.emptyBody}</p>
           {/* The scanner is in «Atopar unha parada» below, on every home, so it is not offered twice here.
-              A link, not a field: the field is at the top of the screen, the hardest place for a thumb, and this puts the cursor there. */}
+              A link, not a field: it puts the cursor in the search, at the top on a computer and above the tabs on a phone. */}
           <button onClick={() => document.getElementById('site-search')?.focus()} className="mt-2 flex h-tap items-center px-1 text-body font-medium text-ink-2 underline underline-offset-link">
             {t.stopHome.orSearchAbove}
           </button>

@@ -12,7 +12,9 @@ import { SettingsView, type SavedLists } from './components/SettingsView';
 import { FavoritesDrawer } from './components/FavoritesDrawer';
 import { FeedbackModal } from './components/FeedbackModal';
 import { QrScannerModal } from './components/QrScannerModal';
-import { TopBar } from './components/TopBar';
+import { SearchBar, type SearchMode } from './components/SearchBar';
+import { DockContext } from './components/ui/Dock';
+import { useKeyboardFit } from './hooks/useKeyboardFit';
 import { BottomNav } from './components/BottomNav';
 import { SideNav } from './components/SideNav';
 import { MenuDrawer } from './components/MenuDrawer';
@@ -179,6 +181,10 @@ export default function App() {
     setIncoming(null);
   };
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
+  /** The search's rows are open: on a phone the tabs make way for the keyboard. */
+  const [searching, setSearching] = useState(false);
+  const [dock, setDock] = useState<HTMLElement | null>(null);
+  useKeyboardFit();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [feedbackModal, setFeedbackModal] = useState<{ open: boolean; stop?: BusStop }>({ open: false });
   const [feedbackPromptDismissed, setFeedbackPromptDismissed] = useState(() => readString('urbanos-lugo-feedback-seen') === '1');
@@ -309,8 +315,12 @@ export default function App() {
     if (popped && companion.trip && activeTab === 'plan' && !screen.ride) window.history.back();
   }, [screen, popped]);
 
+  // A board and a line put their own controls beside a round 🔍; the lines' list, its own field.
+  const searchMode: SearchMode = activeTab === 'lines' && !screen.line ? 'none' : (activeTab === 'stops' && boardStop) || (activeTab === 'lines' && screen.line) ? 'icon' : 'full';
+
   return (
     <LangContext.Provider value={lang}>
+      <DockContext.Provider value={dock}>
       <div className="flex h-viewport bg-bg text-ink lg:flex-row">
         {/* First in the document, so it is the first Tab stop. */}
         <a href="#contido" className="sr-only focus:not-sr-only focus:absolute focus:z-dialog focus:m-2 focus:rounded-tag focus:bg-accent focus:px-3 focus:py-2 focus:text-body focus:font-bold focus:text-on-accent">
@@ -318,7 +328,13 @@ export default function App() {
         </a>
         <SideNav activeTab={activeTab} setActiveTab={goToTab} onHome={goHome} alertCount={alerts.announcedIncidents} tripActive={companion.trip !== null} setLang={setLang} start={start} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <TopBar
+          <SearchBar
+            mode={searchMode}
+            open={searching}
+            onOpen={setSearching}
+            scroller={mainRef}
+            tab={activeTab}
+            onDock={setDock}
             onOpenFavorites={() => setIsFavoritesOpen(true)}
             savedCount={favoriteStopIds.length + favoriteLineIds.length}
             onSelectStop={selectStop}
@@ -509,7 +525,7 @@ export default function App() {
             </ErrorBoundary>
           </main>
 
-          <BottomNav activeTab={activeTab} setActiveTab={goToTab} tripActive={companion.trip !== null} />
+          <BottomNav activeTab={activeTab} setActiveTab={goToTab} tripActive={companion.trip !== null} hidden={searching} />
         </div>
 
         <MenuDrawer open={isMenuOpen} onClose={() => setIsMenuOpen(false)} onOpenTab={goToTab} onHome={goHome} alertCount={alerts.announcedIncidents} onOpenFeedback={() => openFeedback()} setLang={setLang} start={start} />
@@ -529,6 +545,7 @@ export default function App() {
         <QrScannerModal isOpen={isQrModalOpen} onClose={() => setIsQrModalOpen(false)} onSelectStop={(stop) => selectStop(stop, true)} onSaved={offer} />
         <FeedbackModal isOpen={feedbackModal.open} stop={feedbackModal.stop} onClose={() => setFeedbackModal({ open: false })} onSubmitted={dismissFeedbackPrompt} />
       </div>
+      </DockContext.Provider>
     </LangContext.Provider>
   );
 }
