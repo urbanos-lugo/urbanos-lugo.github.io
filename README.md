@@ -195,8 +195,12 @@ calculada—, como fai o taboleiro da mesma parada, en lugar de quedar nun nome 
 abriches, gardadas só como identificadores— porque buscar unha parada faino todo o mundo
 e gardala case ninguén, e a segunda visita non debería custar escribir outra vez.
 «Borrar» vacíaas e o mesmo botón pasa a dicir «Desfacer», como en Ruta. E
-debaixo, **preto de min**, que precisa permiso de localización e non inventa distancias
-se llo negas.
+debaixo, **Atopar unha parada**, con ou sen gardadas, cos dous camiños que non piden
+escribir, un ao carón do outro e baixos na pantalla, onde chega o polgar: **Preto de min**,
+que precisa permiso de localización e non inventa distancias se llo negas, e **Escanear
+QR**, o lector do código do poste (tamén segue no botón da barra de arriba). Coa letra
+grande van un debaixo do outro. A portada baleira xa non trae o seu propio botón do lector:
+estaría dúas veces.
 
 As gardadas viven só neste dispositivo, sen conta, así que o panel das gardadas ten
 **Pasar a outro móbil**: un QR coa ligazón que as leva, e un botón para compartila. As
@@ -2446,7 +2450,7 @@ pero alí cambian máis cousas ca o punto. `audit:browser` mide a app contra as 
 niveis A e AA, estado por estado. Son corenta e catro estados —a portada baleira e a dunha
 persoa con paradas gardadas, a busca con e sen resultados, o taboleiro (por hora, por
 liña, a outra hora e aberto desde o QR), «preto de min» con permiso e sen el, o menú, os
-favoritos, o lector de QR e o seu erro, as liñas, o mapa cos buses e coa ficha dunha
+favoritos, o lector de QR (aberto desde a barra e desde a portada con gardadas) e o seu erro, as liñas, o mapa cos buses e coa ficha dunha
 parada, o planificador baleiro, coas suxestións abertas, planificado, coas rutas recentes
 borradas, a outra hora, sen ruta e sen GPS, a viaxe agardando o bus e xa nel (o reloxo da
 páxina pasa da saída e respóndese «Si, vou nel»), os avisos con incidencias, sen elas,

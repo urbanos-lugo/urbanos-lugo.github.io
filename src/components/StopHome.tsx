@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { Compass, History, QrCode, Route, Star, type LucideIcon } from 'lucide-react';
+import { Compass, History, QrCode, Route, Search, Star, type LucideIcon } from 'lucide-react';
 import { BusLine, BusStop } from '../types';
 import { lineById, stopById } from '../data/transitData';
 import { NEARBY_STOP_LIMIT_METRES, NearbyStop, getNearbyStops } from '../utils/places';
@@ -157,16 +157,11 @@ export function StopHome({ favoriteStopIds, favoriteLineIds, onSelectLine, recen
         <EmptyState className="mt-4">
           <p className="text-body font-semibold">{t.stopHome.emptyTitle}</p>
           <p className="mt-1.5 text-body leading-prose text-ink-2">{t.stopHome.emptyBody}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button onClick={onOpenQrScanner} className="btn btn-primary">
-              <QrCode className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
-              {t.stopHome.scan}
-            </button>
-            {/* A link, not a field: the field is at the top of the screen, the hardest place for a thumb, and this puts the cursor there. */}
-            <button onClick={() => document.getElementById('site-search')?.focus()} className="flex h-tap items-center px-1 text-body font-medium text-ink-2 underline underline-offset-link">
-              {t.stopHome.orSearchAbove}
-            </button>
-          </div>
+          {/* The scanner is in «Atopar unha parada» below, on every home, so it is not offered twice here.
+              A link, not a field: the field is at the top of the screen, the hardest place for a thumb, and this puts the cursor there. */}
+          <button onClick={() => document.getElementById('site-search')?.focus()} className="mt-2 flex h-tap items-center px-1 text-body font-medium text-ink-2 underline underline-offset-link">
+            {t.stopHome.orSearchAbove}
+          </button>
         </EmptyState>
       ) : (
         <ul className="mt-3 flex flex-col gap-2">
@@ -288,25 +283,32 @@ export function StopHome({ favoriteStopIds, favoriteLineIds, onSelectLine, recen
         </>
       )}
 
-      <Heading icon={Compass} tint="text-ink-2">
-        {t.stopHome.near}
+      <Heading icon={Search} tint="text-ink-2">
+        {t.stopHome.find}
       </Heading>
+      {/* Both ways to a stop without typing, low on the screen and with or without saved stops:
+          the scanner was only on the empty home and in the top bar, the hardest place for a thumb.
+          Side by side while both labels fit whole, one under the other when not: sized by a floor
+          and shared equally, large text broke «Preto de min» in two inside its half. */}
+      <div className="mt-2.5 flex flex-wrap gap-2">
+        <button onClick={locate} disabled={locating} className="btn btn-secondary flex-auto">
+          <Compass className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+          {locating ? t.stopHome.locating : t.stopHome.locate}
+        </button>
+        <button onClick={onOpenQrScanner} className="btn btn-secondary flex-auto">
+          <QrCode className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+          {t.stopHome.scan}
+        </button>
+      </div>
+      {locationError && (
+        <p role="alert" className="mt-2 text-label text-ink-2">
+          {locationError}
+        </p>
+      )}
       {locatedAt && (
         <LazyNearbyMiniMap centre={{ ...locatedAt, label: t.stopHome.youAreHere, kind: 'user' }} stops={nearby} onSelectStop={onSelectStop} regionLabel={t.map.nearbyRegion} className="mt-2.5" />
       )}
-      {nearby.length === 0 ? (
-        <>
-          <button onClick={locate} disabled={locating} className="btn btn-secondary mt-2.5 w-full">
-            <Compass className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
-            {locating ? t.stopHome.locating : t.stopHome.locate}
-          </button>
-          {locationError && (
-            <p role="alert" className="mt-2 text-label text-ink-2">
-              {locationError}
-            </p>
-          )}
-        </>
-      ) : (
+      {nearby.length > 0 && (
         <ul className="anim-rise mt-2.5 flex flex-col gap-1.5">
           {nearby.map((stop, i) => (
             <StopRow

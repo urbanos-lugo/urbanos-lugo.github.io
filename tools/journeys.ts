@@ -240,6 +240,18 @@ export const JOURNEYS: Journey[] = [
   },
   {
     task: 'next bus at a stop',
+    // «Atopar unha parada» shows with saved stops too: the scanner, low on the screen, for a stop not yet saved.
+    entry: 'QR, the home’s button with saved stops',
+    start: { stored: REGULAR },
+    steps: [
+      { tap: `saying(T.stopHome.scan)`, wait: `css('#qr-manual-input')` },
+      { type: `document.getElementById('qr-manual-input')`, text: SCANNED.officialToken ?? SCANNED.code, next: `saying(T.qr.searchBtn)` },
+      { tap: `saying(T.qr.searchBtn)`, wait: board },
+    ],
+    answer: scannedAnswer,
+  },
+  {
+    task: 'next bus at a stop',
     entry: 'shared link',
     start: { query: `?parada=${HOME.id}` },
     steps: [{ wait: board }],

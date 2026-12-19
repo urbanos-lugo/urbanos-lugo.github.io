@@ -8303,3 +8303,32 @@ unha contrastouse aquí coa súa fonte).
     políticas e a `build`. Unha vez, coa máquina cargada (a build tardou 21 s no canto de 9), fallou a
     comprobación do camiño a pé dende unha beirarrúa solta; repetida, pasou. Non se buscou a causa.
 - **Queda:** a campá dunha saída co novo texto non se viu soar: de noite non hai buses no horario de agora.
+
+## Rolda 125: «Atopar unha parada» na portada — 19 de decembro de 2026
+
+- **De onde veu:** a revisión de uso cunha man. O lector do QR estaba arriba, na barra, o peor sitio para o
+  polgar, e na portada só cando non había gardadas; «Preto de min» seguido de «Buscar preto de min» repetíase e
+  non dicía que atopaba. Das tres redaccións debuxadas escolleuse «Atopar unha parada» · «Preto de min» ·
+  «Escanear QR» (es «Encontrar una parada» · «Cerca de mí» · «Escanear QR»; en «Find a stop» · «Near me» ·
+  «Scan QR»).
+- **O cambio:** o bloque de baixo da portada chámase «Atopar unha parada» e leva os dous botóns, un ao carón do
+  outro, con ou sen gardadas. «Preto de min» fai o de antes; xa non desaparece ao saír a lista, e premido outra
+  vez volve localizar. A portada baleira perde o seu botón do lector (estaría dúas veces) e queda «ou busca
+  arriba». O botón da barra segue: quitar a barra é outra rolda.
+- **Medido na build, en 3071:**
+  - A 375 px, os dous na mesma liña e enteiros: gl 170 / 169 px, es 167 / 172, en 169 / 170, 44 px de alto.
+  - O primeiro deseño repartía a fila á metade (`flex-1` cun chan, como na ficha do mapa). Coa letra grande da
+    app partía «Preto de / min» dentro da súa metade (76 px de alto). Agora cada botón mide o que pide o seu
+    texto e medra ata encher. Coa letra grande van un debaixo do outro, 342 × 55 px. A 200 % de texto, 342 × 88.
+    A 320 px, gl e es van un debaixo do outro xa co texto normal (292 px); en segue na mesma liña (142 / 142). A
+    200 % e 320 px, en gl e en es, o texto parte dentro do botón (121 px de alto), sen saír del nin da páxina.
+  - `audit:browser` só cos estados de Paradas (`AUDIT_PART=states AUDIT_STATES=paradas`): 124 medicións de 83
+    estados en 4 pases, 0 achados WCAG 2.2 A/AA. Un estado novo, «qr desde a portada», co lector aberto dende o
+    botón da portada cunhas gardadas.
+  - As viaxes do QR, de preto de min e das gardadas (`AUDIT_PART=journeys`): 0 achados de fluxo e de volta. Só
+    hai dous toques no cuarto de arriba, os do botón da barra (35 px). A viaxe nova, «QR, the home's button with
+    saved stops», fai 3 toques nos dous teléfonos, ningún no cuarto de arriba (1 doado, 2 estirando).
+  - `lint`, 221 comprobacións, 26 políticas, `check:deep` e a `build`.
+- **Queda:** «ou busca arriba» e o texto da portada baleira («Busca a túa parada arriba») deixan de ser certos
+  cando a busca baixe á cápsula, e esa rolda ten que cambialos. Os dous achados da casa entre as barras (48 px)
+  son dos estados «noite», non deste bloque.

@@ -984,6 +984,7 @@ export const words = (d: typeof gl) => ({
   atTime: d.arrivals.atTimeSummary,
   onMap: d.arrivals.map,
   locate: d.stopHome.locate,
+  scanHome: d.stopHome.scan,
   buses: d.map.layerBuses,
   stopsLayer: d.map.layerStops,
   routesLayer: d.map.layerRoutes,
@@ -1151,6 +1152,8 @@ export const STATES: State[] = [
   { screen: 'paradas', name: 'favoritos', stored: REGULAR, dialog: true, setup: `if (!press(byLabel(T.favourites))) return 'no favourites button'; await pause(500); return true;` },
   { screen: 'paradas', name: 'favoritos baleiro', dialog: true, setup: `if (!press(byLabel(T.favourites))) return 'no favourites button'; await pause(500); return true;` },
   { screen: 'paradas', name: 'qr', dialog: true, setup: `if (!press(byLabel(T.qr))) return 'no QR button'; await pause(500); return true;` },
+  // The scanner low on the home, beside «Preto de min», with saved stops too: it was only on the empty home.
+  { screen: 'paradas', name: 'qr desde a portada', stored: REGULAR, dialog: true, setup: `if (!press(seeText(T.scanHome))) return 'no scan button on the home'; await pause(500); return true;` },
   {
     screen: 'paradas',
     name: 'qr erro',
