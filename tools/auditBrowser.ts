@@ -626,6 +626,13 @@ export const REACH = `
   const byLabel = (t) => all().find((e) => (e.getAttribute('aria-label') || '').toLowerCase().startsWith(t.toLowerCase()));
   /** Opened the way a keyboard opens it: focus on the control, then the activation, so a dialog knows where to give the focus back. */
   const press = (e) => { if (!e) return false; e.focus(); e.click(); return true; };
+  const qrButton = () => byLabel(T.qr) || all().find((e) => e.closest('main') && (e.textContent || '').trim() === T.scanHome);
+  const boardMap = async () => {
+    if (press(byLabel(T.onMap))) return true;
+    if (!press(byLabel(T.boardMore))) return false;
+    if (!(await until(() => document.querySelector('[role=dialog][aria-modal=true]')))) return false;
+    return press(all().find((e) => e.closest('[role=dialog]') && (e.textContent || '').trim() === T.onMap));
+  };
   const fill = (el, value) => {
     const set = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
     el.focus();
@@ -979,12 +986,16 @@ async function traverse(page: Session, dialog: boolean): Promise<{ findings: Fin
 
 /** The handful of interface words the setups look for, in the language of the pass. */
 export const words = (d: typeof gl) => ({
-  menu: d.menu.open,
+  menu: d.nav.more,
   favourites: d.favourites.title,
   qr: d.search.qr,
   byLine: d.arrivals.viewByLine,
   atTime: d.arrivals.atTimeSummary,
   onMap: d.arrivals.map,
+  boardMore: d.arrivals.moreActions,
+  lineMore: d.lines.moreActions,
+  lineFilter: d.lines.filter,
+  lineSearch: d.lines.searchLines,
   locate: d.stopHome.locate,
   scanHome: d.stopHome.scan,
   buses: d.map.layerBuses,
@@ -1110,6 +1121,8 @@ export const STATES: State[] = [
     expect: `const s = document.querySelector('header [role=status]'); return s && s.textContent.trim() ? [] : ['"nothing matches" is not in a live region'];`,
   },
   { screen: 'paradas', name: 'parada', stored: REGULAR, setup: `${savedBoard} return true;` },
+  // A phone keeps a board's actions in the sheet its ⋯ opens, above the tabs.
+  { screen: 'paradas', name: 'parada accions', phoneOnly: true, stored: REGULAR, dialog: true, setup: `${savedBoard} if (!press(byLabel(T.boardMore))) return 'no more-actions button'; await pause(500); return true;` },
   {
     screen: 'paradas',
     name: 'parada por linha',
@@ -1162,14 +1175,14 @@ export const STATES: State[] = [
   { screen: 'paradas', name: 'menu', phoneOnly: true, dialog: true, setup: `if (!press(byLabel(T.menu))) return 'no menu button'; await pause(500); return true;` },
   { screen: 'paradas', name: 'favoritos', stored: REGULAR, dialog: true, setup: `if (!press(byLabel(T.favourites))) return 'no favourites button'; await pause(500); return true;` },
   { screen: 'paradas', name: 'favoritos baleiro', dialog: true, setup: `if (!press(byLabel(T.favourites))) return 'no favourites button'; await pause(500); return true;` },
-  { screen: 'paradas', name: 'qr', dialog: true, setup: `if (!press(byLabel(T.qr))) return 'no QR button'; await pause(500); return true;` },
+  { screen: 'paradas', name: 'qr', dialog: true, setup: `if (!press(qrButton())) return 'no QR button'; await pause(500); return true;` },
   // The scanner low on the home, beside «Preto de min», with saved stops too: it was only on the empty home.
   { screen: 'paradas', name: 'qr desde a portada', stored: REGULAR, dialog: true, setup: `if (!press(seeText(T.scanHome))) return 'no scan button on the home'; await pause(500); return true;` },
   {
     screen: 'paradas',
     name: 'qr erro',
     dialog: true,
-    setup: `if (!press(byLabel(T.qr))) return 'no QR button'; await pause(400);
+    setup: `if (!press(qrButton())) return 'no QR button'; await pause(400);
       const i = document.getElementById('qr-manual-input'); if (!i) return 'no code field'; fill(i, 'zzqx');
       i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await pause(400); return true;`,
     expect: `const i = document.getElementById('qr-manual-input'); const out = [];
@@ -1180,6 +1193,15 @@ export const STATES: State[] = [
       return out;`,
   },
   { screen: 'linhas', name: 'lista' },
+  { screen: 'linhas', name: 'filtro', phoneOnly: true, dialog: true, setup: `if (!press(byLabel(T.lineFilter))) return 'no filter button'; await pause(500); return true;` },
+  {
+    screen: 'linhas',
+    name: 'linha accions',
+    phoneOnly: true,
+    dialog: true,
+    setup: `const c = document.querySelector('main [id^="line-card-"]'); if (!c) return 'no line card'; c.click(); await pause(1000);
+      if (!press(byLabel(T.lineMore))) return 'no more-actions button'; await pause(500); return true;`,
+  },
   {
     screen: 'linhas',
     name: 'linha aberta',
@@ -1188,7 +1210,7 @@ export const STATES: State[] = [
   {
     screen: 'linhas',
     name: 'busca baleira',
-    setup: `const i = document.getElementById('search-line-input'); if (!i) return 'no line search'; fill(i, 'zzqx'); await pause(500); return true;`,
+    setup: `const i = [...document.querySelectorAll('input')].find((x) => x.getClientRects().length && (x.id === 'search-line-input' || x.getAttribute('aria-label') === T.lineSearch)); if (!i) return 'no line search'; fill(i, 'zzqx'); await pause(500); return true;`,
   },
   { screen: 'mapa', name: 'mapa' },
   // The buses start hidden; switched on, the map carries the sentence that they are the
@@ -1220,7 +1242,7 @@ export const STATES: State[] = [
     name: 'mapa ficha',
     stored: REGULAR,
     dialog: true,
-    setup: `${savedBoard} if (!press(byLabel(T.onMap))) return 'no map button';
+    setup: `${savedBoard} if (!(await boardMap())) return 'no map button';
       const drawn = () => [...document.querySelectorAll('.maplibregl-map')].some((m) => m.getBoundingClientRect().width > 300 && m.dataset.idle);
       if (!(await until(drawn, 15000))) return 'the map never finished drawing';
       await pause(600);
@@ -1684,7 +1706,7 @@ async function mapPointer(browser: Browser): Promise<Finding[]> {
   const state: State = { screen: 'paradas', name: 'mapa da parada', stored: REGULAR };
   await runState(w, { name: 'pointer', desktop: true, lang: 'gl', themes: ['light'], deep: false }, state).catch(() => undefined);
   const T = words(gl);
-  const moved = await page.call<true | string>(`async function (T) {${REACH}${savedBoard} if (!press(byLabel(T.onMap))) return 'no map button'; await pause(2500); return true;}`, T);
+  const moved = await page.call<true | string>(`async function (T) {${REACH}${savedBoard} if (!(await boardMap())) return 'no map button'; await pause(2500); return true;}`, T);
   if (moved !== true) return [{ kind: 'reach', where: 'mapa', detail: `the map pointer checks: ${moved}` }];
   const box = await page.evaluate<{ x: number; y: number; w: number; h: number } | null>(
     `(() => { const m = [...document.querySelectorAll('.maplibregl-map')].find((e) => e.getBoundingClientRect().width > 300); if (!m) return null; const b = m.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; })()`,
@@ -1901,7 +1923,7 @@ async function keyboard(browser: Browser): Promise<{ findings: Finding[]; visite
       `(opener) => { if (document.querySelector('[role=dialog]')) return 'the menu is still open';
          const a = document.activeElement; if (!a || a === document.body) return 'focus fell to body';
          return (a.getAttribute('aria-label') || '').startsWith(opener) ? 'ok' : 'focus on ' + a.tagName.toLowerCase() + ' "' + ((a.getAttribute('aria-label') || a.textContent || '').trim().slice(0, 24)) + '"'; }`,
-      gl.menu.open,
+      gl.nav.more,
     );
     if (after !== 'ok') findings.push({ kind: 'keyboard', where: 'menu', detail: `after Escape: ${after}` });
   }

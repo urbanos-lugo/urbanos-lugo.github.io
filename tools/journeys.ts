@@ -15,7 +15,10 @@
  * one for one hand in portrait: the top quarter of the screen is hard, the next quarter a stretch,
  * the bottom half easy. The keyboard model is a soft keyboard over the bottom 41 % of the screen,
  * with the field brought up just above it, as Chrome and Safari do: the field and the thing the
- * reader needs next (the first suggestion, the button) have to be above it.
+ * reader needs next (the first suggestion, the button) have to be above it. A page that asks to be
+ * laid out above the keyboard (interactive-widget=resizes-content in Chromium; useKeyboardFit where it
+ * is not asked) has what is pinned to the bottom of the screen rise with it, and what is in
+ * its main column stay where it was. Whether a real phone does so is docs/PROBA-no-telefono.md, 7.
  *
  * Then the way back. From the answer, the system's back -- the browser's button, Android's
  * gesture -- has to retrace the journey one screen at a time, closing what is on top before
@@ -172,8 +175,16 @@ const homeSheet: Step[] = [
   { tapMap: 'stop', wait: `css('[role=dialog][aria-modal=true]')` },
 ];
 const sheetRows = `[...document.querySelectorAll('[role=dialog][aria-modal=true] li > button:first-child')].filter(shown)`;
-/** Picked out on the map, the sheet gone: a line's chip is pressed, and only a line in the map's scope has a chip. */
-const linePicked = `!css('[role=dialog][aria-modal=true]') && css('.z-map-chips button[aria-pressed="true"][title]')`;
+/** On a phone a board's actions are in the sheet its ⋯ opens, in the row above the tabs. */
+const boardMore: Step = { tap: `labelled(T.arrivals.moreActions)`, wait: `css('[role=dialog][aria-modal=true]')` };
+/** A row of the open sheet, by the words it shows. */
+const inSheet = (words: string) => `all().filter(shown).find((e) => e.closest('[role=dialog][aria-modal=true]') && (e.textContent || '').trim() === ${words})`;
+/** The arrival alarm on: the board says it is watching, under the stop's name. */
+const alarmSet = `[...document.querySelectorAll('main header *')].find((n) => shown(n) && n.textContent.trim() === T.arrivals.alarmForeground)`;
+/** The line a step picked, by the number its row shows, kept on the page for the answer to name. */
+const pickRow = (row: string) => `(() => { const b = ${row}; if (b) window.__pickedLine = b.querySelector('span')?.textContent?.trim(); return b; })()`;
+/** Picked out on the map, the sheet gone: the button to the map's lines and layers names the line picked, and only that one. */
+const linePicked = `!css('[role=dialog][aria-modal=true]') && (() => { const b = labelled(T.map.controls + ': '); return !!window.__pickedLine && b?.getAttribute('aria-label') === T.map.controls + ': ' + window.__pickedLine ? b : null; })()`;
 /** Off the pole's sticker, the operator's own minutes come first, on purpose (StopArrivalsView); else the first departure. */
 const scannedAnswer = `[...document.querySelectorAll('main section h3')].find((h) => shown(h) && h.textContent.trim() === T.arrivals.operatorSaysTitle) || ${firstDeparture}`;
 
@@ -222,10 +233,10 @@ export const JOURNEYS: Journey[] = [
   },
   {
     task: 'next bus at a stop',
-    entry: 'QR, the bar’s button',
+    entry: 'QR, the home’s button',
     start: {},
     steps: [
-      { tap: `labelled(T.search.qr)`, wait: `css('#qr-manual-input')` },
+      { tap: `all().filter(shown).find((e) => e.closest('main') && (e.textContent || '').trim() === T.stopHome.scan)`, wait: `css('#qr-manual-input')` },
       { type: `document.getElementById('qr-manual-input')`, text: SCANNED.officialToken ?? SCANNED.code, next: `saying(T.qr.searchBtn)` },
       { enter: true, wait: board },
     ],
@@ -295,11 +306,12 @@ export const JOURNEYS: Journey[] = [
     start: { stored: REGULAR, geo: 'granted', at: [HOME.lat + 0.01, HOME.lng] },
     steps: [
       { tap: `[...document.querySelectorAll('main ul li button')].find(shown)`, wait: board },
-      { tap: `labelled(T.arrivals.alarmCta)`, wait: `labelled(T.arrivals.alarmOn)` },
+      boardMore,
+      { tap: inSheet('T.arrivals.alarmCta'), wait: alarmSet },
     ],
-    // What the bell just did: it is on.
-    answer: `labelled(T.arrivals.alarmOn)`,
-    away: { tab: 'T.nav.map', still: `labelled(T.arrivals.alarmOn)`, what: 'the alarm set on the board' },
+    // What the bell just did: it is on, and the board says so under the name.
+    answer: alarmSet,
+    away: { tab: 'T.nav.map', still: alarmSet, what: 'the alarm set on the board' },
   },
   {
     // Set at the pole the reader stands at, it rang at once with "get ready to get off". It says
@@ -309,9 +321,10 @@ export const JOURNEYS: Journey[] = [
     start: { stored: REGULAR, geo: 'granted', at: [HOME.lat, HOME.lng] },
     steps: [
       { tap: `[...document.querySelectorAll('main ul li button')].find(shown)`, wait: board },
-      { tap: `labelled(T.arrivals.alarmCta)`, wait: `[...document.querySelectorAll('main header [role=status]')].some((n) => /\\d+ m/.test(n.textContent))` },
+      boardMore,
+      { tap: inSheet('T.arrivals.alarmCta'), wait: `[...document.querySelectorAll('main header [role=status]')].some((n) => /\\d+ m/.test(n.textContent))` },
     ],
-    answer: `labelled(T.arrivals.alarmCta) && [...document.querySelectorAll('main header *')].find((n) => shown(n) && n.children.length === 0 && /\\d+ m/.test(n.textContent) && !n.closest('button'))`,
+    answer: `!(${alarmSet}) && [...document.querySelectorAll('main header *')].find((n) => shown(n) && !n.closest(".sr-only") && n.children.length === 0 && /\\d+ m/.test(n.textContent) && !n.closest('button'))`,
   },
   {
     // On the bus, alarm set, the stop to change at is read: the alarm went with the board's stop.
@@ -321,7 +334,8 @@ export const JOURNEYS: Journey[] = [
     start: { stored: REGULAR, geo: 'granted', at: [HOME.lat + 0.01, HOME.lng] },
     steps: [
       { tap: `[...document.querySelectorAll('main ul li button')].find(shown)`, wait: board },
-      { tap: `labelled(T.arrivals.alarmCta)`, wait: `labelled(T.arrivals.alarmOn)` },
+      boardMore,
+      { tap: inSheet('T.arrivals.alarmCta'), wait: alarmSet },
       { tap: `labelled(T.arrivals.back) || saying(T.arrivals.back)`, wait: `!(${board})`, stack: 'pop' },
       { tap: `[...document.querySelectorAll('main ul li button')].filter(shown)[1]`, wait: board },
     ],
@@ -335,9 +349,10 @@ export const JOURNEYS: Journey[] = [
     start: { stored: REGULAR },
     steps: [
       { tap: `[...document.querySelectorAll('main ul li button')].find(shown)`, wait: board },
-      { tap: `labelled(T.arrivals.alarmCta)`, wait: `[...document.querySelectorAll('main [role=status]')].some((n) => n.textContent.includes(T.arrivals.alarmDenied))` },
+      boardMore,
+      { tap: inSheet('T.arrivals.alarmCta'), wait: `[...document.querySelectorAll('main [role=status]')].some((n) => n.textContent.includes(T.arrivals.alarmDenied))` },
     ],
-    answer: `[...document.querySelectorAll('main header *')].find((n) => shown(n) && n.children.length === 0 && n.textContent.includes(T.arrivals.alarmDenied))`,
+    answer: `[...document.querySelectorAll('main header *')].find((n) => shown(n) && !n.closest(".sr-only") && n.children.length === 0 && n.textContent.includes(T.arrivals.alarmDenied))`,
   },
 
   /* --- Back to the saved stops from a board: the app's own link, and the tab again --- */
@@ -702,19 +717,17 @@ export const JOURNEYS: Journey[] = [
     task: 'the map, one line',
     entry: 'map tab, a stop’s sheet',
     // A departure tapped in a stop's sheet picks its line, as a row of the lines under a tap does:
-    // it left the map for the line's page instead. A line the chips leave out first, since the
-    // sheet lists every line of the stop and "near me" draws six: the map has to widen to draw it.
+    // it left the map for the line's page instead. The last row, the one furthest from a default.
     start: NEAR_HOME,
     steps: [
       ...homeSheet,
       {
-        tap: `${sheetRows}.find((b) => ![...document.querySelectorAll('.z-map-chips button[aria-pressed][title] > span:first-child')].some((c) => c.textContent === b.querySelector('span')?.textContent)) || ${sheetRows}[0]`,
+        tap: pickRow(`${sheetRows}.at(-1)`),
         options: sheetRows,
         wait: linePicked,
       },
     ],
-    // The chip itself: the line is one the strip did not list, so it lands far down the 24, and the
-    // strip has to bring it into view. Until it did, the answer here was the map.
+    // The line named on the button that opens the lines and layers: the answer is not the map alone.
     answer: linePicked,
   },
   {
@@ -783,7 +796,8 @@ export const JOURNEYS: Journey[] = [
     start: { stored: REGULAR, geo: 'granted', at: [HOME.lat + 1000 / 111_320, HOME.lng], fixMs: 1500, motion: true },
     steps: [
       { tap: `[...document.querySelectorAll('main ul li button')].find(shown)`, wait: board },
-      { tap: `labelled(T.arrivals.map)`, stack: 'push', wait: `css('.maplibregl-map[data-idle] canvas.maplibregl-canvas') && new Promise((r) => setTimeout(() => r(true), 600))` },
+      boardMore,
+      { tap: inSheet('T.arrivals.map'), wait: `css('.maplibregl-map[data-idle] canvas.maplibregl-canvas') && new Promise((r) => setTimeout(() => r(true), 600))` },
       { tapAt: [0, -18], wait: `css('[role=dialog][aria-modal=true]')` },
     ],
     answer: `[...document.querySelectorAll('[role=dialog][aria-modal=true]')].find((d) => d.getAttribute('aria-label') === T.at.home)`,
@@ -808,9 +822,10 @@ export const JOURNEYS: Journey[] = [
     steps: [
       { type: `document.getElementById('site-search')`, text: 'sindicatos', wait: `css('header .z-results button')` },
       { tap: `[...document.querySelectorAll('header .z-results button')].find((b) => shown(b) && b.textContent.includes(T.at.home))`, wait: board },
-      { tap: `labelled(T.arrivals.fav)`, wait: `labelled(T.arrivals.unfav)` },
+      boardMore,
+      { tap: inSheet('T.arrivals.fav'), wait: inSheet('T.arrivals.unfav') },
     ],
-    answer: `labelled(T.arrivals.unfav)`,
+    answer: inSheet('T.arrivals.unfav'),
   },
   {
     task: 'share a stop',
@@ -821,12 +836,13 @@ export const JOURNEYS: Journey[] = [
       // "Share" where the browser has a share sheet and a finger, "Copy link" where it has not
       // (useShareLink). The system's sheet is no page to look at, so the API is answered at its
       // edge: what reaches it is the link, and the link has to open this stop.
+      boardMore,
       {
-        tap: `((navigator.share && (navigator.share = (data) => { window.__shared = data && data.url; return Promise.resolve(); })), labelled(T.arrivals.shareSheet) || labelled(T.arrivals.share))`,
-        wait: `window.__shared || labelled(T.arrivals.copied) || [...document.querySelectorAll('main .select-all')].find(shown)`,
+        tap: `((navigator.share && (navigator.share = (data) => { window.__shared = data && data.url; return Promise.resolve(); })), ${inSheet('T.arrivals.shareSheet')} || ${inSheet('T.arrivals.share')})`,
+        wait: `window.__shared || ${inSheet('T.arrivals.copied')} || [...document.querySelectorAll('main .select-all')].find(shown)`,
       },
     ],
-    answer: `(window.__shared && window.__shared.includes('?parada=') && labelled(T.arrivals.shareSheet)) || labelled(T.arrivals.copied) || [...document.querySelectorAll('main .select-all')].find(shown)`,
+    answer: `(window.__shared && window.__shared.includes('?parada=') && ${inSheet('T.arrivals.shareSheet')}) || ${inSheet('T.arrivals.copied')} || [...document.querySelectorAll('main .select-all')].find(shown)`,
   },
   {
     task: 'departures at another time',
@@ -844,7 +860,7 @@ export const JOURNEYS: Journey[] = [
     task: 'service notices',
     entry: 'menu',
     start: {},
-    steps: [tab('T.nav.lines'), { tap: `labelled(T.menu.open)`, wait: `css('[role=dialog][aria-modal=true]')` }, { tap: `all().filter(shown).find((a) => a.closest('[role=dialog]') && (a.getAttribute('aria-label') || a.textContent || '').includes(T.menu.alerts))`, wait: `!css('[role=dialog][aria-modal=true]') && document.getElementById('sync-alerts-btn')` }],
+    steps: [tab('T.nav.lines'), { tap: `labelled(T.nav.more)`, wait: `css('[role=dialog][aria-modal=true]')` }, { tap: `all().filter(shown).find((a) => a.closest('[role=dialog]') && (a.getAttribute('aria-label') || a.textContent || '').includes(T.menu.alerts))`, wait: `!css('[role=dialog][aria-modal=true]') && document.getElementById('sync-alerts-btn')` }],
     answer: `document.getElementById('sync-alerts-btn')`,
   },
   {
@@ -872,7 +888,7 @@ export const JOURNEYS: Journey[] = [
     entry: 'menu, the app’s name',
     start: { path: 'linhas/', stored: { 'urbanos-lugo-start': 'plan' } },
     steps: [
-      { tap: `labelled(T.menu.open)`, wait: `css('[role=dialog][aria-modal=true]')` },
+      { tap: `labelled(T.nav.more)`, wait: `css('[role=dialog][aria-modal=true]')` },
       { tap: `all().filter(shown).find((a) => a.closest('[role=dialog]') && a.textContent.trim() === T.nav.appName)`, wait: `!css('[role=dialog][aria-modal=true]') && tabLink(T.nav.plan).getAttribute('aria-current') === 'page'` },
     ],
     // The field the planner asks with: on a phone it rests low, «Calcular ruta» out of sight until there is somewhere to go.
@@ -882,7 +898,7 @@ export const JOURNEYS: Journey[] = [
     task: 'fares',
     entry: 'menu',
     start: {},
-    steps: [{ tap: `labelled(T.menu.open)`, wait: `css('[role=dialog][aria-modal=true]')` }, { tap: `all().filter(shown).find((a) => a.closest('[role=dialog]') && (a.getAttribute('aria-label') || a.textContent).includes(T.menu.fares))`, wait: `!css('[role=dialog][aria-modal=true]')` }],
+    steps: [{ tap: `labelled(T.nav.more)`, wait: `css('[role=dialog][aria-modal=true]')` }, { tap: `all().filter(shown).find((a) => a.closest('[role=dialog]') && (a.getAttribute('aria-label') || a.textContent).includes(T.menu.fares))`, wait: `!css('[role=dialog][aria-modal=true]')` }],
     answer: `[...document.querySelectorAll('main h2, main h3')].find(shown)`,
   },
   {
@@ -900,7 +916,7 @@ export const JOURNEYS: Journey[] = [
     entry: 'menu',
     relabels: true,
     start: {},
-    steps: [{ tap: `labelled(T.menu.open)`, wait: `css('[role=dialog][aria-modal=true]')` }, { tap: `all().filter(shown).find((b) => b.closest('[role=dialog]') && b.textContent.trim() === 'EN')`, wait: `document.documentElement.lang === 'en'` }],
+    steps: [{ tap: `labelled(T.nav.more)`, wait: `css('[role=dialog][aria-modal=true]')` }, { tap: `all().filter(shown).find((b) => b.closest('[role=dialog]') && b.textContent.trim() === 'EN')`, wait: `document.documentElement.lang === 'en'` }],
     answer: `css('[role=dialog][aria-modal=true]')`,
   },
   {
@@ -909,7 +925,7 @@ export const JOURNEYS: Journey[] = [
     entry: 'menu',
     start: {},
     steps: [
-      { tap: `labelled(T.menu.open)`, wait: `css('[role=dialog][aria-modal=true]')` },
+      { tap: `labelled(T.nav.more)`, wait: `css('[role=dialog][aria-modal=true]')` },
       { tap: `all().filter(shown).find((a) => a.closest('[role=dialog]') && a.textContent.includes(T.menu.settings))`, wait: `!css('[role=dialog][aria-modal=true]') && [...document.querySelectorAll('main [role=group]')].find(shown)` },
       { tap: `[...document.querySelectorAll('main [role=group] button')].find((b) => shown(b) && b.textContent.trim() === T.menu.textLarge)`, wait: `document.documentElement.classList.contains('text-large')` },
     ],
@@ -1178,14 +1194,20 @@ const KEYS = `function (keyboard, wanted) {
   const next = wanted ? window.__jn : null;
   const r = f.getBoundingClientRect();
   const limit = innerHeight - keyboard;
-  // The browser brings the field just above the keyboard, and everything in its scroller with it.
-  const lift = Math.max(0, r.bottom + 8 - limit);
+  // Resized by the keyboard, the search docked at the bottom of the screen rises with it, and the
+  // rows it opens above it too.
+  const resized = /interactive-widget=resizes-content/.test(document.querySelector('meta[name=viewport]')?.getAttribute('content') || '');
+  const dock = f.closest('header');
+  const docked = resized && !!dock && dock.getBoundingClientRect().bottom >= innerHeight - 2;
+  // Otherwise the browser brings the field just above the keyboard, and everything in its scroller with it.
+  const lift = docked ? keyboard : Math.max(0, r.bottom + 8 - limit);
   const field = { top: r.top - lift, bottom: r.bottom - lift };
   let ahead = null;
   if (next) {
     const n = next.getBoundingClientRect();
     const fixed = getComputedStyle(next).position === 'fixed' || !!next.closest('header');
-    const t = n.top - (fixed ? 0 : lift), b = n.bottom - (fixed ? 0 : lift);
+    const shift = docked ? (next.closest('header') === dock ? keyboard : 0) : fixed ? 0 : lift;
+    const t = n.top - shift, b = n.bottom - shift;
     ahead = { label: (next.getAttribute('aria-label') || next.textContent || '').trim().slice(0, 30), covered: Math.max(0, Math.round(Math.min(b, innerHeight) - Math.max(t, limit))), height: Math.round(n.height), offTop: Math.round(Math.max(0, -t)) };
   }
   return {
@@ -1533,7 +1555,7 @@ export async function runJourney(w: Worker, j: Journey, phone: Phone, lang: Lang
 
   // The answer: on screen, and not under anything.
   const answer = await page.call<{ top: number; bottom: number; left: number; what: string; covered: string | null; outside?: number } | null>(
-    `async function (T) {${HELP} const el = await (async () => (${j.answer}))(); if (!el || el === true) return null; await settle(); const r = el.getBoundingClientRect(); const main = document.querySelector('main'), m = main.getBoundingClientRect(); if (main.contains(el) && (r.bottom < m.top + 8 || r.top > m.bottom - 8)) return { top: Math.round(r.top), bottom: Math.round(r.bottom), covered: null, outside: Math.round(r.top < m.top ? r.top - m.top : r.top - m.bottom) }; const hit = document.elementFromPoint(Math.min(innerWidth - 1, r.left + Math.min(r.width / 2, 20)), Math.min(innerHeight - 1, Math.max(0, r.top + Math.min(r.height / 2, 12)))); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), what: (el.getAttribute('aria-label') || el.textContent || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 40), covered: !!hit && !el.contains(hit) && !hit.contains(el) ? (hit.getAttribute('aria-label') || hit.textContent || hit.tagName).trim().replace(/\s+/g, ' ').slice(0, 40) : null }; }`,
+    `async function (T) {${HELP} const el = await (async () => (${j.answer}))(); if (!el || el === true) return null; await settle(); const r = el.getBoundingClientRect(); const main = document.querySelector('main'), m = main.getBoundingClientRect(); if (main.contains(el) && !el.closest('[role=dialog][aria-modal=true]') && (r.bottom < m.top + 8 || r.top > m.bottom - 8)) return { top: Math.round(r.top), bottom: Math.round(r.bottom), covered: null, outside: Math.round(r.top < m.top ? r.top - m.top : r.top - m.bottom) }; const hit = document.elementFromPoint(Math.min(innerWidth - 1, r.left + Math.min(r.width / 2, 20)), Math.min(innerHeight - 1, Math.max(0, r.top + Math.min(r.height / 2, 12)))); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), what: (el.getAttribute('aria-label') || el.textContent || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 40), covered: !!hit && !el.contains(hit) && !hit.contains(el) ? (hit.getAttribute('aria-label') || hit.textContent || hit.tagName).trim().replace(/\s+/g, ' ').slice(0, 40) : null }; }`,
     T,
   );
   if (!answer) flow('the journey ended without its answer on screen');
