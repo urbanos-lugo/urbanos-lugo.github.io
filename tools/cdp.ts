@@ -182,7 +182,19 @@ export class Session {
   async goto(url: string, timeout = 30_000): Promise<void> {
     // Both awaited together: a load timer that ran out while the navigate was still unanswered
     // rejected with nobody listening, and Node ended the whole audit instead of failing one state.
-    await Promise.all([this.once('Page.loadEventFired', timeout), this.send('Page.navigate', { url })]);
+    const go = (wait: number) => Promise.all([this.once('Page.loadEventFired', wait), this.send('Page.navigate', { url })]);
+    // Asked once more after a stall. Chrome 157 now and then holds the first intercepted navigation
+    // of a fresh browser for good: the document request is paused and no Fetch.requestPaused ever
+    // comes, on any session (4 of 12 cold loads of the home with request interception on, 0 of 8
+    // with it off), and the same navigation asked again loaded in 228 to 290 ms each time. A page
+    // that really does not load fails the second time too, so nothing the app does is let through.
+    try {
+      await go(Math.min(timeout, 15_000));
+    } catch (error) {
+      if (!String(error).includes('timed out')) throw error;
+      console.warn(`no load from ${url} in 15 s; asked again`);
+      await go(timeout);
+    }
   }
 
   once(event: string, timeout = 30_000): Promise<Params> {
