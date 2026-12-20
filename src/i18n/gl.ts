@@ -273,17 +273,18 @@ export const gl = {
     /** The destination field while the form is folded low on a phone. */
     whereTo: 'A onde vas?',
     /** The low form's line under it: where from, then when. */
-    fromLabel: 'Desde',
-    noOrigin: 'escolle a orixe',
-    collapse: 'Recoller o formulario',
+    /** For the ear, before the time asked for: the line under the fields says «Agora» or «Saír 09:30». */
+    whenLabel: 'Cando',
+    /** The answer's sheet lowered, its map back. */
+    sheetDown: 'Ver o mapa',
     pickOnMap: 'Escoller no mapa',
     pickTitle: 'Escoller un sitio no mapa',
     pickHint: 'Move o mapa ata o sitio, ou toca onde queiras',
     /** For the keyboard and a screen reader, beside the map: the arrows move it under the pin. */
     pickKeys: 'As frechas do teclado moven o mapa baixo o alfinete.',
     pickHere: 'No alfinete',
-    useAsDestination: 'Usar como destino',
-    useAsOrigin: 'Usar como saída',
+    useAsDestination: 'Ir aquí',
+    useAsOrigin: 'Saír de aquí',
     cancel: 'Cancelar',
     /** A point picked on the map with no door near it. */
     mapPoint: 'Punto no mapa',

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { LocateFixed, Maximize2, Minimize2, Navigation2 } from 'lucide-react';
-import { LngLatBounds, Marker, type ExpressionSpecification, type MapLayerMouseEvent, type MapMouseEvent } from 'maplibre-gl';
+import { LngLatBounds, Marker, type Map as MapLibreMap, type ExpressionSpecification, type MapLayerMouseEvent, type MapMouseEvent } from 'maplibre-gl';
 import { useT } from '../../i18n';
 import { useDialog } from '../../hooks/useDialog';
 import { CloseButton, Notice } from '../ui/controls';
@@ -47,6 +47,14 @@ const FIT = {
 };
 /** The same fit drawn in place: a map's first, and the one a resize puts back. */
 const FIT_NOW = { ...FIT, duration: 0 };
+/** A fit only where the canvas has room inside the padding. Squeezed under the answer's sheet at 320 by 256
+    it had none, and MapLibre warned in the console and left the view as it was; the resize that gives it
+    room fits it then. */
+const fitTrip = (map: MapLibreMap, bounds: LngLatBounds, options: typeof FIT) => {
+  const { clientWidth, clientHeight } = map.getContainer();
+  const { top, bottom, left, right } = FIT.padding;
+  if (clientHeight > top + bottom && clientWidth > left + right) map.fitBounds(bounds, options);
+};
 const FAINT = DRAW.trip.faint;
 const LAYERS = ['app-walks', 'app-walks-guess', 'app-legs', 'app-calls'];
 
@@ -121,7 +129,7 @@ export function RouteMap({ plan, origin, destination, walkPaths = {}, focusSegme
   useEffect(() => {
     if (!map) return;
     map.resize();
-    if (shownRef.current) map.fitBounds(shownRef.current, FIT_NOW);
+    if (shownRef.current) fitTrip(map, shownRef.current, FIT_NOW);
   }, [map, full]);
 
   useEffect(() => {
@@ -130,7 +138,7 @@ export function RouteMap({ plan, origin, destination, walkPaths = {}, focusSegme
       // Only when the trip has actually fallen off the map: a reader who zoomed in keeps their view.
       const want = shownRef.current;
       const view = map.getBounds();
-      if (want && !(view.contains(want.getSouthWest()) && view.contains(want.getNorthEast()))) map.fitBounds(want, FIT_NOW);
+      if (want && !(view.contains(want.getSouthWest()) && view.contains(want.getNorthEast()))) fitTrip(map, want, FIT_NOW);
     };
     map.on('resize', refit);
     return () => {
@@ -354,7 +362,7 @@ export function RouteMap({ plan, origin, destination, walkPaths = {}, focusSegme
 
     if (!bounds.isEmpty()) {
       shownRef.current = bounds;
-      map.fitBounds(bounds, framed.current === map ? FIT : FIT_NOW);
+      fitTrip(map, bounds, framed.current === map ? FIT : FIT_NOW);
       framed.current = map;
     }
     return () => {
@@ -410,8 +418,10 @@ export function RouteMap({ plan, origin, destination, walkPaths = {}, focusSegme
       aria-label={full ? t.planner.routeMap : undefined}
       className={full ? 'fixed inset-0 z-dialog bg-bg' : `relative ${className ?? ''}`}
     >
-      {/* First, so the focus lands on it when the map takes the screen. */}
-      <button type="button" onClick={() => setFull(!full)} aria-label={sizeLabel} title={sizeLabel} className="absolute right-3 top-3 z-map-float flex size-12 items-center justify-center map-glass text-ink-2 shadow-float">
+      {/* First, so the focus lands on it when the map takes the screen. Below lg low on the left, over the
+          locate button: the map sits at the top of the phone above the answer's sheet and the ride's, and
+          its top corner was a stretch for the thumb. */}
+      <button type="button" onClick={() => setFull(!full)} aria-label={sizeLabel} title={sizeLabel} className={`absolute left-3 z-map-float flex size-12 items-center justify-center map-glass text-ink-2 shadow-float lg:left-auto lg:right-3 lg:top-3 ${position === undefined ? 'bottom-20' : 'bottom-5'} lg:bottom-auto`}>
         {full ? <Minimize2 className="h-5 w-5" aria-hidden="true" /> : <Maximize2 className="h-5 w-5" aria-hidden="true" />}
       </button>
       <div ref={containerRef} className="size-full" />

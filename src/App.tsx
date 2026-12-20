@@ -315,8 +315,9 @@ export default function App() {
     if (popped && companion.trip && activeTab === 'plan' && !screen.ride) window.history.back();
   }, [screen, popped]);
 
-  // A board and a line put their own controls beside a round 🔍; the lines' list, its own field.
-  const searchMode: SearchMode = activeTab === 'lines' && !screen.line ? 'none' : (activeTab === 'stops' && boardStop) || (activeTab === 'lines' && screen.line) ? 'icon' : 'full';
+  // A board and a line put their own controls beside a round 🔍; the lines' list, its own field. Ruta, none:
+  // its destination field is the search for a trip, and a second field a thumb away left no telling which to type in.
+  const searchMode: SearchMode = (activeTab === 'lines' && !screen.line) || activeTab === 'plan' ? 'none' : (activeTab === 'stops' && boardStop) || (activeTab === 'lines' && screen.line) ? 'icon' : 'full';
 
   return (
     <LangContext.Provider value={lang}>
@@ -498,7 +499,6 @@ export default function App() {
                       go({ tab: 'plan', trip, over: screen.trip ? screen.over : !replace }, replace);
                     }}
                     onEditTrip={() => (screen.over ? window.history.back() : go({ tab: 'plan' }, true))}
-                    onShowAnswer={(trip) => go({ tab: 'plan', trip, over: true })}
                   />
                 </div>
                 </div>

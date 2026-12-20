@@ -364,6 +364,8 @@
   --spacing-stop-sheet-max: 70%;    /* the stop sheet leaves a third of the map */
   --spacing-results-max: 60vh;      /* the search results */
   --spacing-suggestions-max: 14rem; /* a field's suggestions */
+  --spacing-sheet-peek: 55%;        /* a sheet over its map at rest: the answer's, the ride's */
+  --spacing-sheet-up: 88%;          /* the same sheet raised, a strip of the map left above it */
   --spacing-list-nearby-max: 150px; /* the map panel's nearby lines */
   --spacing-list-lines-max: 175px;  /* the map panel's lines, about four rows */
   --spacing-popup: 200px;           /* a map popup's width, and the wider one with two buttons a row */

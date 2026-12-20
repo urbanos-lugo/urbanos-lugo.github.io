@@ -11,6 +11,7 @@ import { ALARM_RADIUS_M } from '../services/stopAlarm';
 import { walkHopsOf } from '../services/walkingPath';
 import { useWalkPaths } from '../hooks/useWalkPaths';
 import { useClock } from '../hooks/useClock';
+import { useWide } from '../hooks/useWide';
 import { formatMinutes, minutesNow } from '../utils/schedule';
 import { currentLeg, legTimes, shouldAskIfMissed, tripPhase, tripProgress } from '../utils/tripProgress';
 
@@ -34,6 +35,7 @@ export function TripCompanionView({ companion }: { companion: TripCompanion }) {
   // The position comes from its own store, so a fix redraws this screen and nothing above it.
   const { fix, gpsError } = useTripPosition();
   const now = useClock(TICK_MS);
+  const wide = useWide();
   const progress = useMemo(() => (trip ? tripProgress(trip.plan, fix, new Set(trip.seen)) : null), [trip, fix]);
 
   // The real pavement for every walked hop, routed on the device and not carried in the stored trip.
@@ -66,14 +68,14 @@ export function TripCompanionView({ companion }: { companion: TripCompanion }) {
   const riding = phase === 'riding' || phase === 'alighting';
   const nextStop = riding ? progress?.stops.find((s) => !s.passed) : undefined;
 
-  return (
-    <div className="page-column page-gutter space-y-4 pt-4">
-      <h2 ref={headingRef} tabIndex={-1} className="sr-only">
-        {t.companion.title}
-      </h2>
-
-      {/* The one thing that matters, first and biggest. While the alert stands the whole card turns. */}
-      <div className={`card space-y-4 py-6 px-cap-6 ${phase === 'alighting' ? 'border-warn bg-warn/wash' : ''}`}>
+  const heading = (
+    <h2 ref={headingRef} tabIndex={-1} className="sr-only">
+      {t.companion.title}
+    </h2>
+  );
+  const answer = (
+      /* The one thing that matters, first and biggest. While the alert stands the whole card turns. */
+      <div className={`space-y-4 ${wide ? 'card py-6 px-cap-6' : phase === 'alighting' ? 'rounded-card border border-warn p-3' : ''} ${phase === 'alighting' ? 'border-warn bg-warn/wash' : ''}`}>
         {phase === 'alighting' && segment?.toStop && (
           <Notice warn size="alarm" role="alert">
             {t.arrivals.alarmFired(segment.toStop.name)}
@@ -163,7 +165,9 @@ export function TripCompanionView({ companion }: { companion: TripCompanion }) {
           </div>
         )}
       </div>
+  );
 
+  const map = (
       <div>
         <SectionLabel icon={MapPin} className="mb-2">{t.planner.routeMap}</SectionLabel>
         <Suspense fallback={<div className={`map-placeholder animate-waiting ${MAP_HEIGHT}`} />}>
@@ -178,7 +182,10 @@ export function TripCompanionView({ companion }: { companion: TripCompanion }) {
           />
         </Suspense>
       </div>
+  );
 
+  const phone = (
+      <>
       {/* The phone, not the trip: whether it has a position and whether it will stay awake. */}
       {phase !== 'walking' && (
         <div className="space-y-2 px-1">
@@ -197,7 +204,11 @@ export function TripCompanionView({ companion }: { companion: TripCompanion }) {
           )}
         </div>
       )}
+      </>
+  );
 
+  const stopsLeft = (
+      <>
       {/* The stops still to come, ticked against the GPS, never against the clock. */}
       {progress && progress.stops.length > 0 && phase !== 'walking' && (
         <div>
@@ -222,7 +233,11 @@ export function TripCompanionView({ companion }: { companion: TripCompanion }) {
           </ol>
         </div>
       )}
+      </>
+  );
 
+  const finishBar = (
+      <>
       {/* Always in reach: the mode ends when the reader says so, never on its own. Edge to edge by
           the page's own gutter, which stops growing with the type where the phone has no room
           (px-cap-3.5): in plain rem it grew past it and the bar ran 11 px off the screen at 200 %.
@@ -231,6 +246,37 @@ export function TripCompanionView({ companion }: { companion: TripCompanion }) {
         <button type="button" onClick={companion.finish} className={`btn btn-lg w-full ${phase === 'walking' ? 'btn-primary' : 'btn-secondary bg-bg'}`}>
           {phase === 'walking' ? t.companion.arrivedDone : t.companion.finish}
         </button>
+      </div>
+      </>
+  );
+
+  // From lg up, a column: the answer, its map, the rest. Below lg, a sheet over the map the whole
+  // screen: the answer and the buttons low, where a thumb holding the phone on a moving bus reaches
+  // them. The question whether the bus was caught sat at the top of the screen, and the map in a box halfway down the page.
+  if (wide)
+    return (
+      <div className="page-column page-gutter space-y-4 pt-4">
+        {heading}
+        {answer}
+        {map}
+        {phone}
+        {stopsLeft}
+        {finishBar}
+      </div>
+    );
+  return (
+    <div className="relative flex h-full flex-col">
+      {heading}
+      <div className="relative min-h-0 flex-1">
+        <Suspense fallback={<div className="map-placeholder size-full animate-waiting" />}>
+          <RouteMap plan={trip.plan} origin={trip.origin ?? undefined} destination={trip.destination ?? undefined} focusSegment={focusSegment} position={fix} walkPaths={walkPaths} className="size-full" />
+        </Suspense>
+      </div>
+      <div className="page-gutter relative z-map-float max-h-sheet-peek shrink-0 scroll-pb-20 space-y-4 overflow-y-auto overscroll-contain rounded-t-sheet border-t border-edge bg-bg pt-4 shadow-overlay">
+        {answer}
+        {phone}
+        {stopsLeft}
+        {finishBar}
       </div>
     </div>
   );
