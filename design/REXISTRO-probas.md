@@ -8548,3 +8548,26 @@ Parte do paquete dunha man (punto 5: R1 e R3), na rama `claude/ruta-mapa-da8023`
 - **Queda:** o teclado, o `showPicker` da hora e manter premido nun teléfono de verdade (Firefox Android
   co uBlock, e un iPhone). Co modo «Saír ás» o botón da hora aperta o campo de orixe e o texto de axuda
   queda cortado («Escribe unha rúa, praz…»).
+
+## Rolda 129: o buscador sempre enteiro, e unha liña no mapa encadrada á primeira — 20 de decembro de 2026
+
+- **O buscador xa non se encolle ao baixar.** Encollíase en «Buscar» só onde se ve enteiro e a páxina
+  rola (Tarifas, Información, Avisos), e non gañaba nada: vai na súa franxa opaca de 62 px, e medido en
+  Tarifas a 375×812 a cápsula pasaba de 351 a 152 px de ancho coa páxina en 683 px de alto igual. Saen o
+  estado, o escoitador do rolo, o token `--spacing-capsule-fold` e as props `scroller` e `tab` de
+  `SearchBar`; o README deixa de dicilo.
+- **Na páxina dunha liña, a cápsula enteira.** Levaba a lupa redonda soa, coma un taboleiro, pero a liña
+  só pon ⋯ na fila: lupa, oco e ⋯. Agora a cápsula coa ★ e ⋯ ao lado; só o taboleiro, que pon «Próximas /
+  Por liña» e ⋯, segue coa lupa.
+- **«Ver percorrido no mapa» encadra a liña tamén a primeira vez.** Co Mapa sen abrir antes, a liña
+  chegaba escollida no estado inicial de `TransitMap` e o efecto que encadra volvía sen facer nada; e
+  aínda que chegase a facelo, a xeometría das rúas (478 KB) carga co primeiro mapa e aínda non estaba, así
+  que o encadre non tiña puntos. Medido: a 2 e a 3.1 caían na mesma vista do centro, e a 1.4 saía polos
+  bordos. O encadre agarda agora ao mapa e á xeometría, e faise no sitio, sen animación, por ser a vista
+  coa que abre. Visto: a 1.4 enteira, de As Regas ao HULA, á primeira. Ningunha liña ten un punto
+  perdido: a máis longa mide 6,9 km de norte a sur.
+- **Comprobado:** 222 comprobacións; 26 de política; a auditoría enteira, 330 medidas en 222 estados, 0
+  achados WCAG; secuencias 0; viaxes, ningunha sen rematar nin volta mal, e 45 toques no cuarto de
+  arriba, os mesmos ca antes.
+- **Proposta, sen facer:** catro filtros novos na lista de liñas (Hoxe, Agora segundo horario, Preto de
+  min e Con avisos), maquetados con cifras reais; á espera do dono.

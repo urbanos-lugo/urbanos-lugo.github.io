@@ -50,11 +50,11 @@ const CITY_ZOOM = 13;
 /** A place from the search: close enough for the names of its squares and parks, which start at 16. */
 const PLACE_ZOOM = 16;
 
-const fitLines = (map: MapLibre, ids: string[]) => {
+const fitLines = (map: MapLibre, ids: string[], duration?: number) => {
   const bounds = new LngLatBounds();
   for (const id of ids) for (const direction of lineById(id)?.directions ?? []) for (const [lat, lng] of direction.pathCoordinates ?? []) bounds.extend([lng, lat]);
   const room = DRAW.fit.network;
-  if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: { top: room, left: room, bottom: room + DRAW.fit.credit, right: room + DRAW.fit.zoomBar }, maxZoom: STOP_ZOOM });
+  if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: { top: room, left: room, bottom: room + DRAW.fit.credit, right: room + DRAW.fit.zoomBar }, maxZoom: STOP_ZOOM, duration });
 };
 
 interface TransitMapProps {
@@ -159,12 +159,22 @@ export function TransitMap({ selectedStop, focus = 'line', place = null, selecte
 
 
   // A line chosen somewhere else becomes the only one on the map; one picked here must not (onSelectLine reports every pick upward).
+  // Framed once the map and the streets' geometry are both there: from a line's page with the map never
+  // opened, the line came picked in the first state and the geometry was still on its way (it loads with
+  // the first map), so the fit had no points and every line landed on the city's view.
+  const frameLine = useRef<string | null>(focus === 'line' && selectedLine ? selectedLine.id : null);
   useEffect(() => {
     if (focus !== 'line' || !selectedLine || pickedLineIds.includes(selectedLine.id)) return;
     setPickedLineIds([selectedLine.id]);
     setPreset('all');
-    if (map) fitLines(map, [selectedLine.id]);
-  }, [selectedLine, map, focus]);
+    frameLine.current = selectedLine.id;
+  }, [selectedLine, focus]);
+  useEffect(() => {
+    if (!map || !geometryReady || !frameLine.current) return;
+    // In place: it is the view the map opens on, not a move from one the reader saw.
+    fitLines(map, [frameLine.current], 0);
+    frameLine.current = null;
+  }, [map, geometryReady, pickedLineIds]);
 
   // Centre on the stop the reader asked for, and drop the line filter, or the stop arrives on somebody else's route.
   useEffect(() => {
