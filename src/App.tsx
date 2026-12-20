@@ -460,6 +460,7 @@ export default function App() {
                   onOpenAlerts={openAlerts}
                   onOpenFavorites={() => setIsFavoritesOpen(true)}
                   savedCount={favoriteStopIds.length + favoriteLineIds.length}
+                  nightBannerShown={isOutOfService && !isNightBannerDismissed}
                 />
                 </div>
               )}

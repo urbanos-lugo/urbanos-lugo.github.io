@@ -720,7 +720,8 @@ das expedicións de hoxe.
 **A lista fíltrase por cando circula a liña, polo tipo, por preto e por avisos.** «Hoxe» deixa
 as que teñen servizo no día (16 das 24 un domingo); «Agora», as que teñen un bus na rúa
 **segundo o horario**, que nunca é unha posición medida (10 un domingo ás 10:30, ningunha un
-luns ás 23:45, e entón a lista di cando sae o primeiro e leva a «Hoxe»). «Preto de min» pide a
+luns ás 23:45, e entón a lista leva a «Hoxe» e di cando sae o primeiro, se non o di xa a faixa de
+noite de enriba). «Preto de min» pide a
 ubicación no toque, deixa as liñas cunha parada a menos de 400 m e ordénaas pola máis próxima,
 coa distancia a pé estimada e o nome da parada; a ubicación non sae do teléfono. «Con avisos»
 deixa as que nomea un aviso do operador en vigor; a nota fixa sobre a cabeceira da Muralla non é

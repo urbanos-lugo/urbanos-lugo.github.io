@@ -998,6 +998,7 @@ export const words = (d: typeof gl) => ({
   lineNow: d.lines.when.now,
   lineNoneNow: d.lines.noneNow,
   lineSeeToday: d.lines.seeToday,
+  nightClosedHead: d.nightBanner.closed('|', '|').split('|')[0],
   lineSearch: d.lines.searchLines,
   locate: d.stopHome.locate,
   scanHome: d.stopHome.scan,
@@ -1431,6 +1432,8 @@ export const STATES: State[] = [
       if (!press(document.querySelector('[role=dialog] .btn-primary'))) return 'no button to show the lines';
       await pause(500);
       if (!document.querySelector('main').innerText.includes(T.lineNoneNow)) return 'the empty list does not say why';
+      // The night banner says when the first bus goes; the empty list said it again under it.
+      if (document.body.innerText.split(T.nightClosedHead).length !== 2) return 'the first bus is said other than once';
       return seeText(T.lineSeeToday) ? true : 'no way on to today';`,
   },
 ];

@@ -8599,3 +8599,19 @@ Parte do paquete dunha man (punto 5: R1 e R3), na rama `claude/ruta-mapa-da8023`
   cada grupo baixa enteiro á liña seguinte.
 - **Auditoría:** estado novo «agora de noite» (03:00): a lista baleira ten que dicir por que e
   ofrecer as de hoxe. PRIVACY.md pasa de cinco a seis sitios onde se pide a ubicación.
+
+## Rolda 131: revisión de 84a51f5 e a frase do primeiro bus dita dúas veces — 20 de decembro de 2026
+
+- **84a51f5 revisado contra o código que toca:** as cinco portas pasan, e a auditoría de Ruta,
+  Liñas, Paradas e Mapa dá 0 achados WCAG en 181 estados; os percorridos, ningún atascado. Cada
+  cambio comprobado onde se usa: a ficha de parada só sae en escritorio desde o modo de escoller,
+  así que manter o mapa debaixo non cambia outra cousa; pechala ao cambiar de pestana non fai un
+  «atrás» de máis, porque a pestana substitúe o paso do historial; Ruta non pon nada na fila de
+  abaixo, así que agochala no teléfono non esconde ningún control.
+- **«Agora» probado de noche a man, sen o reloxo da auditoría** (domingo): ás 23:04 dúas liñas
+  (1.4 e 4.2), ás 23:06 só a 4.2, sen agardar ao cambio de minuto, e ás 23:10 a lista baleira.
+- **A frase «Sen servizo · primeiro bus…» saía dúas veces** nesa lista, na faixa de noite e
+  debaixo do «ningún bus agora» (rolda 130). Agora a lista dia só se a faixa está pechada: App
+  pásalle `nightBannerShown`, co mesmo `networkAtRest` que a faixa. O estado «liñas / agora de
+  noite» da auditoría pide que a frase saia unha soa vez; fallou na build anterior (gl, es, en) e
+  pasa nesta. Coa faixa pechada, comprobado no navegador, a lista volve dicir a hora.

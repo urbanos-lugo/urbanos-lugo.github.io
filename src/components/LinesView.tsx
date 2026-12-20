@@ -58,6 +58,8 @@ interface LinesViewProps {
   /** The star in the phone's lines field, as in the search it stands in for. */
   onOpenFavorites: () => void;
   savedCount: number;
+  /** The night banner is on screen above: it already says when the first bus goes. */
+  nightBannerShown?: boolean;
 }
 
 /** One fact about the line: an icon, a label and the value. */
@@ -113,7 +115,7 @@ function RunningBuses({ count, compact = false }: { count: number; compact?: boo
   );
 }
 
-export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBack, backTo, onSelectStop, onViewLineOnMap, favoriteLineIds = [], onToggleFavoriteLine, notices = [], changes = null, onOpenAlerts, visible = true, onOpenFavorites, savedCount }: LinesViewProps) {
+export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBack, backTo, onSelectStop, onViewLineOnMap, favoriteLineIds = [], onToggleFavoriteLine, notices = [], changes = null, onOpenAlerts, visible = true, onOpenFavorites, savedCount, nightBannerShown = false }: LinesViewProps) {
   const t = useT();
   const lang = useLang();
   const [filter, setFilter] = useState<LineFilter>(ALL_LINES);
@@ -453,13 +455,14 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
                   <p className="text-body text-ink-2">{t.planner.locating}</p>
                 ) : filter.when === 'now' && countWith({ when: 'today' }) > 0 ? (
                   // Nothing on the road for these lines by the timetable: when the first leaves, if the
-                  // whole network is resting, and a way on to today's, rather than a bare empty list.
+                  // whole network is resting (unless the night banner above says it already: one
+                  // sentence twice on one screen), and a way on to today's, rather than a bare empty list.
                   (() => {
                     const rest = networkAtRest(now);
                     return (
                       <>
                         <p className="text-body font-semibold text-ink">{t.lines.noneNow}</p>
-                        {rest.atRest && rest.firstBus && <p className="mt-1 text-label text-ink-2">{t.nightBanner.closed(rest.firstBus, dayWord(lang, rest.daysAhead, now))}</p>}
+                        {rest.atRest && rest.firstBus && !nightBannerShown && <p className="mt-1 text-label text-ink-2">{t.nightBanner.closed(rest.firstBus, dayWord(lang, rest.daysAhead, now))}</p>}
                         <button type="button" className="btn mt-3 w-full border border-edge" onClick={() => setFilter({ ...filter, when: 'today' })}>
                           {t.lines.seeToday}
                         </button>
