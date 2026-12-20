@@ -159,7 +159,6 @@ const calculate: Step = { tap: `all().filter(shown).find((b) => b.textContent.tr
 const campusChip = `all().filter(shown).find((b) => b.getAttribute('aria-pressed') !== null && b.textContent.trim() === 'Campus USC')`;
 const quickCampus: Step = { tap: campusChip, wait: `${campusChip}?.getAttribute('aria-pressed') === 'true'` };
 /** On a phone Ruta rests low over the map: «Desde» opens the whole form, a step of its own that back closes. */
-const openForm: Step = { tap: `css('#btn-plan-from')`, wait: `css('#input-origin-query')` };
 /** «Escoller no mapa», and the picker up: its map drawn and a point named under the pin. */
 const useHere = `all().filter(shown).find((b) => b.textContent.trim() === T.planner.useAsDestination && !b.disabled)`;
 const pickOnMap: Step = { tap: `all().filter(shown).find((b) => b.textContent.trim() === T.planner.pickOnMap)`, wait: `css('[role=dialog][aria-modal=true] .maplibregl-map[data-idle]') && ${useHere}` };
@@ -513,7 +512,6 @@ export const JOURNEYS: Journey[] = [
     // Both ends typed, the destination after the origin, as a form is filled in, then «Calcular ruta»: a pick only fills its field.
     steps: [
       tab('T.nav.plan'),
-      openForm,
       { type: `document.getElementById('input-origin-query')`, text: 'Praza Maior', clear: true, next: `css('#input-origin-query ~ div button')`, wait: `css('#input-origin-query ~ div button')` },
       { tap: `[...document.querySelectorAll('#input-origin-query ~ div button')].find((b) => shown(b) && b.textContent.includes('Praza Maior'))`, options: `[...document.querySelectorAll('#input-origin-query ~ div button')].filter(shown)`, wait: `!document.querySelector('[aria-busy="true"]')` },
       { type: `document.getElementById('input-dest-query')`, text: 'Campus', clear: true, next: `css('#input-dest-query ~ div button')`, wait: `css('#input-dest-query ~ div button')` },
@@ -528,7 +526,6 @@ export const JOURNEYS: Journey[] = [
     start: {},
     steps: [
       tab('T.nav.plan'),
-      openForm,
       { type: `document.getElementById('input-origin-query')`, text: 'Praza Maior', clear: true, next: `css('#input-origin-query ~ div button')` },
       { enter: true, wait: `document.activeElement === document.getElementById('input-dest-query')` },
       { type: `document.getElementById('input-dest-query')`, text: 'Campus', clear: true, next: `css('#input-dest-query ~ div button')` },
@@ -556,7 +553,7 @@ export const JOURNEYS: Journey[] = [
     task: 'a trip',
     entry: 'route tab, from where I am',
     start: { geo: 'granted', at: [HOME.lat, HOME.lng], stored: LAST_TRIP },
-    steps: [tab('T.nav.plan'), openForm, { tap: `labelled(T.planner.useMyLocation)`, wait: `document.getElementById('input-origin-query').value === T.map.myLocation` }, calculate],
+    steps: [tab('T.nav.plan'), { tap: `labelled(T.planner.useMyLocation)`, wait: `document.getElementById('input-origin-query').value === T.map.myLocation` }, calculate],
     answer: answerFigure,
   },
   {
@@ -566,7 +563,6 @@ export const JOURNEYS: Journey[] = [
     start: { stored: LAST_TRIP },
     steps: [
       tab('T.nav.plan'),
-      openForm,
       pickOnMap,
       { tap: useHere, wait: `!css('[role=dialog][aria-modal=true]') && /\\d/.test(document.getElementById('input-dest-query').value)` },
       calculate,
@@ -644,9 +640,9 @@ export const JOURNEYS: Journey[] = [
     // The time moves from the answer, which changes with it: before, it was back to the form, another time and «Calcular ruta» again.
     steps: [
       tab('T.nav.plan'),
-      // The time on the low line opens the form on the time's own control.
-      { tap: `[...document.querySelectorAll('#btn-plan-from ~ button')].find(shown)`, wait: `css('#plan-when')` },
-      { tap: `all().filter(shown).find((b) => b.getAttribute('aria-pressed') !== null && b.textContent.trim() === T.planner.timeModes.depart)`, wait: `[...document.querySelectorAll('main input[type=time]')].find(shown)` },
+      // The time at the end of the origin's row turns the quick destinations' row into when's.
+      { tap: `css('#btn-plan-when')`, wait: `css('#plan-when')`, stack: 'none' },
+      { tap: `all().filter(shown).find((b) => b.getAttribute('aria-pressed') !== null && b.textContent.trim() === T.planner.timeModes.depart)`, wait: `[...document.querySelectorAll('#plan-when input[type=time]')].find(shown)`, stack: 'none' },
       calculate,
       // The question is the history entry's, not the address's: kept to tell the next answer from this one.
       { wait: `(window.askedAt = history.state?.trip?.at) !== undefined`, note: 'the time the answer is for' },
@@ -660,27 +656,18 @@ export const JOURNEYS: Journey[] = [
   },
   {
     task: 'a trip',
-    entry: 'answer, another origin begun, and back to the answer',
+    entry: 'answer, another origin, asked again',
     start: { stored: LAST_TRIP },
-    // The row over the fields names the question answered: read from the fields, it changed with every
-    // letter of a new origin. Back on the answer, the fields say its question again.
+    // The row over the answer names the question answered and leads to the fields; another origin
+    // picked there, «Calcular ruta» answers it.
     steps: [
       tab('T.nav.plan'),
       quickCampus,
       calculate,
-      { tap: `[...document.querySelectorAll('main button[aria-expanded="false"]')].find((b) => shown(b) && b.textContent.includes(T.planner.editTrip))`, wait: `css('#btn-plan-from') || css('#input-origin-query')`, stack: 'pop' },
-      openForm,
-      {
-        type: `document.getElementById('input-origin-query')`,
-        text: 'Praza',
-        clear: true,
-        wait: `document.getElementById('input-origin-query').value === 'Praza' && [...document.querySelectorAll('main button[aria-expanded="true"]')].find((b) => shown(b) && b.textContent.includes(T.planner.backToAnswer))?.textContent.includes('Fonte dos Ranchos')`,
-      },
-      {
-        // From the opened form the answer takes the form's own step, as any move out of a layer does (useBackLayer).
-        tap: `[...document.querySelectorAll('main button[aria-expanded="true"]')].find((b) => shown(b) && b.textContent.includes(T.planner.backToAnswer))`,
-        wait: `(${answerFigure}) && document.getElementById('input-origin-query').value === 'Fonte dos Ranchos'`,
-      },
+      { tap: `[...document.querySelectorAll('main button')].find((b) => shown(b) && b.textContent.includes(T.planner.editTrip))`, wait: `css('#input-origin-query')`, stack: 'pop' },
+      { type: `document.getElementById('input-origin-query')`, text: 'Praza Maior', clear: true, next: `css('#input-origin-query ~ div button')`, wait: `css('#input-origin-query ~ div button')` },
+      { tap: `[...document.querySelectorAll('#input-origin-query ~ div button')].find((b) => shown(b) && b.textContent.includes('Praza Maior'))`, options: `[...document.querySelectorAll('#input-origin-query ~ div button')].filter(shown)`, wait: `document.getElementById('input-origin-query').value.includes('Praza Maior')` },
+      calculate,
     ],
     answer: answerFigure,
   },
@@ -697,7 +684,7 @@ export const JOURNEYS: Journey[] = [
       { tap: `all().filter(shown).find((b) => b.textContent.trim() === T.companion.start)`, wait: `document.querySelector('main ol')`, stack: 'collapse' },
     ],
     // Where to get on, and when: the first card, which the ride screen opens on.
-    answer: `[...document.querySelectorAll('main .card .tnum')].find(shown)`,
+    answer: `[...document.querySelectorAll('main .tnum')].find(shown)`,
     reload: true,
   },
 
@@ -891,8 +878,9 @@ export const JOURNEYS: Journey[] = [
       { tap: `labelled(T.nav.more)`, wait: `css('[role=dialog][aria-modal=true]')` },
       { tap: `all().filter(shown).find((a) => a.closest('[role=dialog]') && a.textContent.trim() === T.nav.appName)`, wait: `!css('[role=dialog][aria-modal=true]') && tabLink(T.nav.plan).getAttribute('aria-current') === 'page'` },
     ],
-    // The field the planner asks with: on a phone it rests low, «Calcular ruta» out of sight until there is somewhere to go.
-    answer: `css('#input-dest-query')`,
+    // The first field the planner asks with. Not the destination's: the swap's 44 px, astride both rows, lies
+    // over that field's top corner, where the probe looks, and the field's words start past it.
+    answer: `css('#input-origin-query')`,
   },
   {
     task: 'fares',
@@ -961,8 +949,6 @@ const HELP = `${REACH}
       heading: heading ? heading.textContent.trim().slice(0, 48) : '-',
       dialog: dialog ? (dialog.getAttribute('aria-label') || 'dialog') : '',
       results: !!css('header .z-results'),
-      // Ruta's form opened over its low sheet on a phone: a step of its own, which back closes.
-      sheet: !!css('#plan-collapse button'),
       fields: fields.map((f) => f.id || f.type).join(','),
       values: fields.map((f) => f.id).map((id) => (document.getElementById(id) || {}).value || '').join('|'),
       scroll: main ? Math.round(main.scrollTop) : 0,
@@ -1226,7 +1212,6 @@ interface Screen {
   heading: string;
   dialog: string;
   results: boolean;
-  sheet: boolean;
   fields: string;
   values: string;
   scroll: number;
@@ -1236,8 +1221,8 @@ interface Screen {
 const same =(a: Screen, b: Screen) => a.tab.split(':')[0] === b.tab.split(':')[0] && a.heading === b.heading && a.dialog === b.dialog && a.results === b.results && a.fields === b.fields;
 /** The same place in another language: the tab by its position, and whether a dialog is up. */
 const sameAnyLang = (a: Screen, b: Screen) => a.tab.split(':')[0] === b.tab.split(':')[0] && !!a.dialog === !!b.dialog && a.results === b.results && a.fields === b.fields;
-const layered = (s: Screen) => !!s.dialog || s.results || s.sheet;
-const name = (s: Screen) => [s.tab, s.heading, s.dialog && `[${s.dialog}]`, s.results && '[results]', s.sheet && '[sheet]', s.fields && `{${s.fields}}`].filter(Boolean).join(' · ');
+const layered = (s: Screen) => !!s.dialog || s.results;
+const name = (s: Screen) => [s.tab, s.heading, s.dialog && `[${s.dialog}]`, s.results && '[results]', s.fields && `{${s.fields}}`].filter(Boolean).join(' · ');
 
 export interface Run {
   journey: string;
@@ -1536,9 +1521,6 @@ export async function runJourney(w: Worker, j: Journey, phone: Phone, lang: Lang
       // The search's results give their step to whatever a row of theirs opens, a sheet too, as
       // useTabRoute's go does: back from it goes to the screen under them, not to them again.
       else if (move !== 'push' && layered(stack[stack.length - 1]) && (!layered(after) || (stack[stack.length - 1].results && !after.results))) {
-        // Ruta's opened form is the low sheet's own fields: what was typed in it is what back finds under it.
-        const under = stack[stack.length - 2];
-        if (stack[stack.length - 1].sheet && under) under.values = await page.call<string>(`function (ids) { return ids.split(',').filter(Boolean).map((id) => (document.getElementById(id) || {}).value || '').join('|'); }`, under.fields);
         stack[stack.length - 1] = after;
       }
       else if (move !== 'none') stack.push(after);
@@ -1678,7 +1660,7 @@ async function walkBackInApp(page: Session, T: object, stack: Screen[], found: (
   for (let i = stack.length - 2; i >= 0; i--) {
     const current = await snap();
     const ways = await page.call<boolean>(
-      `function (T) {${HELP} const names = [T.arrivals.back, T.lines.backToLines, T.menu.close, T.favourites.close, T.qr.close, T.map.closeStop, T.map.closeControls, T.planner.editTrip, T.planner.collapse];
+      `function (T) {${HELP} const names = [T.arrivals.back, T.lines.backToLines, T.menu.close, T.favourites.close, T.qr.close, T.map.closeStop, T.map.closeControls, T.planner.editTrip, T.planner.cancel];
         const way = all().find((e) => names.includes((e.getAttribute('aria-label') || e.textContent || '').trim()));
         if (!way) return false; way.click(); return true; }`,
       T,

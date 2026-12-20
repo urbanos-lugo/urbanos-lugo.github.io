@@ -642,8 +642,8 @@ export const REACH = `
   const pause = (ms) => new Promise((r) => setTimeout(r, ms));
   // performance.now, not Date: the page's Date is pinned, and frozen it never reaches the end.
   const until = async (test, ms = 6000) => { const end = performance.now() + ms; while (performance.now() < end) { if (test()) return true; await pause(100); } return false; };
-  /** Ruta on a phone rests low, its origin, time and map pick out of sight: opened as a tap on «Desde» opens it. Elsewhere nothing. */
-  const openPlan = async () => { const b = document.getElementById('btn-plan-from'); if (!b) return; b.click(); await until(() => document.getElementById('input-origin-query')); await pause(300); };
+  /** Ruta's time choice, on a phone in the row above the fields, which its control in the origin's row opens: opened as a tap opens it. Open already from lg up. */
+  const openWhen = async () => { const b = document.getElementById('btn-plan-when'); if (!b || document.getElementById('plan-when')) return; b.click(); await until(() => document.getElementById('plan-when')); await pause(300); };
   /** Until what read() returns has stopped changing for 600 ms: a suggestion list fills in steps, and under load the first pick was a different place. */
   // Before anything is measured: every map on screen drawn, what moves landed and, asked for,
   // nothing at work. Four pages run side by side and one in the background gets few frames, CI's
@@ -1054,7 +1054,7 @@ const savedBoard = `const card = document.querySelector('main ul li button');
   if (!(await until(() => document.querySelector('main h2') && /\\d/.test(document.querySelector('main').textContent)))) return 'the board never drew';
   await pause(500);`;
 /** The origin «Praza Maior / Concello», picked from its suggestions; leaves o, d and pick for what follows. */
-const fromPraza = `await openPlan(); const o = document.getElementById('input-origin-query'), d = document.getElementById('input-dest-query');
+const fromPraza = `const o = document.getElementById('input-origin-query'), d = document.getElementById('input-dest-query');
   if (!o || !d) return 'no planner fields';
   fill(o, 'Praza Maior'); await pause(500); await steady(() => o.parentElement.textContent);
   // The stop by its name, not the first suggestion: the places arrive after the stops, and
@@ -1252,17 +1252,16 @@ export const STATES: State[] = [
   },
   { screen: 'ruta', name: 'baleiro' },
   {
-    // On a phone Ruta rests low over the city's map, a recent trip under the field; the map is
-    // built a moment after the screen, so the state waits for it.
+    // On a phone Ruta is one sheet over the city's map and its stops, a recent trip under the
+    // fields; the map is built a moment after the screen, so the state waits for it.
     screen: 'ruta',
     name: 'baixa',
     phoneOnly: true,
     stored: { 'urbanos-lugo-recent-routes': JSON.stringify([{ from: 'Praza Maior', to: 'HULA' }]) },
-    setup: `if (!document.getElementById('btn-plan-from')) return 'the planner does not rest low';
+    setup: `if (!document.getElementById('btn-plan-when')) return 'the planner is not a sheet over the map';
       if (!(await until(() => document.querySelector('.maplibregl-map[data-idle]'), 15000))) return 'the map behind never drew'; await pause(400); return true;`,
   },
-  { screen: 'ruta', name: 'aberta', phoneOnly: true, setup: `await openPlan(); return document.getElementById('input-origin-query') ? true : 'the form never opened';` },
-  { screen: 'ruta', name: 'alfinete', dialog: true, setup: `await openPlan(); ${picking} return true;` },
+  { screen: 'ruta', name: 'alfinete', dialog: true, setup: `${picking} return true;` },
   {
     // A trip to the point under the pin: the destination field says its door, and the answer comes.
     screen: 'ruta',
@@ -1276,7 +1275,7 @@ export const STATES: State[] = [
   {
     screen: 'ruta',
     name: 'suxestions',
-    setup: `await openPlan(); const o = document.getElementById('input-origin-query'); if (!o) return 'no origin field'; fill(o, 'Praza'); await pause(700);
+    setup: `const o = document.getElementById('input-origin-query'); if (!o) return 'no origin field'; fill(o, 'Praza'); await pause(700);
       if (!o.parentElement.querySelector('button + div button, div.absolute button')) return 'no suggestions'; return true;`,
     expect: `const s = [...document.querySelectorAll('main [role=status]')].some((n) => n.textContent.trim()); return s ? [] : ['the number of suggestions is not announced'];`,
   },
@@ -1286,7 +1285,7 @@ export const STATES: State[] = [
   {
     screen: 'ruta',
     name: 'suxestions curtas',
-    setup: `await openPlan(); const o = document.getElementById('input-origin-query'); if (!o) return 'no origin field'; fill(o, 'raíña'); await pause(700);
+    setup: `const o = document.getElementById('input-origin-query'); if (!o) return 'no origin field'; fill(o, 'raíña'); await pause(700);
       if (!o.parentElement.querySelector('button + div button, div.absolute button')) return 'no suggestions'; return true;`,
   },
   {
@@ -1294,7 +1293,7 @@ export const STATES: State[] = [
     screen: 'ruta',
     name: 'suxestions usadas',
     stored: USED,
-    setup: `await openPlan(); const o = document.getElementById('input-origin-query'); if (!o) return 'no origin field'; fill(o, 'ranchos'); await pause(700);
+    setup: `const o = document.getElementById('input-origin-query'); if (!o) return 'no origin field'; fill(o, 'ranchos'); await pause(700);
       if (!o.parentElement.querySelector('div.absolute button')) return 'no suggestions'; return true;`,
     expect: `const first = document.getElementById('input-origin-query').parentElement.querySelector('div.absolute button');
       return first && first.textContent.includes(${JSON.stringify(USED_POLE)}) && first.textContent.includes(T.used) ? [] : ['the pole seen lately is not the first suggestion, or does not say it was used'];`,
@@ -1312,18 +1311,18 @@ export const STATES: State[] = [
       if (![...document.querySelectorAll('main [role=status]')].some((n) => n.textContent.trim())) fails.push('clearing the recent routes is not announced');
       return fails;`,
   },
-  { screen: 'ruta', name: 'hora', setup: `await openPlan(); if (!press(seeText(T.depart))) return 'no depart-at mode'; await pause(400); return document.querySelector('main input[type=time]') ? true : 'no time field';` },
+  { screen: 'ruta', name: 'hora', setup: `await openWhen(); if (!press(seeText(T.depart))) return 'no depart-at mode'; await pause(400); return document.querySelector('#plan-when input[type=time]') ? true : 'no time field';` },
   {
     screen: 'ruta',
     name: 'sen ruta',
-    setup: `await openPlan(); const o = document.getElementById('input-origin-query'), d = document.getElementById('input-dest-query'); if (!o || !d) return 'no planner fields';
+    setup: `const o = document.getElementById('input-origin-query'), d = document.getElementById('input-dest-query'); if (!o || !d) return 'no planner fields';
       fill(o, 'zzqx'); fill(d, 'zzqy'); await pause(300); if (!press(seeText(T.calculate))) return 'no calculate button'; await pause(1500); return true;`,
   },
   {
     screen: 'ruta',
     name: 'gps denegado',
     geo: 'denied',
-    setup: `await openPlan(); if (!press(byLabel(T.gps))) return 'no GPS button'; if (!(await until(() => document.querySelector('main [role=alert]')))) return 'no refusal shown'; return true;`,
+    setup: `if (!press(byLabel(T.gps))) return 'no GPS button'; if (!(await until(() => document.querySelector('main [role=alert]')))) return 'no refusal shown'; return true;`,
   },
   {
     screen: 'ruta',
