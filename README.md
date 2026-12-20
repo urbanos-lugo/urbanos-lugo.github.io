@@ -437,7 +437,7 @@ paradas se nega a inventar unha posición que o móbil non deu.
 
 **Nun teléfono, Ruta é unha folla sobre o mapa da cidade, e a folla é o formulario enteiro**:
 non hai outro detrás. Os destinos rápidos, «Desde» coa hora ao final da fila, «A onde vas?» e
-as últimas rutas, ao alcance do polgar; con algo de destino, tamén «Calcular ruta». As
+as dúas últimas rutas (o resto, a un toque), ao alcance do polgar; con algo de destino, tamén «Calcular ruta». As
 suxestións saen enriba do campo, a mellor a carón del, porque debaixo está o teclado. A hora
 cámbiase sen que a folla medre nin o mapa encolla: o botón do final de «Desde» troca a fila
 dos destinos rápidos por «Agora», «Saír ás» e «Chegar antes», e a hora abre o reloxo do

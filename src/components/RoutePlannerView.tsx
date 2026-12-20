@@ -105,6 +105,9 @@ interface RoutePlannerViewProps {
   used: Used;
 }
 
+/** The trips kept shown over the map before «N rutas máis». */
+const RECENT_OVER_MAP = 2;
+
 export function RoutePlannerView({ onSelectStop, onSelectLine, destinationRequest, onStartTrip, changes = null, onOpenAlerts, answerShown, goingTo, onAnswer, onEditTrip, recent, used }: RoutePlannerViewProps) {
   const t = useT();
   const lang = useLang();
@@ -501,6 +504,8 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
     setSheetUp(false);
     setTimeOpen(false);
   }, [answered]);
+  /** Over the map, every trip kept and not only the newest two. */
+  const [allRecent, setAllRecent] = useState(false);
 
   /** The map over the screen, the pin in its middle, and the point under it given to a field. Back and Escape cancel it. */
   /** Closed, the focus on the button that opened it as it is now: narrowed to a phone and back, the form went low and came back with a new button, and the dialog's own opener was gone. */
@@ -925,7 +930,8 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
                     {cleared.length ? t.planner.recentCleared : ''}
                   </span>
                   <div className="flex flex-col">
-                    {recentRoutes.map((route, idx) => (
+                    {/* Two over the map, the rest a tap away: four kept trips left the map 240 px of an 812 px phone. */}
+                    {(overMap && !allRecent ? recentRoutes.slice(0, RECENT_OVER_MAP) : recentRoutes).map((route, idx) => (
                       <button
                         key={`${route.from}>${route.to}`}
                         type="button"
@@ -948,6 +954,12 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
                         </span>
                       </button>
                     ))}
+                    {overMap && recentRoutes.length > RECENT_OVER_MAP && (
+                      <button type="button" onClick={() => setAllRecent(!allRecent)} aria-expanded={allRecent} className="flex min-h-tap w-full items-center justify-center gap-1.5 border-t border-t-line text-label font-semibold text-ink-3">
+                        {allRecent ? t.planner.fewerOptions : t.planner.moreRecent(recentRoutes.length - RECENT_OVER_MAP)}
+                        <ChevronDown className="disclosure-chevron h-3.5 w-3.5 shrink-0 stroke-bold" aria-hidden="true" />
+                      </button>
+                    )}
                   </div>
                 </div>
               )}

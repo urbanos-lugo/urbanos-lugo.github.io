@@ -262,6 +262,8 @@ export const gl = {
     editTrip: 'Cambiar orixe ou destino',
     backToAnswer: 'Volver ao resultado',
     recentRoutes: 'As túas últimas rutas',
+    /** Opens the trips kept past the two shown over the map. */
+    moreRecent: (count: number) => (count === 1 ? '1 ruta máis' : `${count} rutas máis`),
     quickDestinations: 'Destinos rápidos habituais:',
     /** Read out when the list under a field appears or changes; the rows themselves are buttons. */
     suggestionsCount: (n: number) => (n === 1 ? '1 suxestión' : `${n} suxestións`),

@@ -219,6 +219,7 @@ export const es: Dict = {
     editTrip: 'Cambiar origen o destino',
     backToAnswer: 'Volver al resultado',
     recentRoutes: 'Tus últimas rutas',
+    moreRecent: (count: number) => (count === 1 ? '1 ruta más' : `${count} rutas más`),
     quickDestinations: 'Destinos rápidos habituales:',
     suggestionsCount: (n: number) => (n === 1 ? '1 sugerencia' : `${n} sugerencias`),
     noRouteFound: 'No se encontró una combinación óptima. Prueba con otra calle o parada cercana.',

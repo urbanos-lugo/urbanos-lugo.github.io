@@ -230,6 +230,7 @@ export const en: Dict = {
     editTrip: 'Change origin or destination',
     backToAnswer: 'Back to the answer',
     recentRoutes: 'Your recent trips',
+    moreRecent: (count: number) => (count === 1 ? '1 more trip' : `${count} more trips`),
     quickDestinations: 'Common destinations:',
     suggestionsCount: (n: number) => (n === 1 ? '1 suggestion' : `${n} suggestions`),
     noRouteFound: 'No good combination found. Try another street or a nearby stop.',

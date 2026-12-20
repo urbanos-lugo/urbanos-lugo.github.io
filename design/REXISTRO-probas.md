@@ -8528,6 +8528,9 @@ Parte do paquete dunha man (punto 5: R1 e R3), na rama `claude/ruta-mapa-da8023`
     baixo os 900 que o mapa da rede ten de garda para catro arrastres.
   - A tarxeta dunha parada leva cada número unha vez: en Ramón Ferreiro (Feminino) saen dúas ramas do 11,
     e dous «11» seguidos parecían un erro.
+  - Sobre o mapa, as dúas últimas rutas e «N rutas máis» para o resto (o mesmo botón que «N opcións máis»
+    na resposta): con catro gardadas, ao mapa quedábanlle uns 240 px dun teléfono de 812, e agora uns 295.
+    Estados de Ruta, 0 achados WCAG; viaxes de Ruta, 0; 222 comprobacións.
 - **Queda:** o teclado, o `showPicker` da hora e manter premido nun teléfono de verdade (Firefox Android
   co uBlock, e un iPhone); as auditorías de impeccable e de accesibilidade pedidas para cando remate o
   remodelado.
