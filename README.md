@@ -435,20 +435,22 @@ non fai «en servizo» o primeiro bus do día seguinte.
 **«Usar a miña localización» sen permiso dío e non calcula**, igual que a pantalla de
 paradas se nega a inventar unha posición que o móbil non deu.
 
-**Nun teléfono, o formulario descansa baixo, sobre o mapa da cidade.** Os destinos rápidos,
-«A onde vas?», «Desde · Agora» e as últimas rutas, ao alcance do polgar; con algo de destino
-(a última ruta, un sitio do buscador) tamén «Calcular ruta». Tocar o campo, «Desde» ou a hora
-abre o formulario enteiro, que enche a pantalla para que as suxestións caiban baixo o campo
-co teclado aberto; a frecha de arriba, o atrás e Esc volven baixalo. O mapa constrúese
-segundo e medio despois de abrir, co formulario baixo, e nunca mentres está aberto: medido a
-4× de CPU, cinco cargas en frío, un toque no campo 300 ms despois de abrir levaba 296 ms co
-mapa construíndose debaixo e leva 152 (80 sen mapa). O prezo que queda é o LCP desa carga en
-frío de `/ruta/`: o texto máis grande que se pinta pasa a ser a atribución do mapa, aos 2.536 ms
-de mediana, onde sen mapa eran 360.
+**Nun teléfono, Ruta é unha folla sobre o mapa da cidade, e a folla é o formulario enteiro**:
+non hai outro detrás. Os destinos rápidos, «Desde» coa hora ao final da fila, «A onde vas?» e
+as últimas rutas, ao alcance do polgar; con algo de destino, tamén «Calcular ruta». As
+suxestións saen enriba do campo, a mellor a carón del, porque debaixo está o teclado. A hora
+cámbiase sen que a folla medre nin o mapa encolla: o botón do final de «Desde» troca a fila
+dos destinos rápidos por «Agora», «Saír ás» e «Chegar antes», e a hora abre o reloxo do
+propio teléfono. Ruta non leva lupa: o campo do destino xa busca rúas, sitios e paradas. O
+mapa constrúese segundo e medio despois de abrir; o prezo é o LCP da carga en frío de
+`/ruta/`, onde o texto máis grande que se pinta pasa a ser a atribución do mapa: 2.536 ms de
+mediana, onde sen mapa eran 360, medido coa folla anterior.
 
-**Un sitio sen nome, no mapa.** «Escoller no mapa» pon un alfinete fixo no medio e o mapa
-móvese debaixo; tamén se toca onde se queira, ou móveno as frechas do teclado. «Usar como
-destino» ou «Usar como saída» levan ese punto mesmo, non o portal máis próximo: nunha grella
+**Un sitio sen nome, no mapa.** Arrastrar o mapa, tocalo ou mantelo premido pon un alfinete
+fixo no medio, co mapa movéndose debaixo, e «Ir aquí» e «Saír de aquí» abaixo, xuntos e do
+mesmo tamaño; tamén o botón «Escoller no mapa», e as frechas do teclado. Tocar unha parada
+abre unha tarxeta co seu nome, as súas liñas e os mesmos dous botóns. «Ir aquí» ou «Saír de
+aquí» levan ese punto mesmo, non o portal máis próximo: nunha grella
 de 200 m sobre a cidade servida, o portal máis próximo quedaba a 52 m na mediana e a 316 m no
 percentil 99, e 8 de 709 nomes de portal buscados levaban a outra parte. O punto chámase polo
 portal: o seu nome a menos de 40 m, «Preto de …» ata 250 m, e «Punto no mapa» máis lonxe. O
@@ -558,7 +560,10 @@ palabras, «A pé non chegas a tempo a este bus». O resumo leva os dous prezos,
 de billetes —«2 billetes 1,28 € · 0,45 € con tarxeta»—: co billete ordinario cada bus
 paga o seu, e coa Tarxeta Cidadá o transbordo vai incluído.
 
-**O mapa do traxecto amplíase á pantalla enteira**: no móbil é unha tarxeta de 240 px, e o
+**A resposta, no móbil, é unha folla sobre o mapa do traxecto**: «Paso a paso» sóbea e «Ver
+o mapa» báixaa, e ao pé van «Vou nesta» e, pequena, a ligazón para compartir. Enriba, a
+pregunta respondida e «Cambiar orixe ou destino», que volve á folla dos campos; para volver á
+resposta están «Calcular ruta» e o atrás. Nun ordenador o mapa é unha tarxeta, e o
 botón da esquina dálle toda a pantalla, co traxecto encadrado de novo; o xesto de volver
 ou Escape devolven a tarxeta antes de saír da resposta. Leva **«A miña localización»**, o
 mesmo do mapa da rede, para saber onde estás respecto do traxecto. **Tocar unha parada**
@@ -668,17 +673,18 @@ minutos despois do primeiro, cantas viaxes se pagan. A espera nas paradas, que �
 non diñeiro, vai fóra do custo, onde se di de onde saen as horas.
 
 ### «Vou nesta»: a pantalla para a viaxe
-Debaixo do resultado hai un botón que converte o plan nunha pantalla para mirar de
-esguello, cunha man, co bus en marcha. Arriba, o que importa: **en que parada baixas,
+Ao pé do resultado hai un botón que converte o plan nunha pantalla para mirar de
+esguello, cunha man, co bus en marcha. Nun teléfono o mapa enche a pantalla e o resto vai
+nunha folla abaixo, a man; primeiro, o que importa: **en que parada baixas,
 cantas faltan e cantos minutos**. As paradas cóntanse contra o GPS do móbil sobre a lista
 do plan — unha parada dáse por pasada cando estiveches a menos de 60 m dela, e unha vez
 pasada non volve atrás —, e os minutos son os do cadro horario, coa etiqueta de sempre.
 Nada nesa pantalla afirma onde está o bus, porque ninguén o publica.
 
 Entra por botón e non por deducción: un bus parado nun semáforo e un paseo vivo son
-iguais para un GPS. O botón está sempre; o que cambia é onde: nos dez minutos antes do
-primeiro bus pasa ao principio da resposta, a tamaño de titular, e pasada a hora impresa
-volve ao seu sitio porque o plan xa é vello. Se déchelle a túa posición ao planificador,
+iguais para un GPS. O botón está sempre; nun teléfono, ao pé da folla da resposta, e nun ordenador o que
+cambia é onde: nos dez minutos antes do primeiro bus pasa ao principio da resposta, a tamaño
+de titular, e pasada a hora impresa volve ao seu sitio porque o plan xa é vello. Se déchelle a túa posición ao planificador,
 esa posición só pode baixalo —«non estás no poste»—, nunca subilo: é unha lectura única,
 igual tomada na casa. Se pasan tres minutos da hora de subida sen que o móbil te vise pasar
 ningunha parada, pregunta se o colliches —**«Colliches o 1.1 das 07:15?»**—. «Non» le do cadro a seguinte saída
@@ -1983,7 +1989,8 @@ Cada pantalla pon a súa propia fila enriba das pestanas. No taboleiro, a lupa, 
 Por liña» e ⋯, cunha folla con Gardar, Mapa, Como chegar, Baixar aquí e Compartir; en Liñas, o
 buscador de liñas, a ★ e o filtro («Todas»); na páxina dunha liña, a lupa e ⋯ (Gardar,
 Compartir, Ver percorrido no mapa); no mapa, a cápsula e «Liñas e capas», que leva os números
-das liñas escollidas; en Ruta, a cápsula. Nunca dous botóns de máis opcións xuntos. Toda folla
+das liñas escollidas; en Ruta, ningunha: os dous campos da folla son a busca, e a cápsula deixaba
+dous campos de texto a un polgar de distancia, o seu e o «A onde vas?». Nunca dous botóns de máis opcións xuntos. Toda folla
 ten o seu botón de pechar á vista e péchase tamén co atrás e con Escape: arrastrar non é a
 única maneira (2.5.7). Co teclado aberto, a app encóllese ao oco que el deixa
 (en Chrome, `interactive-widget=resizes-content`, que o script da cabeceira só escribe alí

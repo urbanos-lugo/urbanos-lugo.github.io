@@ -8463,3 +8463,61 @@ Parte do paquete dunha man (punto 5: R1 e R3), na rama `claude/ruta-mapa-da8023`
 - **Queda:**
   - «Calcular ruta» no cuarto de arriba en 11 viaxes: é de Ruta, onde se está a facer o mapa de fondo.
   - Os textos de axuda das cápsulas estreitas córtanse («Parada,» no mapa).
+
+## Rolda 128: as roldas 126 e 127 xuntas, e Ruta para unha man — 20 de decembro de 2026
+
+- **De onde veu:** as roldas 126 (Ruta sobre o mapa) e 127 (o buscador abaixo, «Máis») fixéronse cada unha
+  na súa rama, sen a outra. Xuntas en `develop` (a 126 avanzando, os sete commits da 127 enriba, un a un; só
+  chocou este rexistro, e quedan as dúas entradas), Ruta tiña dous campos de texto a un polgar de distancia:
+  o «A onde vas?» da folla baixa e, uns 100 px máis abaixo, a cápsula «Parada, liña ou rúa…».
+- **Medido na unión, antes de tocar nada (3044):** as cinco portas; `audit:browser` enteiro, 334 medicións
+  de 225 estados en 4 pases en 853 s, 1 achado: «site data refused» non cargou en 30 s (ver máis abaixo); a
+  parte das secuencias soa, repetida, saíu limpa unha vez e volveu fallar outra. `audit:webkit`, 58 estados, 0.
+- **Primeiro intento, descartado:** a lupa e «Escoller no mapa» na fila de enriba das pestanas. Visto, non
+  arranxaba o percorrido: «Escoller no mapa» seguía alto, a lupa buscaba o mesmo que «A onde vas?», a folla
+  baixa levaba case sempre ao formulario de antes noutra pantalla, e o mapa só facía de fondo. Desfeito
+  (`DockButton` volve ao de HEAD).
+- **O cambio, Ruta para unha man** (proposta en maquetas, escollida enteira):
+  - Unha soa folla sobre un mapa que se usa, e a folla é o formulario enteiro: sen formulario a pantalla
+    completa, sen `planFormOpen`, sen lupa en Ruta (`searchMode` 'none').
+  - Arrastrar, tocar ou manter premido o mapa trae o alfinete do centro, con «Ir aquí» e «Saír de aquí»
+    abaixo (`PickMap`: `movestart` co dedo, un toque fóra das paradas, 500 ms quieto, `contextmenu`). As
+    paradas debuxadas (`StopLayer`) abren unha tarxeta cos mesmos dous botóns.
+  - As suxestións dos dous campos saen enriba do campo (`PlaceField above`), a mellor a carón, na mesma
+    orde no DOM.
+  - «Volver ao resultado» sobre os campos vaise: «Calcular ruta» e o atrás xa o fan, e ocupaba unha fila.
+  - A hora: o botón ao final da fila de «Desde» troca a fila dos destinos rápidos pola da hora («Agora»,
+    «Saír ás», «Chegar antes» e o campo da hora, que abre o reloxo do teléfono co `showPicker`). Probáronse
+    antes un desprazable baixo os campos (medraba a folla e deixaba unha tira de mapa) e unha folla modal
+    con «Listo» (non convenceu); das catro maquetas seguintes escolleuse esta.
+  - A resposta, folla sobre o mapa do traxecto (`max-h-sheet-peek` 55 %, `sheet-up` 88 %): «Paso a paso»
+    sóbea, «Ver o mapa» báixaa; ao pé «Vou nesta» e a icona de compartir, ou sen «Vou nesta» unha ligazón
+    pequena no corpo (o botón do ancho da folla pesaba máis ca a viaxe).
+  - A bordo (`TripCompanionView`): o mapa enche a pantalla e a información e os botóns van nunha folla.
+  - Sen emoticonas na interface: as das maquetas eran só debuxo.
+- **A carga que non chega:** un Chrome acabado de abrir deixa ás veces a súa primeira navegación
+  interceptada colgada para sempre: a petición do documento queda aberta e non chega ningún
+  `Fetch.requestPaused`, en ningunha sesión. Proba feita á parte, a portada nun Chrome novo cada vez: 4 de
+  12 sen carga con interceptación, 0 de 8 sen ela; pedida outra vez, cargou en 228 a 290 ms as catro veces.
+  Non é a app nin o servidor (127.0.0.1 respondía en 3 ms). `goto` (`tools/cdp.ts`) pídea unha vez máis
+  despois de 15 s sen carga e avisa no rexistro; unha páxina que non cargue de verdade falla a segunda vez.
+  Visto unha vez na seguinte pasada das secuencias, e recuperado.
+- **O que as medicións acharon e se arranxou:**
+  - O pé da resposta («Vou nesta» e compartir), pegado dentro da folla, tapaba as filas que pasaban por
+    debaixo: o foco quedaba detrás (2.4.11) e axe vía unha opción tapada ata 20 px. Agora vai fóra da
+    folla, debaixo dela.
+  - «Map cannot fit within canvas» na consola, no pase de ordenador a 320 × 256: o mapa da resposta
+    quedaba sen alto debaixo da folla. `RouteMap` só encadra onde cabe dentro do recheo; o `resize` que lle
+    dá sitio encadra entón.
+  - «Ampliar o mapa» ía na esquina de arriba dun mapa que agora está arriba de todo: abaixo á esquerda en
+    teléfono, enriba de «A miña localización».
+  - A viaxe «the first screen · menu, the app’s name» miraba a esquina do campo do destino, onde cae o
+    botón de inverter (44 px a cabalo das dúas filas): mira o da orixe.
+- **Ao final, na build (3044):** `lint`, 222 comprobacións, 26 políticas, `check:deep` (339 respostas tan
+  boas coma unha buscada á parte). `audit:browser` por partes: estados, 330 medicións de 222 estados en 4
+  pases, 0 achados WCAG; secuencias, 0; viaxes, 0 despois do cambio de arriba (2 antes). `audit:webkit`, 57
+  estados, 0. Toques no cuarto de arriba: 45 en toda a pasada das viaxes, 54 na unión; nas de Ruta quedan 4,
+  o atrás propio do taboleiro e «Ampliar o mapa» nun teléfono de 640 px, onde o mapa enriba da folla é baixo.
+- **Queda:** o teclado e o `showPicker` da hora nun teléfono de verdade (Firefox Android co uBlock, e un
+  iPhone); o custo das paradas debuxadas no mapa de Ruta, sen medir; as auditorías de impeccable e de
+  accesibilidade pedidas para cando remate o remodelado.
