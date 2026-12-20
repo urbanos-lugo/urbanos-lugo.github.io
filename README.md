@@ -718,6 +718,15 @@ pregunta adoita ser o luns. Noutro día, as paradas levan a hora sen «en X
 min» nin o bus que o horario pon agora. O dato «Horario hoxe» é sempre o de **hoxe**, lido
 das expedicións de hoxe.
 
+**A lista fíltrase por cando circula a liña, polo tipo, por preto e por avisos.** «Hoxe» deixa
+as que teñen servizo no día (16 das 24 un domingo); «Agora», as que teñen un bus na rúa
+**segundo o horario**, que nunca é unha posición medida (10 un domingo ás 10:30, ningunha un
+luns ás 23:45, e entón a lista di cando sae o primeiro e leva a «Hoxe»). «Preto de min» pide a
+ubicación no toque, deixa as liñas cunha parada a menos de 400 m e ordénaas pola máis próxima,
+coa distancia a pé estimada e o nome da parada; a ubicación non sae do teléfono. «Con avisos»
+deixa as que nomea un aviso do operador en vigor; a nota fixa sobre a cabeceira da Muralla non é
+un aviso e non conta. Combínanse, e cada opción leva cantas liñas deixaría co resto escollido.
+
 **Aberta desde unha parada, a ficha marca esa parada.** Desde o taboleiro, a folla do mapa,
 unha liña gardada da portada ou un tramo de Ruta, o percorrido abre no sentido que sube
 nela e a súa fila leva «A túa parada»: cun sentido de 23 paradas na mediana dos 48, e de
@@ -1987,7 +1996,7 @@ con Avisos, Tarifas, Axustes e o idioma. Lista ou detalle, nunca os dous apertad
 
 Cada pantalla pon a súa propia fila enriba das pestanas. No taboleiro, a lupa, «Próximas /
 Por liña» e ⋯, cunha folla con Gardar, Mapa, Como chegar, Baixar aquí e Compartir; en Liñas, o
-buscador de liñas, a ★ e o filtro («Todas»); na páxina dunha liña, a cápsula e ⋯ (Gardar,
+buscador de liñas, a ★ e o filtro («Todas», o nome do escollido ou «Filtros · 2»); na páxina dunha liña, a cápsula e ⋯ (Gardar,
 Compartir, Ver percorrido no mapa); no mapa, a cápsula e «Liñas e capas», que leva os números
 das liñas escollidas; en Ruta, ningunha: os dous campos da folla son a busca, e a cápsula deixaba
 dous campos de texto a un polgar de distancia, o seu e o «A onde vas?». Nunca dous botóns de máis opcións xuntos. Toda folla

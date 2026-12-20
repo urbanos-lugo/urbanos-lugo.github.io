@@ -995,6 +995,9 @@ export const words = (d: typeof gl) => ({
   boardMore: d.arrivals.moreActions,
   lineMore: d.lines.moreActions,
   lineFilter: d.lines.filter,
+  lineNow: d.lines.when.now,
+  lineNoneNow: d.lines.noneNow,
+  lineSeeToday: d.lines.seeToday,
   lineSearch: d.lines.searchLines,
   locate: d.stopHome.locate,
   scanHome: d.stopHome.scan,
@@ -1415,6 +1418,21 @@ export const STATES: State[] = [
   { screen: 'paradas', name: 'noite', night: true, stored: REGULAR },
   { screen: 'paradas', name: 'noite parada', night: true, stored: REGULAR, setup: `${savedBoard} return true;` },
   { screen: 'ruta', name: 'noite planificada', night: true, setup: `${planned} return true;` },
+  // «Now» at night keeps no line: the list says why, when the first leaves, and offers today's.
+  {
+    screen: 'linhas',
+    name: 'agora de noite',
+    phoneOnly: true,
+    night: true,
+    setup: `if (!press(byLabel(T.lineFilter))) return 'no filter button'; await pause(500);
+      const inSheet = all().filter((e) => e.closest('[role=dialog]'));
+      if (!press(inSheet.find((e) => (e.textContent || '').trim().startsWith(T.lineNow + ' ')))) return 'no «now» choice';
+      await pause(200);
+      if (!press(document.querySelector('[role=dialog] .btn-primary'))) return 'no button to show the lines';
+      await pause(500);
+      if (!document.querySelector('main').innerText.includes(T.lineNoneNow)) return 'the empty list does not say why';
+      return seeText(T.lineSeeToday) ? true : 'no way on to today';`,
+  },
 ];
 
 /* ------------------------------------------------------------------------------------- */

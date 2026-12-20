@@ -64,8 +64,9 @@ Clearing your browser's site data removes all of it. There is no copy anywhere e
 
 ## Your location
 
-The app asks for it in five places, and never without you pressing something:
-**"stops near me"**, **"use my GPS location"** in the route planner, **"my location"** on
+The app asks for it in six places, and never without you pressing something:
+**"stops near me"**, the **"near me"** filter of the lines' list, which reads it once to keep
+the lines with a stop within 400 m, **"use my GPS location"** in the route planner, **"my location"** on
 the map, which follows you until you press it again, the **arrival alarm** on a stop's
 board, and **"Vou nesta"** on a planned trip, which watches your position for the length
 of the ride so it can count the stops you have passed and tell you when to get off. Deny

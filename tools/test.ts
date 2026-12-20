@@ -46,7 +46,8 @@ import { RECENT_ROUTES, remembered, toggled } from '../src/hooks/useStoredList';
 import { SNAPSHOT_AFTER_MS, datedNotices, readSnapshot } from '../src/hooks/useServiceAlerts';
 import { readOperatorTimes } from '../src/hooks/useOperatorTimes';
 import { noticeLink } from '../src/utils/operatorNotices';
-import { atStop, changesNow, forecastEnd, matchStop, noticeOver, outlivedForecast, pastTimetable, readNoticeChanges, runsAt, runsUntil, serviceDay, setsOff, stopSkipper, underNotice } from '../src/utils/noticeChanges';
+import { atStop, changesNow, forecastEnd, matchStop, noticeOver, outlivedForecast, pastTimetable, readNoticeChanges, runsAt, runsUntil, serviceDay, setsOff, stopSkipper, underNotice, type NoticeChanges } from '../src/utils/noticeChanges';
+import { ALL_LINES, NEAR_LINE_RADIUS_M, filterLines, isFiltered, lineFacts } from '../src/utils/lineFilters';
 import { escapeHtml, plainText } from '../src/utils/html';
 import { lineBySlug, savedFromLink, savedLink, screenFromLink, tripSearch } from '../src/utils/links';
 import { badgeHtml } from '../src/components/Map/popupHtml';
@@ -6008,6 +6009,34 @@ ok('a line says what it runs through, not only where it ends', () => {
   }
   const campus = mainZones(BUS_LINES.find((l) => l.number === '1.1')!);
   assert(campus.includes('Campus USC') && campus.includes('O Ceao'), `1.1 runs through ${campus.join(', ')}`);
+});
+
+ok('the line filters keep what runs today, what the timetable has on the road, what is near and what a notice names', () => {
+  // The list once filtered by kind alone. On a Sunday eight lines do not run, and at night none
+  // is on the road: a filter that kept them would send the reader to a stop for nothing.
+  const sunday = lineFacts(BUS_LINES, new Date('2026-12-20T10:30:00'), [], null, null);
+  assert.equal(sunday.today.size, 16, 'lines running on a Sunday');
+  assert.equal(sunday.now.size, 10, 'lines with a run on the road on a Sunday at 10:30');
+  assert(!sunday.today.has('1.1') && sunday.today.has('1.2'), 'the 1.1 runs on weekdays only, the 1.2 every day');
+  const hospitalToday = filterLines(BUS_LINES, { ...ALL_LINES, when: 'today', category: 'hospital' }, sunday);
+  assert.deepEqual(hospitalToday.map((l) => l.id), ['1.2', '1.4', '4.1', '4.2', '5DS', '5ES', '5.2'], 'hospital lines on a Sunday');
+  const night = lineFacts(BUS_LINES, new Date('2026-12-21T23:45:00'), [], null, null);
+  assert.equal(filterLines(BUS_LINES, { ...ALL_LINES, when: 'now' }, night).length, 0, 'a line on the road at 23:45 on a weekday');
+  // Near: by A Tolda only its own three, nearest first; with no place yet, nothing is claimed near.
+  const tolda = BUS_STOPS.find((s) => s.name === 'A Tolda (UNED)')!;
+  const there = lineFacts(BUS_LINES, new Date('2026-12-21T10:30:00'), [], null, { lat: tolda.lat + 0.0012, lng: tolda.lng - 0.001 });
+  const near = filterLines(BUS_LINES, { ...ALL_LINES, near: true }, there);
+  assert.deepEqual(near.map((l) => l.id).sort(), ['11-Santa Comba', '3.1', '3.2'], 'lines near A Tolda');
+  assert(near.every((l) => there.near!.get(l.id)!.walkMeters <= NEAR_LINE_RADIUS_M), 'a line kept as near past the radius');
+  assert.equal(filterLines(BUS_LINES, { ...ALL_LINES, near: true }, sunday).length, 0, 'lines kept as near with no location');
+  // A notice's own section names the 7; a change read out of one names the 12. The standing note on
+  // the old town's terminus is no notice in force and names nothing here.
+  const notice = { id: 'n', title: '', severity: 'warning' as const, linesAffected: [], date: '', description: '', active: true, sections: [{ heading: 'Línea 7', lines: ['7'], paragraphs: [] }] };
+  const changes = { days: [], lines: [{ line: '12', closed: [], moved: [] }], general: [] } as unknown as NoticeChanges;
+  const named = lineFacts(BUS_LINES, new Date('2026-12-21T10:30:00'), [notice], changes, null);
+  assert.deepEqual([...named.notices].sort(), ['12', '7'], 'lines a notice names');
+  assert.equal(lineFacts(BUS_LINES, new Date('2026-12-21T10:30:00'), [], null, null).notices.size, 0, 'lines with a notice when none is in force');
+  assert(!isFiltered(ALL_LINES) && isFiltered({ ...ALL_LINES, notices: true }), 'filtered or not');
 });
 
 ok('the planner answers the same across the worker as on the page', () => {

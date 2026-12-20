@@ -8571,3 +8571,31 @@ Parte do paquete dunha man (punto 5: R1 e R3), na rama `claude/ruta-mapa-da8023`
   arriba, os mesmos ca antes.
 - **Proposta, sen facer:** catro filtros novos na lista de liñas (Hoxe, Agora segundo horario, Preto de
   min e Con avisos), maquetados con cifras reais; á espera do dono.
+
+## Rolda 130: a lista de liñas fíltrase por cando, tipo, preto e avisos — 20 de decembro de 2026
+
+- **Catro filtros novos, maquetados antes con cifras reais e escollidos así polo dono.** O tipo xa
+  estaba; súmanse «Cando» (Todas / Hoxe / Agora), «Preto de min» e «Con avisos», e combínanse.
+  A lóxica vai en `src/utils/lineFilters.ts`, pura: «Hoxe» é `lineRunsOn` do día, «Agora» as
+  liñas con algún bus de `getScheduledBuses`, é dicir **segundo o horario**, e así o di a lista
+  («agora, segundo o horario»); «Preto de min» é `getNearbyLines` a 400 m, os mesmos que as
+  «outras liñas preto» do taboleiro; «Con avisos», as que nomea unha sección dun aviso fresco do
+  operador ou un cambio lido del para hoxe. A nota fixa da cabeceira da Muralla (7, 8, 9 e 12)
+  non conta: non é un aviso en vigor, e deixaría o filtro sempre nas mesmas catro.
+- **Cada opción di cantas liñas deixaría** co resto escollido e coa busca escrita; o botón da
+  folla, «Ver N liñas». Comprobado coas funcións da app: un domingo ás 10:30 Hoxe 16 e Agora 10,
+  hospital hoxe 7 (1.2, 1.4, 4.1, 4.2, 5DS, 5ES, 5.2); un luns ás 23:45 Agora 0; preto da Tolda
+  3 (3.1, 3.2, 11-Santa Comba). Unha comprobación nova garda iso.
+- **Agora sen ningunha:** a lista di por que, cando sae o primeiro bus se a rede enteira está
+  parada (a frase da faixa de noite, co ~ se a hora é calculada), e leva a «Hoxe». Preto de min
+  pide a ubicación no toque; negada, o interruptor apágase e dío, sen lugar adiviñado. Cada fila
+  leva entón a distancia a pé estimada e a parada máis próxima no canto da cadencia.
+- **O botón da fila de abaixo leva un só nome.** Con dous, «Hoxe · Hospital HULA» apertaba o
+  buscador ata «Buscar líne»; con dous ou máis di «Filtros · N», e o seu nome e a liña sobre a
+  lista din cales. As fichas levaban o número pegado no nome («Hoy16»): agora van nun só texto.
+  Os dous interruptores da folla eran caixas de 20×20 px (a barra da casa avisou en catro estados):
+  agora a fila enteira é o botón (`role="switch"`), de 62 e 46 px de alto. No ordenador, nunha
+  soa banda a columna da lista escondía o tipo, «Preto de min» e os avisos tras o bordo; agora
+  cada grupo baixa enteiro á liña seguinte.
+- **Auditoría:** estado novo «agora de noite» (03:00): a lista baleira ten que dicir por que e
+  ofrecer as de hoxe. PRIVACY.md pasa de cinco a seis sitios onde se pide a ubicación.

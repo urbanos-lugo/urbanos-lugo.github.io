@@ -8,9 +8,12 @@ import { NOTICE_LANG, namesLine } from '../utils/operatorNotices';
 import { atStop, changesNow, runsUntil, type NoticeChanges } from '../utils/noticeChanges';
 import { BUS_LINES, BUS_STOPS, poleCode, stopById } from '../data/transitData';
 import { busStopsInOrder, getScheduledBuses } from '../utils/vehicles';
-import { directionBoardingAt } from '../utils/arrivals';
+import { directionBoardingAt, networkAtRest } from '../utils/arrivals';
+import { ALL_LINES, NEAR_LINE_RADIUS_M, filterLines, isFiltered, lineFacts, type LineFilter } from '../utils/lineFilters';
+import { EmptyState } from './ui/EmptyState';
+import { SectionLabel } from './ui/SectionLabel';
 import { buildRuns, callsAt, dayKind, formatMinutes, isHoliday, minutesNow, nextRunAt, scheduledDuration, type ScheduledRun } from '../utils/schedule';
-import { daysLabel, directionLabel, frequencyLabel } from '../utils/serviceLabels';
+import { dayWord, daysLabel, directionLabel, frequencyLabel } from '../utils/serviceLabels';
 import { MAX_QUERY_LENGTH, matchesQuery } from '../utils/searchUtils';
 import { BackButton, ChoiceChip, IconButton, Notice, NoticeDisclosure, SaveStar, Segmented, asTyped } from './ui/controls';
 import { Pane } from './ui/Pane';
@@ -71,6 +74,24 @@ function Fact({ icon: Icon, label, children, title }: { icon: typeof Clock; labe
 }
 
 /**
+ * A filter that is on or off, in the sheet: the whole row is the target, its box drawn like a chip
+ * that is pressed, and the line under it says what it keeps. A checkbox was a 20 px target.
+ */
+function FilterSwitch({ on, onToggle, label, warn = false, children }: { on: boolean; onToggle: () => void; label: string; warn?: boolean; children: ReactNode }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} onClick={onToggle} className="flex min-h-tap w-full items-center gap-3 py-1 text-left">
+      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-tag border ${on ? 'border-ink bg-ink text-bg' : 'border-edge'}`} aria-hidden="true">
+        {on && <Check className="h-3.5 w-3.5" />}
+      </span>
+      <span className="text-body font-semibold text-ink">
+        {label}
+        <span className={`block text-label font-normal ${warn ? 'text-warn-ink' : 'text-ink-3'}`}>{children}</span>
+      </span>
+    </button>
+  );
+}
+
+/**
  * How many buses the timetable puts on the line now. In the list's dense row the number alone,
  * the sentence said to a screen reader, and it never shrinks; on the line's page the sentence,
  * among the header's tags.
@@ -95,8 +116,32 @@ function RunningBuses({ count, compact = false }: { count: number; compact?: boo
 export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBack, backTo, onSelectStop, onViewLineOnMap, favoriteLineIds = [], onToggleFavoriteLine, notices = [], changes = null, onOpenAlerts, visible = true, onOpenFavorites, savedCount }: LinesViewProps) {
   const t = useT();
   const lang = useLang();
-  const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [filter, setFilter] = useState<LineFilter>(ALL_LINES);
   const [searchQuery, setSearchQuery] = useState('');
+  /** Where the phone said it was, for «near me»: asked in the tap that turns it on, and kept on the device. */
+  const [here, setHere] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [nearError, setNearError] = useState<string | null>(null);
+  const setNear = (on: boolean) => {
+    setNearError(null);
+    if (!on) return setFilter((f) => ({ ...f, near: false }));
+    if (!navigator.geolocation) return setNearError(t.stopHome.unavailable);
+    setFilter((f) => ({ ...f, near: true }));
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setHere({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setLocating(false);
+      },
+      () => {
+        // No guessed place in its stead: distances the phone never measured would be worse than none.
+        setFilter((f) => ({ ...f, near: false }));
+        setNearError(t.stopHome.denied);
+        setLocating(false);
+      },
+      { timeout: 8000 },
+    );
+  };
   /** The phone's sheets, from the row above the tabs: the kind of line shown, and a line's actions. */
   const [filterOpen, setFilterOpen] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -115,20 +160,47 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
   const setDirectionIndex = (index: number) => setChosenDirection({ opening, index });
 
   const deferredQuery = useDeferredValue(searchQuery.trim());
-  const visibleLines = useMemo(
+  const searched = useMemo(
     () =>
       BUS_LINES.filter(
         // A neighbourhood finds the lines with a stop in it: "Fingoi" names none of the lines that serve it.
         (line) =>
-          (categoryFilter === 'all' || line.category === categoryFilter) &&
-          (!deferredQuery ||
-            matchesQuery(line.number, deferredQuery) ||
-            matchesQuery(line.name, deferredQuery) ||
-            matchesQuery(line.description, deferredQuery) ||
-            lineZones(line).some(({ zone }) => matchesQuery(zone, deferredQuery))),
+          !deferredQuery ||
+          matchesQuery(line.number, deferredQuery) ||
+          matchesQuery(line.name, deferredQuery) ||
+          matchesQuery(line.description, deferredQuery) ||
+          lineZones(line).some(({ zone }) => matchesQuery(zone, deferredQuery)),
       ),
-    [categoryFilter, deferredQuery],
+    [deferredQuery],
   );
+  // Once a minute, not on every tick of the drawn positions: what runs now changes by the minute.
+  const minute = Math.floor(now.getTime() / 60000);
+  const facts = useMemo(() => lineFacts(BUS_LINES, now, notices, changes, here), [minute, notices, changes, here]);
+  const visibleLines = useMemo(() => filterLines(searched, filter, facts), [searched, filter, facts]);
+  /** How many lines a choice would leave, with the rest as chosen: the number beside it. */
+  const countWith = (patch: Partial<LineFilter>) => filterLines(searched, { ...filter, ...patch }, facts).length;
+  const filterParts = [
+    filter.when !== 'all' && t.lines.when[filter.when],
+    filter.category !== 'all' && categoryLabel(filter.category),
+    filter.near && t.lines.near,
+    filter.notices && t.lines.withNotices,
+  ].filter((part): part is string => !!part);
+  const noticeLines = BUS_LINES.filter((line) => facts.notices.has(line.id)).map((line) => line.number);
+  const whenChips = (['all', 'today', 'now'] as const).map((when) => (
+    <ChoiceChip key={when} on={filter.when === when} onClick={() => setFilter({ ...filter, when })}>
+      {/* One run of text, so the count is a word of the chip's name, «Hoy 16», not «Hoy16». */}
+      <span>
+        {t.lines.when[when]} <span className="tnum font-normal">{countWith({ when })}</span>
+      </span>
+    </ChoiceChip>
+  ));
+  const kindChips = ['all', ...CATEGORIES].map((category) => (
+    <ChoiceChip key={category} on={filter.category === category} onClick={() => setFilter({ ...filter, category })}>
+      <span>
+        {categoryLabel(category)} <span className="tnum font-normal">{countWith({ category })}</span>
+      </span>
+    </ChoiceChip>
+  ));
 
   // The selector can point past the end after a line with fewer directions is chosen.
   const directionIdx = currentLine.directions[directionIndex] ? directionIndex : 0;
@@ -237,14 +309,26 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
               </SectionTitle>
             </div>
 
-            {/* On a phone the field and the kind are in the row above the tabs, where the thumb is:
-                here, under the title, they were the top quarter's eight controls. */}
-            <div className="chip-rail pb-2 max-lg:hidden">
-              {['all', ...CATEGORIES].map((category) => (
-                <ChoiceChip key={category} on={categoryFilter === category} onClick={() => setCategoryFilter(category)}>
-                  {categoryLabel(category)}
+            {/* On a phone the field and the filters are in the row above the tabs, where the thumb is:
+                here, under the title, they were the top quarter's eight controls. Each group wraps as a
+                whole: one rail in the list's column hid the kinds, «near me» and the notices past its edge. */}
+            <div className="flex flex-wrap gap-x-4 gap-y-2 max-lg:hidden">
+              <div role="group" aria-label={t.lines.whenTitle} className="flex flex-wrap gap-1.5">
+                {whenChips}
+              </div>
+              <div role="group" aria-label={t.lines.kindTitle} className="flex flex-wrap gap-1.5">
+                {kindChips}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <ChoiceChip on={filter.near} onClick={() => setNear(!filter.near)}>
+                  {t.lines.near}
                 </ChoiceChip>
-              ))}
+                <ChoiceChip on={filter.notices} onClick={() => setFilter({ ...filter, notices: !filter.notices })}>
+                  <span>
+                    {t.lines.withNotices} <span className="tnum font-normal">{facts.notices.size}</span>
+                  </span>
+                </ChoiceChip>
+              </div>
             </div>
 
             <input
@@ -279,23 +363,45 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
                   <Star className={`h-4.5 w-4.5 stroke-filled ${savedCount > 0 ? 'text-warn-ink' : ''}`} fill={savedCount > 0 ? 'currentColor' : 'none'} aria-hidden="true" />
                 </button>
               </div>
-              <DockButton icon={Funnel} label={`${t.lines.filter}: ${categoryLabel(categoryFilter)}`} text={categoryLabel(categoryFilter)} expanded={filterOpen} onClick={() => setFilterOpen(true)} />
+              {/* One choice fits the button; with two, «Hoy · Hospital HULA» squeezed the field to «Buscar líne»,
+                  so two or more say only how many, and its name and the line over the list say which. */}
+              <DockButton
+                icon={Funnel}
+                label={`${t.lines.filter}: ${filterParts.length ? filterParts.join(', ') : categoryLabel('all')}`}
+                text={!filterParts.length ? categoryLabel('all') : filterParts.length === 1 ? filterParts[0] : t.lines.filtersCount(filterParts.length)}
+                expanded={filterOpen}
+                onClick={() => setFilterOpen(true)}
+              />
             </Dock>
             {filterOpen && (
               <Sheet modal label={t.lines.filter} title={t.lines.filter} closeLabel={t.menu.close} onClose={() => setFilterOpen(false)}>
-                <div className="flex flex-wrap gap-2 px-3.5 py-3">
-                  {['all', ...CATEGORIES].map((category) => (
-                    <ChoiceChip
-                      key={category}
-                      on={categoryFilter === category}
-                      onClick={() => {
-                        setCategoryFilter(category);
-                        setFilterOpen(false);
-                      }}
-                    >
-                      {categoryLabel(category)}
-                    </ChoiceChip>
-                  ))}
+                <div className="space-y-3 px-3.5 py-3">
+                  <div role="group" aria-label={t.lines.whenTitle}>
+                    <SectionLabel quiet className="mb-2">
+                      {t.lines.whenTitle}
+                    </SectionLabel>
+                    <div className="flex flex-wrap gap-2">{whenChips}</div>
+                  </div>
+                  <div role="group" aria-label={t.lines.kindTitle}>
+                    <SectionLabel quiet className="mb-2">
+                      {t.lines.kindTitle}
+                    </SectionLabel>
+                    <div className="flex flex-wrap gap-2">{kindChips}</div>
+                  </div>
+                  <div className="rule-above">
+                    <FilterSwitch on={filter.near} onToggle={() => setNear(!filter.near)} label={t.lines.near} warn={!!nearError}>
+                      {locating ? t.planner.locating : (nearError ?? t.lines.nearHint(NEAR_LINE_RADIUS_M))}
+                    </FilterSwitch>
+                    <p role="status" className="sr-only">
+                      {locating ? t.planner.locating : nearError}
+                    </p>
+                  </div>
+                  <FilterSwitch on={filter.notices} onToggle={() => setFilter({ ...filter, notices: !filter.notices })} label={t.lines.withNotices}>
+                    {t.lines.withNoticesHint(noticeLines)}
+                  </FilterSwitch>
+                  <button type="button" className="btn btn-primary btn-lg w-full" onClick={() => setFilterOpen(false)}>
+                    {t.lines.showLines(visibleLines.length)}
+                  </button>
                 </div>
               </Sheet>
             )}
@@ -303,8 +409,61 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
             {/* No scroll box of its own: on a phone the page scrolls, on a desktop the column
                 does, and a 520 px box inside either was a scroll within a scroll -- and left a
                 gap under it on a tablet. */}
+            {nearError && (
+              <p role="status" className="text-label text-warn-ink max-lg:hidden">
+                {nearError}
+              </p>
+            )}
+            {isFiltered(filter) && (
+              <div className="flex flex-wrap items-center justify-between gap-x-3">
+                <p className="text-label text-ink-2">
+                  <span className="font-bold text-ink">{t.lines.count(visibleLines.length)}</span>
+                  {[
+                    filter.when === 'now' ? t.lines.nowScope : filter.when === 'today' && t.lines.when.today,
+                    filter.category !== 'all' && categoryLabel(filter.category),
+                    filter.near && t.lines.nearScope(NEAR_LINE_RADIUS_M),
+                    filter.notices && t.lines.withNotices,
+                  ]
+                    .filter(Boolean)
+                    .map((part) => ` · ${part}`)}
+                </p>
+                <button type="button" className="link" onClick={() => setFilter(ALL_LINES)}>
+                  {t.lines.clearFilters}
+                </button>
+              </div>
+            )}
+            {!visibleLines.length && isFiltered(filter) && (
+              <EmptyState>
+                {filter.near && !here ? (
+                  <p className="text-body text-ink-2">{t.planner.locating}</p>
+                ) : filter.when === 'now' && countWith({ when: 'today' }) > 0 ? (
+                  // Nothing on the road for these lines by the timetable: when the first leaves, if the
+                  // whole network is resting, and a way on to today's, rather than a bare empty list.
+                  (() => {
+                    const rest = networkAtRest(now);
+                    return (
+                      <>
+                        <p className="text-body font-semibold text-ink">{t.lines.noneNow}</p>
+                        {rest.atRest && rest.firstBus && <p className="mt-1 text-label text-ink-2">{t.nightBanner.closed(rest.firstBus, dayWord(lang, rest.daysAhead, now))}</p>}
+                        <button type="button" className="btn mt-3 w-full border border-edge" onClick={() => setFilter({ ...filter, when: 'today' })}>
+                          {t.lines.seeToday}
+                        </button>
+                      </>
+                    );
+                  })()
+                ) : (
+                  <>
+                    <p className="text-body text-ink-2">{filter.near ? t.lines.noneNear(NEAR_LINE_RADIUS_M) : t.lines.noneMatch}</p>
+                    <button type="button" className="link" onClick={() => setFilter(ALL_LINES)}>
+                      {t.lines.clearFilters}
+                    </button>
+                  </>
+                )}
+              </EmptyState>
+            )}
             <div className="space-y-2">
               {visibleLines.map((line) => {
+                const near = filter.near ? facts.near?.get(line.id) : undefined;
                 const isCurrent = currentLine.id === line.id;
                 const running = buses.filter((b) => b.lineId === line.id).length;
                 const parts = line.name.split(' - ');
@@ -342,9 +501,19 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
                         </div>
                         {/* Wrapping: at 200% text the frequency and the running-bus badge, both shrink-0, ran 42 px past a 390 px phone and made the page scroll sideways. */}
                         <div className="text-label text-ink-2 mt-0.5 flex min-w-0 flex-wrap items-center gap-2">
-                          <span className="shrink-0">{frequencyLabel(line, lang)}</span>
-                          <span className="shrink-0">&bull;</span>
-                          <span>{daysLabel(line, lang)}</span>
+                          {near ? (
+                            // Near the reader, how far its nearest stop is and which: what the filter was asked for.
+                            // One run of text: as three pieces the stop went under, leaving the bullet hanging.
+                            <span>
+                              <span className="tnum font-semibold">{t.common.walkDistance(near.walkMeters)}</span> &bull; {near.nearestStop.name}
+                            </span>
+                          ) : (
+                            <>
+                              <span className="shrink-0">{frequencyLabel(line, lang)}</span>
+                              <span className="shrink-0">&bull;</span>
+                              <span>{daysLabel(line, lang)}</span>
+                            </>
+                          )}
                           {running > 0 && <RunningBuses count={running} compact />}
                         </div>
                       </div>
