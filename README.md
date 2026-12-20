@@ -1977,7 +1977,7 @@ Non é un deseño estirado: son dous caparazóns sobre o mesmo código.
 que se toca vai abaixo, ao alcance do polgar. Enriba das pestanas, unha cápsula co buscador
 único (paradas, liñas, sitios, portais e as pantallas da app) e a ★ dos gardados, que abren
 nunha folla desde abaixo; nada rola por debaixo dela, e un degradado suave marca onde remata
-a pantalla. Ao rolar cara abaixo encóllese en «Buscar». Ao escribir, as pestanas apártanse e
+a pantalla. Ao escribir, as pestanas apártanse e
 as filas soben desde o campo, co mellor resultado xusto ao seu carón: a tecla «Buscar» do
 teclado abre esa fila, e «hula» e a tecla levan ao taboleiro cun toque e sen escoller nada;
 cun teclado físico, ↓ e ↑ percorren as filas, aquí e nos dous campos de Ruta. O lector do QR
@@ -1987,7 +1987,7 @@ con Avisos, Tarifas, Axustes e o idioma. Lista ou detalle, nunca os dous apertad
 
 Cada pantalla pon a súa propia fila enriba das pestanas. No taboleiro, a lupa, «Próximas /
 Por liña» e ⋯, cunha folla con Gardar, Mapa, Como chegar, Baixar aquí e Compartir; en Liñas, o
-buscador de liñas, a ★ e o filtro («Todas»); na páxina dunha liña, a lupa e ⋯ (Gardar,
+buscador de liñas, a ★ e o filtro («Todas»); na páxina dunha liña, a cápsula e ⋯ (Gardar,
 Compartir, Ver percorrido no mapa); no mapa, a cápsula e «Liñas e capas», que leva os números
 das liñas escollidas; en Ruta, ningunha: os dous campos da folla son a busca, e a cápsula deixaba
 dous campos de texto a un polgar de distancia, o seu e o «A onde vas?». Nunca dous botóns de máis opcións xuntos. Toda folla

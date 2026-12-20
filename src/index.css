@@ -320,7 +320,6 @@
   --spacing-tap: 2.75rem;
   --spacing-tap-bar: 44px;
   --spacing-bar-field: 46px;  /* the search field and the buttons beside it: the floor and two borders */
-  --spacing-capsule-fold: 9.5rem; /* the phone's search folded to «Buscar» and its star while the page scrolls down */
   --spacing-dock-fade: 1.5rem;    /* the page fading out above the phone's search row */
   --spacing-tab: 60px;        /* a tab in the bottom bar, aimed at without looking */
   --spacing-row-departure: 52px; /* a departure row in the map's stop sheet */

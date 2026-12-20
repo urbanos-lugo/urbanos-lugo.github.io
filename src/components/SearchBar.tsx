@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { History, Landmark, MapPin, Navigation, QrCode, Search, Star, X, type LucideIcon } from 'lucide-react';
 import { BUS_LINES, poleCode } from '../data/transitData';
@@ -19,7 +19,7 @@ import { sideBySide } from '../hooks/useTabRoute';
 
 /**
  * How the search shows on a phone, below the screen it serves: the whole capsule; a round 🔍
- * that opens it, where the screen's own controls need the row (a board, a line); or nothing,
+ * that opens it, where the screen's own controls need the row (a board); or nothing,
  * where the screen puts a field of its own there (the lines' list). From lg up it is always the
  * field in the bar at the top.
  */
@@ -30,10 +30,6 @@ interface SearchBarProps {
   /** The rows are open: a phone hides its tabs while the keyboard is up. Held by the app, so the tabs go in the same frame. */
   open: boolean;
   onOpen: (open: boolean) => void;
-  /** What scrolls under it, so the capsule folds while the page goes down. */
-  scroller: RefObject<HTMLElement | null>;
-  /** The tab on show: a new one starts unfolded. */
-  tab: Tab;
   /** The slot for the screen's own controls beside the capsule (ui/Dock). */
   onDock: (slot: HTMLElement | null) => void;
   onSelectStop: (stop: BusStop) => void;
@@ -53,8 +49,6 @@ interface SearchBarProps {
   used: Used;
 }
 
-/** A move smaller than this is the finger resting, not the page going up or down. */
-const FOLD_STEP_PX = 24;
 /** Between the top of the rows and the top of the screen, on a phone. */
 const ROWS_GAP_PX = 8;
 
@@ -98,7 +92,7 @@ const Row = ({ onClick, children }: { onClick: () => void; children: ReactNode }
  * on a phone, a capsule in the row above the tabs, where the thumb is: the rows open upward, the
  * best one next to the field, and the screen's own controls share the row (ui/Dock).
  */
-export function SearchBar({ mode, open, onOpen: setOpen, scroller, tab, onDock, onSelectStop, onSelectLine, onSelectPlace, onShowPlace, placesOnMap = false, onOpenQrScanner, onOpenFavorites, savedCount, onOpenTab, used }: SearchBarProps) {
+export function SearchBar({ mode, open, onOpen: setOpen, onDock, onSelectStop, onSelectLine, onSelectPlace, onShowPlace, placesOnMap = false, onOpenQrScanner, onOpenFavorites, savedCount, onOpenTab, used }: SearchBarProps) {
   const t = useT();
   const [query, setQuery] = useState('');
   const boxRef = useRef<HTMLElement>(null);
@@ -132,24 +126,6 @@ export function SearchBar({ mode, open, onOpen: setOpen, scroller, tab, onDock, 
       document.removeEventListener('keydown', escape);
     };
   }, [open, mode]);
-
-  // Folded to «Buscar» while the page goes down, whole again as soon as it comes back up: the
-  // reader is reading then, and the capsule need not take the row's width. A new tab starts whole.
-  const [folded, setFolded] = useState(false);
-  useEffect(() => setFolded(false), [tab]);
-  useEffect(() => {
-    const page = scroller.current;
-    if (!page) return;
-    let last = page.scrollTop;
-    const onScroll = () => {
-      const top = page.scrollTop;
-      if (Math.abs(top - last) < FOLD_STEP_PX) return;
-      setFolded(top > last && top > FOLD_STEP_PX);
-      last = top;
-    };
-    page.addEventListener('scroll', onScroll, { passive: true });
-    return () => page.removeEventListener('scroll', onScroll);
-  }, []);
 
   const q = query.trim();
   const showRows = open && q.length > 0;
@@ -263,7 +239,7 @@ export function SearchBar({ mode, open, onOpen: setOpen, scroller, tab, onDock, 
         )}
         {/* The buttons in the bar are sized in px like the bar itself: in rem they doubled with
             the type inside a 46 px bar, and at 200% the QR button was pushed half out of it. */}
-        <div className={`capsule flex-1 gap-2.5 pl-3 transition-[max-width] duration-move ease-enter ${folded && mode === 'full' && !open ? 'max-lg:max-w-capsule-fold' : 'max-lg:max-w-full'} ${phone}`}>
+        <div className={`capsule flex-1 gap-2.5 pl-3 ${phone}`}>
           <Search className="h-4.5 w-4.5 shrink-0 text-ink-3" aria-hidden="true" />
           <input
             ref={inputRef}
@@ -287,7 +263,7 @@ export function SearchBar({ mode, open, onOpen: setOpen, scroller, tab, onDock, 
               else e.currentTarget.blur();
             }}
             maxLength={MAX_QUERY_LENGTH}
-            placeholder={folded && mode === 'full' && !open ? t.search.fold : t.search.placeholder}
+            placeholder={t.search.placeholder}
             aria-label={t.search.placeholder}
             className="h-full min-w-0 flex-1 bg-transparent text-body text-ink outline-hidden placeholder:text-ink-3"
           />
