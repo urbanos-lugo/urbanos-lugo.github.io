@@ -8531,6 +8531,20 @@ Parte do paquete dunha man (punto 5: R1 e R3), na rama `claude/ruta-mapa-da8023`
   - Sobre o mapa, as dúas últimas rutas e «N rutas máis» para o resto (o mesmo botón que «N opcións máis»
     na resposta): con catro gardadas, ao mapa quedábanlle uns 240 px dun teléfono de 812, e agora uns 295.
     Estados de Ruta, 0 achados WCAG; viaxes de Ruta, 0; 222 comprobacións.
+- **As dúas auditorías do remate:**
+  - impeccable: o detector, sobre o código e sobre Ruta servida (teléfono 390×844 e escritorio, a resposta
+    incluída), dá un só achado, «card inside card», na caixa dos dous campos dentro da folla: un grupo de
+    campos, non unha tarxeta, e xa así antes do remodelado. Sen emoticonas nos ficheiros de Ruta nin nos
+    dicionarios. A franxa da opción escollida e o desenfoque da barra de «Saír da viaxe» veñen das roldas
+    de tokens, non deste remodelado, e marcan un estado; quedan.
+  - O único fallo saíu das fotos: o encadre do mapa da viaxe non deixaba sitio á esquerda, onde baixaron
+    «Ampliar o mapa» e «A miña posición» no teléfono, e a bordo o botón tapaba o comezo da viaxe e o punto
+    do lector. `RouteMap.tsx` dálle á esquerda a mesma marxe que á barra do zoom; fotografado de novo a
+    bordo e na resposta a 375 e 320 px, sen nada tapado.
+  - Accesibilidade, á man e no teléfono: a orde do tabulador en Ruta segue a da pantalla e nada enfocado
+    queda tapado; o botón da hora le «Cuándo Ahora» na árbore de accesibilidade de Chrome e di se está
+    aberto; o modo alfiler é un diálogo que anuncia a dirección baixo o alfiler, move o mapa coas frechas
+    e con Escape volve ao botón que o abriu.
 - **Queda:** o teclado, o `showPicker` da hora e manter premido nun teléfono de verdade (Firefox Android
-  co uBlock, e un iPhone); as auditorías de impeccable e de accesibilidade pedidas para cando remate o
-  remodelado.
+  co uBlock, e un iPhone). Co modo «Saír ás» o botón da hora aperta o campo de orixe e o texto de axuda
+  queda cortado («Escribe unha rúa, praz…»).

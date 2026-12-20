@@ -39,9 +39,11 @@ interface RouteMapProps {
   className?: string;
 }
 
-/** Room the fit leaves around the trip: more at the top, where the "Paso a paso" chip sits, and clear of the zoom bar and the attribution. */
+/** Room the fit leaves around the trip: more at the top, clear of the zoom bar on the right, of the
+    enlarge and locate buttons on the left (low on a phone: with the left edge bare, «Ampliar o mapa»
+    covered the trip's start and the reader's dot on board) and of the attribution. */
 const FIT = {
-  padding: { top: DRAW.fit.tripTop, left: DRAW.fit.trip, bottom: DRAW.fit.trip + DRAW.fit.credit, right: DRAW.fit.trip + DRAW.fit.zoomBar },
+  padding: { top: DRAW.fit.tripTop, left: DRAW.fit.trip + DRAW.fit.zoomBar, bottom: DRAW.fit.trip + DRAW.fit.credit, right: DRAW.fit.trip + DRAW.fit.zoomBar },
   maxZoom: 15,
   linear: true,
 };
