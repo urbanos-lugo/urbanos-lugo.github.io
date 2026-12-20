@@ -46,7 +46,7 @@ export const es: Dict = {
     watchLeadNote: 'Lo que falta cuando suena el aviso de una salida.',
     minutes: (n: number) => `${n} min`,
     nightBanner: 'Aviso de noche sin servicio',
-    nightBannerNote: 'Arriba de Paradas, cuando ya no hay buses.',
+    nightBannerNote: 'Arriba en la pantalla, cuando ya no hay buses.',
     show: 'Mostrar',
     hide: 'Ocultar',
     saved: 'Lo guardado en este móvil',
@@ -653,6 +653,7 @@ export const es: Dict = {
     watchHint: (minutes: number) => `Te avisa cuando falten ${minutes} minutos para que llegue este bus.`,
     watchFired: (line: string, eta: number, stop: string) =>
       `Según el horario, la línea ${line} llega en ${eta} min a "${stop}".`,
+    watchElsewhere: (stops: string[]) => `Aviso de salida activo en ${stops.join(', ')}.`,
     watchForeground:
       'Los avisos solo suenan con esta pantalla abierta: una página web no puede despertarse en segundo plano.',
     alarmCta: 'Avisarme antes de bajar aquí',

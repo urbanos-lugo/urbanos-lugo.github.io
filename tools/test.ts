@@ -6037,6 +6037,16 @@ ok('the line filters keep what runs today, what the timetable has on the road, w
   assert.deepEqual([...named.notices].sort(), ['12', '7'], 'lines a notice names');
   assert.equal(lineFacts(BUS_LINES, new Date('2026-12-21T10:30:00'), [], null, null).notices.size, 0, 'lines with a notice when none is in force');
   assert(!isFiltered(ALL_LINES) && isFiltered({ ...ALL_LINES, notices: true }), 'filtered or not');
+  // Explicit scheduledBuses keeps «now» in lockstep with the list's RunningBuses count.
+  const synced = lineFacts(BUS_LINES, new Date('2026-12-21T23:45:00'), [], null, null, [{ lineId: '1.2' }]);
+  assert.deepEqual(filterLines(BUS_LINES, { ...ALL_LINES, when: 'now' }, synced).map((l) => l.id), ['1.2'], 'explicit scheduledBuses ignored');
+  // Line 11 has multiple variants; linesByNumber keeps its number once for chips and notice summaries.
+  const elevens = BUS_LINES.filter((l) => l.number === '11').map((l) => l.id);
+  assert(elevens.length > 1, 'expected multiple line 11 variants');
+  assert.deepEqual(linesByNumber(elevens).map((l) => l.number), ['11'], 'line 11 variants were not deduplicated by number');
+  // A stop without a printed QR token carries an internal code that must never reach PoleCode.
+  const unprinted = BUS_STOPS.find((s) => !s.officialToken && s.code);
+  assert(unprinted && poleCode(unprinted) === null, 'poleCode returned an internal stop code');
 });
 
 ok('the planner answers the same across the worker as on the page', () => {

@@ -165,6 +165,7 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
   /** Set at the pole the reader already stands at: how far it is, said instead of a ring. */
   const [alarmNear, setAlarmNear] = useState<number | null>(null);
   const [bellPressedAt, setBellPressedAt] = useState<string | null>(null);
+  const headerRef = useRef<HTMLElement>(null);
   const alarmRef = useRef<AlarmHandle | null>(null);
   const alarmHere = alarmStop?.id === selectedStop.id;
   const stopAlarm = () => {
@@ -420,7 +421,7 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
       <BackButton label={backTo === 'plan' ? t.planner.backToAnswer : backTo === 'map' ? t.map.backToMap : t.arrivals.back} onClick={onBack} className="mb-1" />
 
       {/* The actions under the name at every width: captioned, beside it they took the name's room. */}
-      <header className="flex flex-col gap-3 border-b border-line pb-4">
+      <header ref={headerRef} className="flex flex-col gap-3 border-b border-line pb-4">
         <div className="min-w-0">
           <h2 className="screen-title">{selectedStop.name}</h2>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
@@ -480,7 +481,12 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
             ) : alarmNear !== null ? (
               t.arrivals.alarmAlreadyHere(alarmNear)
             ) : alarmStop && alarmFired ? (
-              <span className="font-semibold">{t.arrivals.alarmFired(alarmStop.name)}</span>
+              <span className="flex flex-wrap items-center justify-between gap-x-3">
+                <span className="font-semibold">{t.arrivals.alarmFired(alarmStop.name)}</span>
+                <button type="button" onClick={stopAlarm} className="link min-h-tap">
+                  {t.arrivals.alarmOff}
+                </button>
+              </span>
             ) : alarmStop && !alarmHere ? (
               <span className="flex flex-wrap items-center justify-between gap-x-3">
                 <span>{t.arrivals.alarmElsewhere(alarmStop.name, ALARM_RADIUS_M)}</span>
@@ -547,6 +553,7 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
               onClick={afterClosing(() => {
                 setBellPressedAt(selectedStop.id);
                 toggleAlarm();
+                headerRef.current?.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
               })}
             />
             <SheetItem icon={link.copied ? Check : Share2} label={link.copied ? t.arrivals.copied : link.viaSheet ? t.arrivals.shareSheet : t.arrivals.share} iconClassName={link.copied ? 'anim-tick-in text-official stroke-bold' : ''} onClick={shareStop} />
@@ -702,7 +709,22 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
           className="mx-3 mb-3"
         />
       </Disclosure>
-      {watches.length > 0 && <Notice className="mt-3">{t.arrivals.watchForeground}</Notice>}
+      {watches.length > 0 && (() => {
+        const otherWatchStops = [...new Set(watches.filter((w) => w.stop.id !== selectedStop.id).map((w) => w.stop.name))];
+        return (
+          <Notice className="mt-3">
+            {otherWatchStops.length > 0 && (
+              <span className="mb-1 flex flex-wrap items-center justify-between gap-x-3">
+                <span>{t.arrivals.watchElsewhere(otherWatchStops)}</span>
+                <button type="button" onClick={() => setWatches((prev) => prev.filter((w) => w.stop.id === selectedStop.id))} className="link min-h-tap">
+                  {t.arrivals.alarmOff}
+                </button>
+              </span>
+            )}
+            {t.arrivals.watchForeground}
+          </Notice>
+        );
+      })()}
 
       {/* Drawn above the question it serves: the other poles nearby are how you tell which one is yours. */}
       <section className="rule-above mt-4">

@@ -19,11 +19,11 @@ import { sideBySide } from '../hooks/useTabRoute';
 
 /**
  * How the search shows on a phone, below the screen it serves: the whole capsule; a round 🔍
- * that opens it, where the screen's own controls need the row (a board); or nothing,
- * where the screen puts a field of its own there (the lines' list). From lg up it is always the
- * field in the bar at the top.
+ * that opens it, where the screen's own controls need the row (a board); 'dock', where the
+ * screen puts a field of its own in the row (the lines' list); or 'none', which hides the whole
+ * row on a phone (Ruta). From lg up it is always the field in the bar at the top.
  */
-export type SearchMode = 'full' | 'icon' | 'none';
+export type SearchMode = 'full' | 'icon' | 'dock' | 'none';
 
 interface SearchBarProps {
   mode: SearchMode;
@@ -40,6 +40,8 @@ interface SearchBarProps {
   onShowPlace: (place: { name: string; lat: number; lng: number }) => void;
   /** On the map tab, a place's row shows it there and the button beside it plans to it; elsewhere, the other way round. */
   placesOnMap?: boolean;
+  /** Whether the phone's row fades the page above it. Off on the full-bleed map so its attribution stays crisp. */
+  fade?: boolean;
   onOpenQrScanner: () => void;
   onOpenFavorites: () => void;
   savedCount: number;
@@ -92,7 +94,7 @@ const Row = ({ onClick, children }: { onClick: () => void; children: ReactNode }
  * on a phone, a capsule in the row above the tabs, where the thumb is: the rows open upward, the
  * best one next to the field, and the screen's own controls share the row (ui/Dock).
  */
-export function SearchBar({ mode, open, onOpen: setOpen, onDock, onSelectStop, onSelectLine, onSelectPlace, onShowPlace, placesOnMap = false, onOpenQrScanner, onOpenFavorites, savedCount, onOpenTab, used }: SearchBarProps) {
+export function SearchBar({ mode, open, onOpen: setOpen, onDock, onSelectStop, onSelectLine, onSelectPlace, onShowPlace, placesOnMap = false, fade = true, onOpenQrScanner, onOpenFavorites, savedCount, onOpenTab, used }: SearchBarProps) {
   const t = useT();
   const [query, setQuery] = useState('');
   const boxRef = useRef<HTMLElement>(null);
@@ -210,7 +212,7 @@ export function SearchBar({ mode, open, onOpen: setOpen, onDock, onSelectStop, o
     flushSync(() => setOpen(true));
     inputRef.current?.focus();
   };
-  const phone = mode === 'none' ? 'max-lg:hidden' : field ? '' : 'max-lg:hidden';
+  const phone = mode === 'none' || mode === 'dock' ? 'max-lg:hidden' : field ? '' : 'max-lg:hidden';
 
   return (
     // A landmark, so a screen reader moving by landmark does not skip the search band; first in
@@ -226,7 +228,7 @@ export function SearchBar({ mode, open, onOpen: setOpen, onDock, onSelectStop, o
         const to = event.relatedTarget;
         if (to instanceof Element && (!event.currentTarget.contains(to) || to.closest('[data-dock]'))) setOpen(false);
       }}
-      className="dock relative bg-bg px-3 py-2 max-lg:order-1 lg:border-b lg:border-line lg:px-6 lg:py-3"
+      className={`${fade ? 'dock ' : ''}relative bg-bg px-3 py-2 max-lg:order-1 lg:border-b lg:border-line lg:px-6 lg:py-3 ${mode === 'none' ? 'max-lg:hidden' : ''}`}
     >
       {/* Over the page and under the rows and the bars: a tap past the list puts it away and does nothing
           else. Whatever the list's edge left of a button, 21 px of one at "catedral", was a target (2.5.8). */}

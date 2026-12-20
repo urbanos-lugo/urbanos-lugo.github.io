@@ -62,7 +62,7 @@ export const gl = {
     watchLeadNote: 'O que falta cando soa o aviso dunha saída.',
     minutes: (n: number) => `${n} min`,
     nightBanner: 'Aviso de noite sen servizo',
-    nightBannerNote: 'Enriba de Paradas, cando xa non hai buses.',
+    nightBannerNote: 'Arriba na pantalla, cando xa non hai buses.',
     show: 'Amosar',
     hide: 'Agochar',
     saved: 'O gardado neste móbil',
@@ -581,7 +581,7 @@ export const gl = {
     when: { all: 'Todas', today: 'Hoxe', now: 'Agora' },
     nowScope: 'agora, segundo o horario',
     near: 'Preto de min',
-    nearHint: (metres: number) => `Cunha parada a menos de ${metres} m. Usa a túa ubicación, que non sae do teléfono.`,
+    nearHint: (metres: number) => `Cunha parada a menos de ${metres} m. Usa a túa localización, que non sae do teléfono.`,
     nearScope: (metres: number) => `a menos de ${metres} m`,
     withNotices: 'Con avisos',
     withNoticesHint: (lines: string[]) => (lines.length ? `Hoxe hai aviso do operador para ${lines.length === 1 ? 'a liña' : 'as liñas'} ${lines.join(', ')}.` : 'Agora non hai ningún aviso do operador en vigor.'),
@@ -742,6 +742,7 @@ export const gl = {
     watchHint: (minutes: number) => `Avísate cando falten ${minutes} minutos para que chegue este bus.`,
     watchFired: (line: string, eta: number, stop: string) =>
       `Segundo o horario, a liña ${line} chega en ${eta} min a "${stop}".`,
+    watchElsewhere: (stops: string[]) => `Aviso de saída activo en ${stops.join(', ')}.`,
     watchForeground:
       'Os avisos só soan con esta pantalla aberta: unha páxina web non pode espertarse en segundo plano.',
     alarmCta: 'Avisarme antes de baixar aquí',

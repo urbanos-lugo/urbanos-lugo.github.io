@@ -238,8 +238,7 @@ MapLibre GL debuxa os tres mapas, sobre teselas vectoriais cortadas do planeta d
 servidas desde a propia web (`public/map`: 458 teselas, 7,5 MB, zooms 9 a 14, as letras e as iconas),
 e non pasan duns 10 km máis alá da última parada: fóra non hai nada desta rede nin teselas que
 debuxar. Ninguén baixa todo iso: abrir o mapa nun teléfono son catro teselas. Ruta, nun teléfono, debuxa a
-cidade detrás do seu formulario baixo segundo e medio despois de abrir, e nunca mentres o formulario está
-aberto; nunha pantalla ancha non baixa ningunha ata que se toca o formulario ou hai resposta. As rúas
+cidade detrás do seu formulario baixo segundo e medio despois de abrir; nunha pantalla ancha non baixa ningunha ata que se toca o formulario ou hai resposta. As rúas
 renóvanse unha vez ao mes, soas (`tools/importTiles.ts`, en `deploy-pages.yml`), e cando se
 pida á man; se deixan de renovarse, a revisión dos luns dío aos cincuenta días. Nun
 dispositivo sen WebGL2, no sitio do mapa hai un aviso que o di, e as listas din o mesmo. Se o
@@ -2023,8 +2022,7 @@ para ler unha resposta. A pantalla abre coa última ruta de quen le, ou baleira,
 calcula nada ata que se preme «Calcular ruta»; en escritorio, a columna da resposta di iso
 mentres tanto.
 
-Medido a 390 px: a resposta empeza no píxel 103, e a pantalla de ruta mide 3,18 pantallas
-de alto. O que queda é o itinerario paso a paso, que é unha lista.
+Nun teléfono, a resposta ábrese coma unha folla sobre o mapa do traxecto co resumo e as opcións á vista, e sóbese para ler o itinerario paso a paso enteiro.
 
 **Escritorio (`lg` en diante).** Rail esquerdo fixo con os catro destinos etiquetados e,
 ao pé, avisos, tarifas, axustes e o idioma.
@@ -2501,7 +2499,7 @@ s por minuto. Segue por riba dos 5 s do orzamento, e o perfil di de que: o mapa
 debuxándose no SwiftShader do navegador da medida, uns cinco cadros por segundo, que nun
 teléfono fai a GPU. Con movemento reducido (medido o 31 de outubro) baixa a 4,4–5,2 s,
 pero alí cambian máis cousas ca o punto. `audit:browser` mide a app contra as WCAG 2.2 nos
-niveis A e AA, estado por estado. Son cincuenta e catro estados —a portada baleira e a dunha
+niveis A e AA, estado por estado. Son cincuenta e oito estados —a portada baleira e a dunha
 persoa con paradas gardadas, a busca con e sen resultados, o taboleiro (por hora, por
 liña, a outra hora e aberto desde o QR), a súa folla de ⋯, «preto de min» con permiso e sen el, «Máis», os
 favoritos, o lector de QR (aberto desde o botón ao carón do buscador e desde a portada con gardadas) e o seu erro, as liñas, o filtro de liñas e a folla de ⋯ dunha liña, o mapa cos buses e coa ficha dunha

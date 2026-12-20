@@ -34,7 +34,14 @@ export interface LineFacts {
   near: Map<string, NearbyLine> | null;
 }
 
-export function lineFacts(lines: BusLine[], now: Date, notices: ServiceAlert[], changes: NoticeChanges | null, here: { lat: number; lng: number } | null): LineFacts {
+export function lineFacts(
+  lines: BusLine[],
+  now: Date,
+  notices: ServiceAlert[],
+  changes: NoticeChanges | null,
+  here: { lat: number; lng: number } | null,
+  scheduledBuses?: readonly { lineId: string }[],
+): LineFacts {
   const kind = dayKind(now);
   const today = changesNow(changes, now);
   const named = (line: BusLine) =>
@@ -42,7 +49,7 @@ export function lineFacts(lines: BusLine[], now: Date, notices: ServiceAlert[], 
     !!today?.lines.some((change) => change.line === line.number || change.line === line.id);
   return {
     today: new Set(lines.filter((line) => lineRunsOn(line, kind)).map((line) => line.id)),
-    now: new Set(getScheduledBuses(now).map((bus) => bus.lineId)),
+    now: new Set((scheduledBuses ?? getScheduledBuses(now)).map((bus) => bus.lineId)),
     notices: new Set(lines.filter(named).map((line) => line.id)),
     near: here ? new Map(getNearbyLines(here.lat, here.lng, NEAR_LINE_RADIUS_M).map((near) => [near.line.id, near])) : null,
   };

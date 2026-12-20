@@ -315,11 +315,14 @@ export default function App() {
     if (popped && companion.trip && activeTab === 'plan' && !screen.ride) window.history.back();
   }, [screen, popped]);
 
-  // A board and a line put their own controls beside a round 🔍; the lines' list, its own field. Ruta, none:
-  // its destination field is the search for a trip, and a second field a thumb away left no telling which to type in.
-  // Only a board needs the row for its own controls (by time / by line, and ⋯); a line puts only ⋯
-  // there, and as a lone 🔍 the row was mostly a gap.
-  const searchMode: SearchMode = (activeTab === 'lines' && !screen.line) || activeTab === 'plan' ? 'none' : activeTab === 'stops' && boardStop ? 'icon' : 'full';
+  // A board puts its own controls beside a round 🔍; the lines' list, its own field in the dock
+  // (no app capsule); Ruta, none: its destination field is the search for a trip, and a second
+  // field a thumb away left no telling which to type in. On a line's page the capsule stays whole.
+  const searchMode: SearchMode =
+    activeTab === 'plan' ? 'none'
+    : activeTab === 'lines' && !screen.line ? 'dock'
+    : activeTab === 'stops' && boardStop ? 'icon'
+    : 'full';
 
   return (
     <LangContext.Provider value={lang}>
@@ -343,6 +346,7 @@ export default function App() {
             onSelectPlace={planTo}
             onShowPlace={showPlaceOnMap}
             placesOnMap={activeTab === 'map'}
+            fade={activeTab !== 'map'}
             onOpenQrScanner={() => setIsQrModalOpen(true)}
             onOpenTab={goToTab}
             used={used}
@@ -489,6 +493,7 @@ export default function App() {
                       go({ ...screen, ride: true }, true);
                     })}
                     changes={noticeChanges}
+                    visible={activeTab === 'plan'}
                     recent={recentRoutes}
                     used={used}
                     onOpenAlerts={openAlerts}

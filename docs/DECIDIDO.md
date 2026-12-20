@@ -937,8 +937,7 @@ resolveu ao facelo (rolda 127). Só no teléfono: o escritorio segue co rail e o
 
 - **Cae «o cuarto de arriba da pantalla queda como está»** (rolda 42). Sen barra arriba nin logotipo: o
   buscador é unha cápsula enriba das pestanas, e o menú, a quinta pestana, «Máis», cunha folla desde abaixo.
-- **Cada pantalla pon a súa fila enriba das pestanas**, e nunca hai dous botóns de máis opcións xuntos. Ruta
-  queda coa cápsula enteira mentres se fai alí o mapa de fondo.
+- **Cada pantalla pon a súa fila enriba das pestanas**, e nunca hai dous botóns de máis opcións xuntos. Na rolda 127 Ruta quedaba coa cápsula enteira mentres se facía o mapa de fondo; na 128 pasou a ser unha folla sobre o mapa e retirou a cápsula no móbil (`searchMode = 'none'`).
 - **O QR sae da cápsula.** No teléfono queda o de «Atopar unha parada», na portada, onde se está co poste diante; no escritorio,
   ao carón do buscador, como estaba.
 - **Os gardados abren desde abaixo no teléfono**, e pola dereita no escritorio, coma antes.

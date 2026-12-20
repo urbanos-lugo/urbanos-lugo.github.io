@@ -1,12 +1,12 @@
-import { useDeferredValue, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { Bus, Calendar, Check, ChevronRight, Clock, Ellipsis, Funnel, MapPin, Route, Search, Share2, Star, TriangleAlert } from 'lucide-react';
+import { Bus, Calendar, Check, ChevronRight, Clock, Ellipsis, Funnel, MapPin, Route, Search, Share2, Star, TriangleAlert, X } from 'lucide-react';
 import { useLang, useT } from '../i18n';
 import { BusLine, BusStop, DayKind, ServiceAlert } from '../types';
 import { lineZones, mainZones } from '../utils/places';
 import { NOTICE_LANG, namesLine } from '../utils/operatorNotices';
 import { atStop, changesNow, runsUntil, type NoticeChanges } from '../utils/noticeChanges';
-import { BUS_LINES, BUS_STOPS, poleCode, stopById } from '../data/transitData';
+import { BUS_LINES, BUS_STOPS, linesByNumber, poleCode, stopById } from '../data/transitData';
 import { busStopsInOrder, getScheduledBuses } from '../utils/vehicles';
 import { directionBoardingAt, networkAtRest } from '../utils/arrivals';
 import { ALL_LINES, NEAR_LINE_RADIUS_M, filterLines, isFiltered, lineFacts, type LineFilter } from '../utils/lineFilters';
@@ -122,18 +122,26 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
   const [here, setHere] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const [nearError, setNearError] = useState<string | null>(null);
+  const nearReq = useRef(0);
   const setNear = (on: boolean) => {
     setNearError(null);
-    if (!on) return setFilter((f) => ({ ...f, near: false }));
+    if (!on) {
+      nearReq.current += 1;
+      setLocating(false);
+      return setFilter((f) => ({ ...f, near: false }));
+    }
     if (!navigator.geolocation) return setNearError(t.stopHome.unavailable);
+    const req = ++nearReq.current;
     setFilter((f) => ({ ...f, near: true }));
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (nearReq.current !== req) return;
         setHere({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         setLocating(false);
       },
       () => {
+        if (nearReq.current !== req) return;
         // No guessed place in its stead: distances the phone never measured would be worse than none.
         setFilter((f) => ({ ...f, near: false }));
         setNearError(t.stopHome.denied);
@@ -173,19 +181,20 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
       ),
     [deferredQuery],
   );
-  // Once a minute, not on every tick of the drawn positions: what runs now changes by the minute.
+  // Once a minute, or when the set of running lines changes (a run ending mid-minute), so «Agora» matches RunningBuses.
   const minute = Math.floor(now.getTime() / 60000);
-  const facts = useMemo(() => lineFacts(BUS_LINES, now, notices, changes, here), [minute, notices, changes, here]);
+  const runningKey = useMemo(() => [...new Set(buses.map((b) => b.lineId))].sort().join(','), [buses]);
+  const facts = useMemo(() => lineFacts(BUS_LINES, now, notices, changes, here, buses), [minute, runningKey, notices, changes, here]);
   const visibleLines = useMemo(() => filterLines(searched, filter, facts), [searched, filter, facts]);
   /** How many lines a choice would leave, with the rest as chosen: the number beside it. */
-  const countWith = (patch: Partial<LineFilter>) => filterLines(searched, { ...filter, ...patch }, facts).length;
+  const countWith = (patch: Partial<LineFilter>) => filterLines(searched, { ...filter, near: filter.near && !!here, ...patch }, facts).length;
   const filterParts = [
     filter.when !== 'all' && t.lines.when[filter.when],
     filter.category !== 'all' && categoryLabel(filter.category),
     filter.near && t.lines.near,
     filter.notices && t.lines.withNotices,
   ].filter((part): part is string => !!part);
-  const noticeLines = BUS_LINES.filter((line) => facts.notices.has(line.id)).map((line) => line.number);
+  const noticeLines = linesByNumber(BUS_LINES.filter((line) => facts.notices.has(line.id)).map((line) => line.id)).map((line) => line.number);
   const whenChips = (['all', 'today', 'now'] as const).map((when) => (
     <ChoiceChip key={when} on={filter.when === when} onClick={() => setFilter({ ...filter, when })}>
       {/* One run of text, so the count is a word of the chip's name, «Hoy 16», not «Hoy16». */}
@@ -325,7 +334,7 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
                 </ChoiceChip>
                 <ChoiceChip on={filter.notices} onClick={() => setFilter({ ...filter, notices: !filter.notices })}>
                   <span>
-                    {t.lines.withNotices} <span className="tnum font-normal">{facts.notices.size}</span>
+                    {t.lines.withNotices} <span className="tnum font-normal">{countWith({ notices: true })}</span>
                   </span>
                 </ChoiceChip>
               </div>
@@ -359,9 +368,15 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
                   aria-label={t.lines.searchLines}
                   className="h-full min-w-0 flex-1 bg-transparent text-body text-ink outline-hidden placeholder:text-ink-3"
                 />
-                <button onClick={onOpenFavorites} className="flex h-tap-bar w-tap-bar shrink-0 items-center justify-center border-l border-line text-ink-2" aria-label={t.favourites.title} title={t.favourites.title}>
-                  <Star className={`h-4.5 w-4.5 stroke-filled ${savedCount > 0 ? 'text-warn-ink' : ''}`} fill={savedCount > 0 ? 'currentColor' : 'none'} aria-hidden="true" />
-                </button>
+                {searchQuery.trim().length > 0 ? (
+                  <button type="button" onClick={() => setSearchQuery('')} className="flex h-tap-bar w-tap-bar shrink-0 items-center justify-center text-ink-3" aria-label={t.search.clear}>
+                    <X className="h-4.5 w-4.5" aria-hidden="true" />
+                  </button>
+                ) : (
+                  <button onClick={onOpenFavorites} className="flex h-tap-bar w-tap-bar shrink-0 items-center justify-center border-l border-line text-ink-2" aria-label={t.favourites.title} title={t.favourites.title}>
+                    <Star className={`h-4.5 w-4.5 stroke-filled ${savedCount > 0 ? 'text-warn-ink' : ''}`} fill={savedCount > 0 ? 'currentColor' : 'none'} aria-hidden="true" />
+                  </button>
+                )}
               </div>
               {/* One choice fits the button; with two, «Hoy · Hospital HULA» squeezed the field to «Buscar líne»,
                   so two or more say only how many, and its name and the line over the list say which. */}
@@ -400,7 +415,7 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
                     {t.lines.withNoticesHint(noticeLines)}
                   </FilterSwitch>
                   <button type="button" className="btn btn-primary btn-lg w-full" onClick={() => setFilterOpen(false)}>
-                    {t.lines.showLines(visibleLines.length)}
+                    {filter.near && !here ? t.planner.locating : t.lines.showLines(visibleLines.length)}
                   </button>
                 </div>
               </Sheet>
@@ -409,8 +424,8 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
             {/* No scroll box of its own: on a phone the page scrolls, on a desktop the column
                 does, and a 520 px box inside either was a scroll within a scroll -- and left a
                 gap under it on a tablet. */}
-            {nearError && (
-              <p role="status" className="text-label text-warn-ink max-lg:hidden">
+            {nearError && !filterOpen && (
+              <p role="status" className="text-label text-warn-ink">
                 {nearError}
               </p>
             )}

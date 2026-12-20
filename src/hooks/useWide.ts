@@ -8,4 +8,4 @@ const onWideChange = (changed: () => void) => {
   return () => media.removeEventListener('change', changed);
 };
 
-export const useWide = (): boolean => useSyncExternalStore(onWideChange, () => window.matchMedia(WIDE).matches);
+export const useWide = (): boolean => useSyncExternalStore(onWideChange, () => window.matchMedia(WIDE).matches, () => false);

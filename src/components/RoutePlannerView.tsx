@@ -7,7 +7,7 @@ import { MAX_OPTIONS, plannedFrom } from '../utils/planner';
 import type { PlanJob } from '../utils/plannerJob';
 import { askPlanner, Superseded } from './planner/askPlanner';
 import { changesNow, pastTimetable, runsUntil, setsOff, type NoticeChanges } from '../utils/noticeChanges';
-import { FARES, formatEuros, lineById, stopById } from '../data/transitData';
+import { FARES, formatEuros, linesByNumber, poleCode, stopById } from '../data/transitData';
 import { asPoint, doorFor, loadAddresses, pointName, pointQuery, resolveLocationQuery, QUICK_DESTINATIONS, type Used } from '../utils/places';
 import { asAddress } from '../utils/addresses';
 import { dayWord } from '../utils/serviceLabels';
@@ -89,6 +89,8 @@ interface RoutePlannerViewProps {
   onStartTrip: (plan: RoutePlanResult, origin: TripPlace | null, destination: TripPlace | null) => void;
   /** What the operator's notice changes: a stop it closes is never boarded or left, and a trip on a changed line says so. */
   changes?: NoticeChanges | null;
+  /** False while another tab is on screen: the planner stays mounted, and clears open map overlays. */
+  visible?: boolean;
   onOpenAlerts?: () => void;
   /** The answer is the screen, to this question; below lg it is folded over the form. */
   answerShown: Trip | undefined;
@@ -108,7 +110,7 @@ interface RoutePlannerViewProps {
 /** The trips kept shown over the map before «N rutas máis». */
 const RECENT_OVER_MAP = 2;
 
-export function RoutePlannerView({ onSelectStop, onSelectLine, destinationRequest, onStartTrip, changes = null, onOpenAlerts, answerShown, goingTo, onAnswer, onEditTrip, recent, used }: RoutePlannerViewProps) {
+export function RoutePlannerView({ onSelectStop, onSelectLine, destinationRequest, onStartTrip, changes = null, visible = true, onOpenAlerts, answerShown, goingTo, onAnswer, onEditTrip, recent, used }: RoutePlannerViewProps) {
   const t = useT();
   const lang = useLang();
   const [recentRoutes, rememberRoute, clearRecentRoutes] = recent;
@@ -537,8 +539,18 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
     (role === 'origin' ? setOriginQuery : setDestQuery)(stopCard.name);
     setStopCard(null);
   };
+  useEffect(() => {
+    if (visible) return;
+    setPicking(false);
+    setStopCard(null);
+  }, [visible]);
+
+  const closeStopCard = () => {
+    flushSync(() => setStopCard(null));
+    if (wide) pickButtonRef.current?.focus();
+  };
   // Back and Escape put the card away, as they close every sheet.
-  const stopCardRef = useDialog(!!stopCard, () => setStopCard(null));
+  const stopCardRef = useDialog(!!stopCard, closeStopCard);
 
   const pick = (role: 'origin' | 'dest') => (name: string) => {
     setActiveInput(null);
@@ -691,11 +703,11 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
       role={picking ? 'dialog' : undefined}
       aria-modal={picking || undefined}
       aria-label={picking ? t.planner.pickTitle : undefined}
-      className={`page transition-none ${picking && wide ? 'fixed inset-0 z-dialog flex flex-col bg-bg' : overMap || answerOverMap ? 'relative flex h-full flex-col' : 'page-gutter py-4'}`}
+      className={`page transition-none ${(picking || !!stopCard) && wide ? 'fixed inset-0 z-dialog flex flex-col bg-bg' : overMap || answerOverMap ? 'relative flex h-full flex-col' : 'page-gutter py-4'}`}
     >
       {/* First, so the focus lands on the map when a point is picked: the arrow keys move it at once. Kept once built, hidden under an answer.
           The box is there before the map is, so the sheet sits at the foot from the first frame. */}
-      {(overMap || picking) && (
+      {(overMap || picking || !!stopCard) && (
         <div className="relative min-h-0 flex-1">
           {mapWanted && (
             <Suspense fallback={null}>
@@ -739,7 +751,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
           </button>
         )}
         {/* Half the screen or nearly all of it: the trip's steps read whole, the map back with the same tap. */}
-        {answerOverMap && (
+        {answerOverMap && planResult && (
           <button type="button" onClick={() => setSheetUp((up) => !up)} aria-expanded={sheetUp} className="flex min-h-tap w-full items-center justify-center gap-1.5 text-label font-semibold text-ink-2">
             {sheetUp ? <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" /> : <ChevronUp className="h-4 w-4 shrink-0" aria-hidden="true" />}
             {sheetUp ? t.planner.sheetDown : t.planner.stepByStepTitle}
@@ -810,7 +822,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
                         id="btn-plan-when"
                         type="button"
                         aria-expanded={timeOpen}
-                        aria-controls="plan-when"
+                        aria-controls={timeOpen ? 'plan-when' : undefined}
                         onClick={() => {
                           const open = !timeOpen;
                           flushSync(() => setTimeOpen(open));
@@ -1297,17 +1309,17 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-center gap-x-2 break-words text-body font-bold text-ink">
-                <PoleCode code={stopCard.code} />
+                <PoleCode code={poleCode(stopCard)} />
                 {stopCard.name}
               </p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {/* Each number once: two of the 11's branches start here, and two «11» side by side read as a slip. */}
-                {[...new Map(stopCard.lines.map(lineById).filter((line) => !!line).map((line) => [line.number, line])).values()].map((line) => (
+                {linesByNumber(stopCard.lines).map((line) => (
                   <LineBadge key={line.number} number={line.number} color={line.color} size="sm" />
                 ))}
               </div>
             </div>
-            <CloseButton label={t.planner.cancel} onClick={() => setStopCard(null)} className="-mr-1 -mt-1" />
+            <CloseButton label={t.planner.cancel} onClick={closeStopCard} className="-mr-1 -mt-1" />
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={() => takeStop('dest')} className="btn btn-primary btn-lg flex-1">
