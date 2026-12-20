@@ -772,7 +772,63 @@ async function ride(browser: Browser): Promise<void> {
   }
 }
 
-const rounds: Record<string, (b: Browser) => Promise<void>> = { start: coldStart, board, second: warmStart, map: mapTab, typing, planner, session: longSession, ride };
+/**
+ * Ruta's map, since it became a place to pick from (round 128): the stops drawn on it, built a moment
+ * after the screen, and the drags that bring the pin and take the map to street level. Reported, not
+ * held to a budget, until the weekly runner has given it a spread.
+ */
+async function routeMap(browser: Browser): Promise<void> {
+  console.log(`\nRuta's map -- ${CPU_THROTTLE}x CPU, Slow 4G for the open, then unthrottled for the drags`);
+  const page = await throttled(browser);
+  await page.goto(BASE);
+  await page.waitFor(`document.querySelector('nav')`);
+  await sleep(1500);
+
+  await reset(page);
+  const openedAt = Date.now();
+  let drawn = 0;
+  const opening = await profile(page, async () => {
+    if (!(await tapNav(page, 'Ruta'))) throw new Error('could not find the Ruta tab');
+    await page.waitFor(MAP_READY, 60_000);
+    drawn = Date.now() - openedAt;
+    await sleep(4000); // tiles keep arriving after the first canvas
+  });
+  let probe = await probeOf(page);
+  report('tap to first drawn map', `${drawn} ms`);
+  report('main thread blocked while opening', `${blockingMs(probe).toFixed(0)} ms`, `longest task ${longest(probe)}`);
+  report('worst gap between frames', `${probe.worstFrame.toFixed(0)} ms`, `${probe.longtasks.length} long tasks`);
+  top('where the opening went, self time, top 10', opening, 10);
+
+  // Four drags across the middle of the map, as the map tab's: the first brings the pin and the ease to
+  // street level, the rest move the map under it.
+  await page.send('Network.emulateNetworkConditions', ONLINE);
+  await sleep(500);
+  const box = await page.evaluate<{ x: number; y: number; w: number; h: number }>(
+    `(() => { const r = document.querySelector('.maplibregl-map').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()`,
+  );
+  await reset(page);
+  const dragging = await profile(page, async () => {
+    for (let i = 0; i < 4; i++) {
+      const [cx, cy] = [box.x + box.w / 2, box.y + box.h / 2];
+      const step = (n: number) => ({ x: cx + (i % 2 ? -1 : 1) * n * 10, y: cy + (i < 2 ? 1 : -1) * n * 6 });
+      await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: cx, y: cy, button: 'left', buttons: 1, clickCount: 1 });
+      for (let n = 1; n <= 12; n++) {
+        await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...step(n), button: 'left', buttons: 1 });
+        await sleep(16);
+      }
+      await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...step(12), button: 'left', buttons: 0, clickCount: 1 });
+      await sleep(900);
+    }
+  });
+  probe = await probeOf(page);
+  const pinned = await page.evaluate<boolean>(`!!document.querySelector('[role=dialog][aria-modal=true]')`);
+  report('main thread blocked over four drags', `${blockingMs(probe).toFixed(0)} ms`, pinned ? 'the pin came' : '<-- no pin came');
+  report('worst frame while dragging', `${probe.worstFrame.toFixed(0)} ms`, `${probe.longtasks.length} long tasks`);
+  top('where the dragging went, self time, top 8', dragging, 8);
+  await page.close();
+}
+
+const rounds: Record<string, (b: Browser) => Promise<void>> = { start: coldStart, board, second: warmStart, map: mapTab, route: routeMap, typing, planner, session: longSession, ride };
 const chosen = process.argv[2] ? [process.argv[2]] : Object.keys(rounds);
 const unknown = chosen.find((name) => !rounds[name]);
 if (unknown) {

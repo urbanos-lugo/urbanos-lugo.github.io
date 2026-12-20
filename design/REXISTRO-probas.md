@@ -8518,6 +8518,16 @@ Parte do paquete dunha man (punto 5: R1 e R3), na rama `claude/ruta-mapa-da8023`
   pases, 0 achados WCAG; secuencias, 0; viaxes, 0 despois do cambio de arriba (2 antes). `audit:webkit`, 57
   estados, 0. Toques no cuarto de arriba: 45 en toda a pasada das viaxes, 54 na unión; nas de Ruta quedan 4,
   o atrás propio do taboleiro e «Ampliar o mapa» nun teléfono de 640 px, onde o mapa enriba da folla é baixo.
-- **Queda:** o teclado e o `showPicker` da hora nun teléfono de verdade (Firefox Android co uBlock, e un
-  iPhone); o custo das paradas debuxadas no mapa de Ruta, sen medir; as auditorías de impeccable e de
-  accesibilidade pedidas para cando remate o remodelado.
+- **Despois do commit:**
+  - O custo das paradas no mapa de Ruta, cunha rolda nova en `measure:browser` (`route`: abrir Ruta e
+    catro arrastres), a 6× de CPU, alternando esta build e unha copia sen paradas (`showStops={false}`),
+    dúas veces cada unha. Os totais non as separan: o fío principal bloqueado ao abrir, 997 e 1.712 ms con
+    paradas, 2.428 e 1.218 sen elas. O perfil si: o código propio de `StopLayer` leva 73 e 133 ms ao abrir,
+    e os arrastres co rato suman 160–180 ms de `_queryCell` e `query` (o que hai baixo o punteiro), que sen
+    paradas non saen; nun dedo non hai punteiro que pasar por riba. Os arrastres, 470 e 579 ms bloqueados,
+    baixo os 900 que o mapa da rede ten de garda para catro arrastres.
+  - A tarxeta dunha parada leva cada número unha vez: en Ramón Ferreiro (Feminino) saen dúas ramas do 11,
+    e dous «11» seguidos parecían un erro.
+- **Queda:** o teclado, o `showPicker` da hora e manter premido nun teléfono de verdade (Firefox Android
+  co uBlock, e un iPhone); as auditorías de impeccable e de accesibilidade pedidas para cando remate o
+  remodelado.

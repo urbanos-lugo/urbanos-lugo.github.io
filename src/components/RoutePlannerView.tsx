@@ -1289,10 +1289,10 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
                 {stopCard.name}
               </p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {stopCard.lines.map((id) => {
-                  const line = lineById(id);
-                  return line ? <LineBadge key={id} number={line.number} color={line.color} size="sm" /> : null;
-                })}
+                {/* Each number once: two of the 11's branches start here, and two «11» side by side read as a slip. */}
+                {[...new Map(stopCard.lines.map(lineById).filter((line) => !!line).map((line) => [line.number, line])).values()].map((line) => (
+                  <LineBadge key={line.number} number={line.number} color={line.color} size="sm" />
+                ))}
               </div>
             </div>
             <CloseButton label={t.planner.cancel} onClick={() => setStopCard(null)} className="-mr-1 -mt-1" />
