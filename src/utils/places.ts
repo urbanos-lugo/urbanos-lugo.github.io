@@ -279,9 +279,9 @@ export function rankLandmarks(q: string): { landmark: Landmark; score: number }[
 }
 
 /**
- * Answers given without a position, by what was typed: every plan asks its two names again,
- * and a search costs milliseconds. Without a position the language changes nothing (it only
- * names "my location"). Frozen, being shared by every caller that asks the same.
+ * Answers given without a position, by what was typed and the language, which names a point
+ * picked on the map: every plan asks its two names again, and a search costs milliseconds.
+ * Frozen, being shared by every caller that asks the same.
  */
 const resolved = new Map<string, LocationResolution | null>();
 
@@ -291,12 +291,13 @@ const resolved = new Map<string, LocationResolution | null>();
  */
 export function resolveLocationQuery(query: string, userGps?: [number, number], lang: Lang = 'gl'): LocationResolution | null {
   if (userGps) return resolveFresh(query, userGps, lang);
-  if (!resolved.has(query)) {
+  const key = `${lang}|${query}`;
+  if (!resolved.has(key)) {
     if (resolved.size >= 2000) resolved.clear();
     const answer = resolveFresh(query, undefined, lang);
-    resolved.set(query, answer && Object.freeze(answer));
+    resolved.set(key, answer && Object.freeze(answer));
   }
-  return resolved.get(query) ?? null;
+  return resolved.get(key) ?? null;
 }
 
 function resolveFresh(query: string, userGps: [number, number] | undefined, lang: Lang): LocationResolution | null {

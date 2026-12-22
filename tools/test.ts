@@ -2642,11 +2642,10 @@ ok('a name the operator still prints is still findable after merging', () => {
 });
 
 await okAsync('a place found once is the place a fresh search finds, in every language', async () => {
-  // What is found without a position is kept by what was typed alone, the language aside: it
-  // only names "my location", which needs one. A search that came to read the language would
-  // hand one language's answer to the next, so each copy here remembers nothing and is asked
-  // in its language after this one answered in Galician.
-  const queries = ['Praza Maior', '131', 'Rúa do Teatro', 'Cines Cristal', 'HULA', 'Catedral', 'zzzz qqqq'];
+  // What is found without a position is kept, and one language's answer went to the next: a point
+  // picked on the map was «Punto no mapa» in Spanish and in English. So each copy here remembers
+  // nothing and is asked in its language after this one answered in Galician.
+  const queries = ['geo:43.01210,-7.55580', 'Praza Maior', '131', 'Rúa do Teatro', 'Cines Cristal', 'HULA', 'Catedral', 'zzzz qqqq'];
   for (const q of queries) resolveLocationQuery(q, undefined, 'gl');
   for (const lang of LANGS) {
     const fresh = ((await import(`../src/utils/places.ts?${lang}`)) as { resolveLocationQuery: typeof resolveLocationQuery }).resolveLocationQuery;

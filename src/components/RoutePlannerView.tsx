@@ -368,7 +368,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
         if (calculatingRef.current !== question) return; // the screen moved on while it was worked out
         askedRef.current = { orig, dest, opts };
         replannedRef.current = false;
-        const ends = { origin: toPoint(resolveLocationQuery(orig, gps)), destination: toPoint(resolveLocationQuery(dest, gps)) };
+        const ends = { origin: toPoint(resolveLocationQuery(orig, gps, lang)), destination: toPoint(resolveLocationQuery(dest, gps, lang)) };
         // The walks measured before the answer shows. Shown on straight lines, it changed a moment
         // later when they came: its headline bus, and «Vou nesta» from the top of the answer to
         // below the times, under the finger about to tap it. Only the options shown, whose walks
