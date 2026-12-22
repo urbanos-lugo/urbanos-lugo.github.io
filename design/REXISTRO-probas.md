@@ -8728,3 +8728,7 @@ Coa 1.14.2, o mapa de Ruta xa non se volvía cargar, pero a primeira vez tardaba
   tarde; a secuencia nova, «map: there on a second visit», vai co service worker e a CPU 4×, e falla co código roto.
 - **Comprobado:** as cinco portas (223 comprobacións, 26 de política); estados, 334 medidas en 225, viaxes e
   secuencias, 0 achados. WebKit, só en CI. Sen probar nun teléfono de verdade.
+- **Unha proba que dependía do reparto.** A 1.14.3 caeu en CI na proba dos sitios atopados en cada lingua, sen que
+  nada diso cambiase: se o mesmo proceso cargara antes os portais, o punto do mapa levaba o nome dun e a busca nova, sen
+  eles, non. Nun só proceso fallaba sempre. Agora as dúas buscas teñen os portais, e hai dous puntos cuxo nome cambia
+  coa lingua; co fallo que vixía posto outra vez, cae.

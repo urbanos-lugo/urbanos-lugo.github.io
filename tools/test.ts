@@ -2648,11 +2648,16 @@ ok('a name the operator still prints is still findable after merging', () => {
 await okAsync('a place found once is the place a fresh search finds, in every language', async () => {
   // What is found without a position is kept, and one language's answer went to the next: a point
   // picked on the map was «Punto no mapa» in Spanish and in English. So each copy here remembers
-  // nothing and is asked in its language after this one answered in Galician.
-  const queries = ['geo:43.01210,-7.55580', 'Praza Maior', '131', 'Rúa do Teatro', 'Cines Cristal', 'HULA', 'Catedral', 'zzzz qqqq'];
+  // nothing and is asked in its language after this one answered in Galician. Both with the doors:
+  // another check in this process may have loaded them here, and the point was then named by one.
+  // The second and third points are near a door and far from any, where the words are the language's.
+  await loadAddresses();
+  const queries = ['geo:43.01210,-7.55580', 'geo:43.05000,-7.62000', 'geo:43.03500,-7.60000', 'Praza Maior', '131', 'Rúa do Teatro', 'Cines Cristal', 'HULA', 'Catedral', 'zzzz qqqq'];
   for (const q of queries) resolveLocationQuery(q, undefined, 'gl');
   for (const lang of LANGS) {
-    const fresh = ((await import(`../src/utils/places.ts?${lang}`)) as { resolveLocationQuery: typeof resolveLocationQuery }).resolveLocationQuery;
+    const copy = (await import(`../src/utils/places.ts?${lang}`)) as { resolveLocationQuery: typeof resolveLocationQuery; loadAddresses: typeof loadAddresses };
+    await copy.loadAddresses();
+    const fresh = copy.resolveLocationQuery;
     for (const q of queries) assert.deepStrictEqual(resolveLocationQuery(q, undefined, lang), fresh(q, undefined, lang), `«${q}» in ${lang} is not what a fresh search finds`);
   }
 });
