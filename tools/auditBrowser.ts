@@ -2117,8 +2117,9 @@ async function hiddenMapKept(browser: Browser): Promise<Finding[]> {
   const findings: Finding[] = [];
   try {
     await guard(page, () => 'quiet', () => {}, true);
-    // Setting a canvas's size wipes it, to the same size too.
+    // Setting a canvas's size wipes it, to the same size too. In Galician: the tabs are found by their addresses, and CI's browser is in English.
     await page.onNewDocument(`(() => {
+      localStorage.setItem('urbanos-lugo-lang', 'gl');
       window.__wiped = 0;
       const { width } = Object.getOwnPropertyDescriptors(HTMLCanvasElement.prototype);
       Object.defineProperty(HTMLCanvasElement.prototype, 'width', { ...width, set(v) { if (this.classList.contains('maplibregl-canvas')) window.__wiped++; width.set.call(this, v); } });

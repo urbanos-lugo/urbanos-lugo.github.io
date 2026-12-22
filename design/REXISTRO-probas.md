@@ -8704,4 +8704,6 @@ Coa 1.14.1 xa publicada, o mapa de Ruta parecía cargarse outra vez en cada visi
 - **Comprobado:** as cinco portas (223 comprobacións, 26 de política); estados e viaxes, 0 achados; secuencias, 0,
   e a nova, «o mapa como estaba detrás doutra pestana», falla na 1.14.1 en Ruta e en Mapa. A de «ningún mapa cun campo
   en uso» puña o foco tarde coa máquina cargada; agora vai no cadro en que o campo aparece. WebKit só en CI:
-  o motor 2388 xa non está neste equipo.
+  o motor 2388 xa non está neste equipo. A proba nova caeu na primeira pasada de CI: buscaba as pestanas polo
+  seu enderezo en galego, e o navegador de alí está en inglés. Vai fixada en galego, e `AUDIT_RUNNER=1` tamén
+  pon agora o navegador en inglés.

@@ -2451,7 +2451,7 @@ nunha máquina pequena, coma o executor de CI, dan poucos cadros, e unha medida 
 falla alí e pasa aquí. Ao final dise cantas animacións houbo que correr. Se a auditoría falla
 en CI, garda a pantalla e os achados de cada estado e percorrido que falla no momento do
 achado (`AUDIT_EVIDENCE=cartafol` fai o mesmo aquí), e `AUDIT_RUNNER=1` corre aquí coma o
-executor: sen rato, e Node e a páxina en UTC. En CI a auditoría vai en cinco partes á vez, cada
+executor: sen rato, en inglés, e Node e a páxina en UTC. En CI a auditoría vai en cinco partes á vez, cada
 unha na súa máquina: os estados do teléfono en galego (124 s no executor, na CI de `develop`
 do 31 de outubro de 2026), os do castelán e o inglés (139), os do escritorio (138), o que vén
 despois —teclado, mapa, cores forzadas, movemento— (147) e os percorridos (133). Nunha soa
