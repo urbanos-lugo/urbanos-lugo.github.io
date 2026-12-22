@@ -8646,3 +8646,35 @@ Parte do paquete dunha man (punto 5: R1 e R3), na rama `claude/ruta-mapa-da8023`
   225 estados, 0 achados WCAG; viaxes, 0, e 45 toques no cuarto de arriba, os de antes; secuencias, 0,
   cunha nova, «ningún mapa detrás de Ruta cun campo en uso», que falla na build anterior; WebKit, 58
   estados, 0, co motor 2388 que había na máquina e non o 2413 que fixa `playwright-core`.
+
+## Rolda 133: o arranque do mapa non para a páxina — 22 de decembro de 2026
+
+- **De onde viña a espera que quedaba na rolda 132.** O mapa usa nove programas de GPU, e MapLibre
+  pregunta por cada un na liña seguinte a pedilo: a páxina queda parada ata que a GPU contesta. Nunha
+  GPU de verdade (RTX 3060, D3D11) e a CPU 4×, 592 ms nun navegador recén aberto e 16 cos programas xa na
+  caché do navegador.
+- **`Map/shadersAside.ts`:** pídense todos á vez e ninguén agarda. MapLibre toma por «non creado» o que
+  aínda non está e sáltao; cando a GPU di que están (`KHR_parallel_shader_compile`), cada un remátase
+  sobre o mesmo programa xa enlazado, sen compilar nada outra vez. Vale para todos os mapas da app. Un
+  navegador sen esa extensión segue como antes, e pasados cinco segundos tamén.
+- **Medido**, doce arranques en frío de cada build, alternados, cun toque na orixe entre 0 e 600 ms despois de
+  aparecer o mapa: a mediana do toque, preto de 470 ms antes e de 210 agora; o fío ocupado, uns 1.800 e
+  1.460. Os peores toques pasan do segundo nas dúas: a máquina non estaba quieta, e nun perfil o que
+  queda é MapLibre lendo o estilo e montándose, sen unha función que destaque. Nun móbil non se
+  mediu: os seus controladores compilan doutro xeito.
+- **Un intento que non valeu:** preguntar en cada cadro, co mapa repintando, enchía a cola da GPU detrás do
+  enlace e deixaba tarefas de 1,1–1,5 s sen ningunha chamada lenta. Pregúntase cun temporizador.
+- **Comprobado que debuxa o mesmo:** a captura do Mapa na GPU real, idéntica byte a byte á da build anterior.
+  A auditoría gaña «os programas enlazados á parte»: a GPU por software de CI non ten a extensión, así
+  que a proba finxe unha que contesta «aínda non» tres veces, e pide que todo programa enlazado acabe
+  debuxando. Falla cunha copia da build á que se lle rompeu o remate.
+- **`CDP_GPU=1` xa non abre ventás:** as medidas na GPU real van sen pantalla.
+- **O Chromium de Playwright que non arrancaba** neste equipo non estaba roto: instalado desde a app de
+  Claude queda na súa copia privada de `AppData`, e Windows non o pode executar. Hai que instalalo
+  desde un terminal de fóra.
+- **Unha auditoría quedou 54 minutos parada sen dicilo.** En Windows o ficheiro onde Chrome escribe o seu
+  porto está bloqueado mentres o escribe; `launch` (`tools/cdp.ts`) líao nese momento, caía con EBUSY e
+  deixaba o navegador aberto, e o proceso agardaba por el. Agora volve ler.
+- **lucide-react 1.94.0 e typescript 7.1.2**, os dous que propuña Dependabot.
+- **Comprobado:** as cinco portas (223 comprobacións, 26 de política); estados, 334 medidas en 225, viaxes
+  e secuencias, 0 achados; WebKit, 58 estados, 0, outra vez co motor 2388.

@@ -2220,10 +2220,28 @@ async function contextLost(browser: Browser): Promise<Finding[]> {
 /**
  * The map drawn whole, from this site alone: its tiles, letters and icons asked for and given,
  * and nothing asked of any other host. Everywhere else in this audit its tiles come empty.
+ *
+ * `aside`: with the browser saying when a shader program is linked, and the first answers «not
+ * yet» (shadersAside.ts). The software GPU here does not say, so without this that way of drawing,
+ * which leans on how the renderer takes a program it could not make, ran in no check: every
+ * program linked has to be drawn with in the end.
  */
-async function ownMap(browser: Browser): Promise<Finding[]> {
-  const where = 'o mapa desta web';
+async function ownMap(browser: Browser, aside = false): Promise<Finding[]> {
+  const where = aside ? 'o mapa, cos programas enlazados á parte' : 'o mapa desta web';
   const page = await browser.newPage(true);
+  if (aside)
+    await page.onNewDocument(`(() => {
+      const gl = WebGL2RenderingContext.prototype, { getExtension, getProgramParameter, linkProgram, useProgram } = gl, asked = new Map();
+      window.__linked = new Set(); window.__used = new Set(); window.__early = 0;
+      gl.getExtension = function (name) { return name === 'KHR_parallel_shader_compile' ? { COMPLETION_STATUS_KHR: 0x91b1 } : getExtension.call(this, name); };
+      gl.getProgramParameter = function (p, name) {
+        if (name === 0x91b1) { asked.set(p, (asked.get(p) ?? 0) + 1); return asked.get(p) > 3; }
+        if (name === this.LINK_STATUS && !(asked.get(p) > 3)) window.__early++;
+        return getProgramParameter.call(this, p, name);
+      };
+      gl.linkProgram = function (p) { window.__linked.add(p); linkProgram.call(this, p); };
+      gl.useProgram = function (p) { if (p) window.__used.add(p); useProgram.call(this, p); };
+    })()`);
   const asked = { tiles: 0, fonts: 0, sprite: 0 };
   const outside: string[] = [];
   try {
@@ -2249,6 +2267,11 @@ async function ownMap(browser: Browser): Promise<Finding[]> {
     if (!idle) return [{ kind: 'reach', where, detail: 'the map never finished drawing' }];
     const findings: Finding[] = [];
     if (asked.tiles < 4 || !asked.fonts || !asked.sprite) findings.push({ kind: 'flow', where, detail: `the map asked for ${asked.tiles} tiles, ${asked.fonts} sets of letters and ${asked.sprite} files of icons` });
+    if (aside) {
+      const [linked, used, early] = await page.evaluate<number[]>('[__linked.size, [...__linked].filter((p) => __used.has(p)).length, __early]');
+      if (!linked || used < linked) findings.push({ kind: 'flow', where, detail: `${linked} shader programs linked and ${used} drawn with: the rest of the map is missing` });
+      if (early) findings.push({ kind: 'flow', where, detail: `${early} shader programs asked for before they were linked: the page stands still for each` });
+    }
     if (outside.length) findings.push({ kind: 'flow', where, detail: `the map asks another host: ${outside[0]}` });
     if (said.length) findings.push({ kind: 'console', where, detail: said[0] });
     return findings;
@@ -2335,6 +2358,7 @@ if (process.argv[1] && /auditBrowser\.ts$/.test(process.argv[1])) {
       await sequence('a stop’s rows held still under a finger while the board is read again', () => heldBoard(browser));
       await sequence('map: none built behind the planner while a field is in use', () => fieldBeforeMap(browser));
       await sequence('map: drawn whole, from this site alone', () => ownMap(browser));
+      await sequence('map: its shaders linked aside, and drawn whole', () => ownMap(browser, true));
       await sequence('map: its context lost and not given back', () => contextLost(browser));
       await sequence('promises: the policy in force, the camera off, a scanned pole’s minutes gone', () => promises(browser));
     }

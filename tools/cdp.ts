@@ -268,8 +268,8 @@ export async function launch(executable: string, headless = true, prefs?: object
     mkdirSync(path.join(profile, 'Default'));
     writeFileSync(path.join(profile, 'Default', 'Preferences'), JSON.stringify(prefs));
   }
-  // Headless has no GPU and the map needs WebGL2: SwiftShader is the software path, which
-  // also makes every canvas a CPU cost. CDP_GPU=1 opens a window on the real GPU instead.
+  // The map needs WebGL2: SwiftShader is the software path, the same on every machine, which
+  // also makes every canvas a CPU cost. CDP_GPU=1 draws on the real GPU instead, with no window.
   const gpu = Boolean(process.env.CDP_GPU);
   const child = spawn(
     executable,
@@ -281,8 +281,8 @@ export async function launch(executable: string, headless = true, prefs?: object
       '--disable-background-timer-throttling',
       '--disable-renderer-backgrounding',
       '--disable-backgrounding-occluded-windows',
-      ...(gpu ? [] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
-      ...(headless && !gpu ? ['--headless=new'] : []),
+      ...(gpu ? ['--enable-gpu', '--ignore-gpu-blocklist', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : [])] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
+      ...(headless ? ['--headless=new'] : []),
       // AUDIT_RUNNER=1, a machine like CI's: headless Linux finds no mouse and answers
       // (hover: none) and (pointer: none) while a mouse is driven over the page, and CDP's media
       // emulation does not reach those two features, so they are set where Blink reads them.
@@ -296,7 +296,13 @@ export async function launch(executable: string, headless = true, prefs?: object
   const deadline = Date.now() + 30_000;
   let port = 0;
   while (!port && Date.now() < deadline) {
-    if (existsSync(portFile)) port = Number(readFileSync(portFile, 'utf8').split('\n')[0]?.trim() || 0);
+    // Read again on a failure: on Windows the file is locked while the browser writes it (EBUSY), and
+    // the run died there, with the browser left open and the process waiting for it.
+    try {
+      port = Number(readFileSync(portFile, 'utf8').split('\n')[0]?.trim() || 0);
+    } catch {
+      port = 0;
+    }
     if (!port) await sleep(100);
   }
   if (!port) {

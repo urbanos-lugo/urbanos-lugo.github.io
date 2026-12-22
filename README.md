@@ -1050,6 +1050,7 @@ non chama ningunha.
 │   │   │   ├── nameLayout.ts       onde vai cada nome sen tapar outro, outra parada nin a ti
 │   │   │   ├── mapStyle.ts         o estilo de cada tema, e se este navegador pode debuxar o mapa
 │   │   │   ├── mapLayers.ts        a orde das capas propias, as etiquetas ao pasar o rato e os toques xa collidos
+│   │   │   ├── shadersAside.ts     os programas do mapa, enlazados na GPU sen parar a páxina
 │   │   │   ├── MapUnavailable.tsx  o aviso no sitio do mapa cando o navegador non o pode debuxar
 │   │   │   ├── palette.ts          as cores do mapa, lidas dos tokens de index.css, e DRAW, os seus tamaños
 │   │   │   └── popupHtml.ts        os anacos de HTML dos globos do mapa, escapados

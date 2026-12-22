@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Map as MapLibre, NavigationControl, type MapMouseEvent } from 'maplibre-gl';
 import { CONTEXT_GRACE_MS, MAP_STYLES, REBUILD_AFTER_MS, askWebGL2Again, giveUpOnWebGL, hasWebGL2 } from '../components/Map/mapStyle';
 import { isClaimed } from '../components/Map/mapLayers';
+import { linkShadersAside } from '../components/Map/shadersAside';
 import { useIsDark } from './useIsDark';
 import { useT, type Dict } from '../i18n';
 import { AROUND_LUGO, TILE_ZOOMS } from '../utils/geo';
@@ -100,6 +101,7 @@ export function useMapLibre(containerRef: RefObject<HTMLDivElement | null>, { ce
       // A browser that answered the probe and refuses the map's own context: the screen fell over with it.
       return noMap();
     }
+    const linking = linkShadersAside(instance);
     palette.current = isDark;
     if (!turns) {
       instance.touchZoomRotate.disableRotation();
@@ -122,7 +124,7 @@ export function useMapLibre(containerRef: RefObject<HTMLDivElement | null>, { ce
     // Whether the map has drawn all it was asked to, for the browser audit's taps: a tap on a
     // stop has to wait for the stop to be there, as an eye would. A fixed pause did, until the
     // stops took a worker's processing to appear, and on a throttled phone the tap came first.
-    instance.on('idle', () => (el.dataset.idle = 'true'));
+    instance.on('idle', () => void (linking() || (el.dataset.idle = 'true')));
     for (const busy of ['dataloading', 'movestart'] as const) instance.on(busy, () => delete el.dataset.idle);
 
     // WCAG 2.5.7: the map moved only by dragging it, and a drag is the one gesture some hands
