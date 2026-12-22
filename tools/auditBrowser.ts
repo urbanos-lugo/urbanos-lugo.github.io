@@ -2149,6 +2149,39 @@ async function hiddenMapKept(browser: Browser): Promise<Finding[]> {
 }
 
 /**
+ * The first map of a reader who has been here before, on a phone's processor. Its code, already
+ * kept, arrived between the screen's drawing and its effect, and Ruta stayed without a map. Behind
+ * `guard` every file comes late enough to hide it: here the service worker answers, as it does on a phone.
+ */
+async function mapOnReturn(browser: Browser): Promise<Finding[]> {
+  const page = await browser.newPage(true);
+  const findings: Finding[] = [];
+  const there = `[...document.querySelectorAll('canvas.maplibregl-canvas')].some((c) => c.getClientRects().length)`;
+  try {
+    await page.send('Network.setBlockedURLs', { urls: ['*/api/*'] });
+    await page.onNewDocument(`localStorage.setItem('urbanos-lugo-lang', 'gl')`);
+    await page.send('Emulation.setDeviceMetricsOverride', PHONE);
+    for (const path of ['/ruta/', '/mapa/']) {
+      await page.goto(`${BASE}${path}`);
+      await page.waitFor(there, 30000);
+    }
+    // Ready, it answers from the next page on.
+    await page.evaluate('navigator.serviceWorker.ready.then(() => true)');
+    await page.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    for (const path of ['/ruta/', '/mapa/', '/ruta/']) {
+      await page.goto(`${BASE}/paradas/`);
+      await page.waitFor(`document.querySelector('nav a')`);
+      await sleep(600);
+      await page.evaluate(`[...document.querySelectorAll('nav a')].find((a) => a.getClientRects().length && a.pathname.endsWith(${JSON.stringify(path)})).click()`);
+      if (!(await page.waitFor(there, 8000).then(() => true, () => false))) findings.push({ kind: 'flow', where: `${path}, segunda visita`, detail: 'no map, with its code already kept' });
+    }
+    return findings;
+  } finally {
+    await page.close();
+  }
+}
+
+/**
  * A stop's rows held still under a finger. The board is read again every 15 s and the moment
  * the phone is woken, and a bus leaving moved every row up: the next row's buttons came under
  * a thumb on its way down to the row above. With a finger on the board, the rows wait for it.
@@ -2400,6 +2433,7 @@ if (process.argv[1] && /auditBrowser\.ts$/.test(process.argv[1])) {
       await sequence('a stop’s rows held still under a finger while the board is read again', () => heldBoard(browser));
       await sequence('map: none built behind the planner while a field is in use', () => fieldBeforeMap(browser));
       await sequence('map: left as it was behind another tab', () => hiddenMapKept(browser));
+      await sequence('map: there on a second visit', () => mapOnReturn(browser));
       await sequence('map: drawn whole, from this site alone', () => ownMap(browser));
       await sequence('map: its shaders linked aside, and drawn whole', () => ownMap(browser, true));
       await sequence('map: its context lost and not given back', () => contextLost(browser));

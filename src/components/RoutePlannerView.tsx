@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useReducer, useRef, lazy, Suspense, startTransition } from 'react';
+import { useState, useEffect, useMemo, useReducer, useRef, startTransition } from 'react';
 import { flushSync } from 'react-dom';
 import { Navigation, MapPin, ArrowDownUp, Clock, Bus, Footprints, AlertCircle, ArrowRight, ChevronDown, ChevronUp, Check, Share2 } from 'lucide-react';
 import { useLang, useT } from '../i18n';
@@ -28,21 +28,16 @@ import { LineBadge } from './ui/LineBadge';
 import { PoleCode } from './ui/PoleCode';
 import { EmptyState } from './ui/EmptyState';
 import { Figure } from './ui/Figure';
+import { later } from './ui/later';
 import { ChoiceChip, CloseButton, Disclosure, Notice, NoticeDisclosure, Segmented, TimeField } from './ui/controls';
 import { PlaceField, suggestionsFor, type Suggestion } from './planner/PlaceField';
 import { TripOptions } from './planner/TripOptions';
 import { Itinerary } from './planner/Itinerary';
 import { answers, correctionFor, formatKm, measuredWalkFor, rankMeasured, shiftClock, withMeasuredWalk, type Endpoints } from './planner/walkCorrection';
 // The map renderer loads with this screen, not with the app; the map is built once it is on screen.
-const loadRouteMap = () => import('./Map/RouteMap');
-const RouteMap = lazy(() => loadRouteMap().then((m) => ({ default: m.RouteMap })));
+const RouteMap = later(() => import('./Map/RouteMap').then((m) => m.RouteMap));
 // Lugo behind the form on a phone, and the map a point is picked on; MapLibre is the same chunk as the trip's map.
-const PickMap = lazy(() => import('./Map/PickMap').then((m) => ({ default: m.PickMap })));
-
-/** How long the form is on screen, on a page that opens on it, before the map behind it is built: the page is still starting. */
-const MAP_AFTER_MS = 1500;
-/** And how long the reader has to leave the form alone once they have started on it: a field picked, the next tap comes in a second or two. */
-const MAP_AFTER_TOUCH_MS = 3000;
+const PickMap = later(() => import('./Map/PickMap').then((m) => m.PickMap));
 
 /** How far one press of the answer's «−15 min» / «+15 min» moves the time asked for. */
 const TIME_STEP_MIN = 15;
@@ -93,8 +88,6 @@ interface RoutePlannerViewProps {
   changes?: NoticeChanges | null;
   /** False while another tab is on screen: the planner stays mounted, and clears open map overlays. */
   visible?: boolean;
-  /** The page opened on this tab, and no other has been open since. */
-  landed?: boolean;
   onOpenAlerts?: () => void;
   /** The answer is the screen, to this question; below lg it is folded over the form. */
   answerShown: Trip | undefined;
@@ -114,7 +107,7 @@ interface RoutePlannerViewProps {
 /** The trips kept shown over the map before «N rutas máis». */
 const RECENT_OVER_MAP = 2;
 
-export function RoutePlannerView({ onSelectStop, onSelectLine, destinationRequest, onStartTrip, changes = null, visible = true, onOpenAlerts, landed = false, answerShown, goingTo, onAnswer, onEditTrip, recent, used }: RoutePlannerViewProps) {
+export function RoutePlannerView({ onSelectStop, onSelectLine, destinationRequest, onStartTrip, changes = null, visible = true, onOpenAlerts, answerShown, goingTo, onAnswer, onEditTrip, recent, used }: RoutePlannerViewProps) {
   const t = useT();
   const lang = useLang();
   const [recentRoutes, rememberRoute, clearRecentRoutes] = recent;
@@ -165,30 +158,23 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
   const [picking, setPicking] = useState(false);
   const [centre, setCentre] = useState<{ lat: number; lng: number } | null>(null);
   /**
-   * The map behind the form, built once and kept. Building it holds a tap up whenever it is done
-   * (528 ms for one 250 ms after the tab, at 4x CPU in a browser just opened, against 72), so it is
-   * done as the tab opens, before a hand gets to a field: put off 1.5 s there too, it was whole at
-   * 4.8 s and not 1.5, and a reader who left sooner found the wait starting over each time. Picking
-   * builds it at once. Not while a field is in use, nor behind another tab or an answer, and a touch
-   * puts it off.
+   * The map behind the form, built as the form comes on screen, once, and kept. Building it holds a
+   * tap up whenever it is done, so it is done before a hand gets to a field; put off 1.5 s, it was
+   * a second later than Mapa's wherever the page opened on this tab. Not while a field is in use,
+   * where the letters typed waited for it, nor behind another tab or an answer. Picking builds it at once.
    */
   const [mapWanted, setMapWanted] = useState(false);
   const [touched, setTouched] = useState(false);
   const touch = () => setTouched(true);
   useEffect(() => {
     if (wide || mapWanted || activeInput || !visible || answerShown) return;
-    let later: ReturnType<typeof setTimeout>;
-    const wait = () => {
-      clearTimeout(later);
-      later = setTimeout(() => afterPaint(() => setMapWanted(true)), touched ? MAP_AFTER_TOUCH_MS : landed ? MAP_AFTER_MS : 0);
-    };
-    wait();
-    window.addEventListener('pointerdown', wait, { passive: true });
+    void PickMap.preload().catch(() => undefined);
+    let here = true;
+    afterPaint(() => here && setMapWanted(true));
     return () => {
-      clearTimeout(later);
-      window.removeEventListener('pointerdown', wait);
+      here = false;
     };
-  }, [wide, mapWanted, activeInput, visible, touched, landed, !!answerShown]);
+  }, [wide, mapWanted, activeInput, visible, !!answerShown]);
   // A point is named by its nearest door: the doors come once a field, a trip kept or the pin is on one.
   const centreQuery = centre ? pointQuery(centre.lat, centre.lng) : '';
   const doorsKnown = useAddresses(originQuery, destQuery, centreQuery, ...recentRoutes.flatMap((route) => [route.from, route.to]));
@@ -255,7 +241,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
   const mapSeen = useSeen(mapHolder);
   useEffect(() => {
     const desktopReady = planOptions !== null && planOptions.length > 0 && typeof window !== 'undefined' && typeof window.matchMedia === 'function' && sideBySide();
-    if (touched || !!answerShown || desktopReady) void loadRouteMap().catch(() => undefined);
+    if (touched || !!answerShown || desktopReady) void RouteMap.preload().catch(() => undefined);
   }, [touched, answerShown, planOptions]);
 
   /** A clock for the one thing here that changes on its own: whether the first bus is within ten minutes. */
@@ -726,9 +712,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
       {(!wide || picking || !!stopCard) && (
         <div className={answerOverMap && !picking && !stopCard ? 'hidden' : 'relative min-h-0 flex-1'}>
           {mapWanted && (
-            <Suspense fallback={null}>
-              <PickMap picking={picking} region={t.planner.pickTitle} onCentre={(lat, lng) => setCentre({ lat, lng })} onWake={startPicking} onStop={showStop} selected={stopCard ?? undefined} className="absolute inset-0" />
-            </Suspense>
+            <PickMap picking={picking} region={t.planner.pickTitle} onCentre={(lat, lng) => setCentre({ lat, lng })} onWake={startPicking} onStop={showStop} selected={stopCard ?? undefined} className="absolute inset-0" />
           )}
           {picking && (
             <p className="pointer-events-none absolute inset-x-0 top-3 z-map-float flex justify-center px-3">
@@ -740,9 +724,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
       {/* The answer's own map, the whole screen above its sheet. */}
       {answerOverMap && (
         <div className="relative min-h-0 flex-1">
-          <Suspense fallback={<div className="map-placeholder size-full animate-waiting" />}>
-            <RouteMap plan={planResult} origin={endpoints.origin} destination={endpoints.destination} walkPaths={walkPaths} onSelectStop={onSelectStop} className="size-full" />
-          </Suspense>
+          <RouteMap fallback={<div className="map-placeholder size-full animate-waiting" />} plan={planResult} origin={endpoints.origin} destination={endpoints.destination} walkPaths={walkPaths} onSelectStop={onSelectStop} className="size-full" />
         </div>
       )}
       {/* The form stays put while the itinerary scrolls beside it from lg up; below, the two take turns, each a sheet over its map. */}
@@ -1223,9 +1205,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
                 </div>
                 <div className={`fold ${showMap ? '' : 'fold-closed'}`}>
                   <div ref={mapHolder} className="relative">
-                    <Suspense fallback={<div className="map-placeholder h-map-card animate-waiting sm:h-map-card-sm" />}>
-                      {mapSeen || touched ? <RouteMap plan={planResult} origin={endpoints.origin} destination={endpoints.destination} walkPaths={walkPaths} onSelectStop={onSelectStop} className="w-full h-map-card sm:h-map-card-sm rounded-card overflow-hidden border border-edge z-0" /> : <div className="map-placeholder h-map-card sm:h-map-card-sm" />}
-                    </Suspense>
+                    {mapSeen || touched ? <RouteMap fallback={<div className="map-placeholder h-map-card animate-waiting sm:h-map-card-sm" />} plan={planResult} origin={endpoints.origin} destination={endpoints.destination} walkPaths={walkPaths} onSelectStop={onSelectStop} className="w-full h-map-card sm:h-map-card-sm rounded-card overflow-hidden border border-edge z-0" /> : <div className="map-placeholder h-map-card sm:h-map-card-sm" />}
                     {/* The map ends at the fold on a phone, so the chip that says the trip is written out further down sits on it. */}
                     <button
                       type="button"

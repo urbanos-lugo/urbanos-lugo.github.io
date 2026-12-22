@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, lazy, Suspense, startTransition } from 'react';
+import { useState, useEffect, useMemo, useRef, startTransition } from 'react';
 import { Moon } from 'lucide-react';
 import { CloseButton } from './components/ui/controls';
 import { StopArrivalsView } from './components/StopArrivalsView';
@@ -40,9 +40,10 @@ import { changesNow, latestRun, readNoticeChanges, runsAt } from './utils/notice
 import { BusStop, BusLine } from './types';
 import { Pane } from './components/ui/Pane';
 import { Kept } from './components/ui/Kept';
+import { later } from './components/ui/later';
 
 // The map renderer and its layers are only needed on the map tab, so they load with it.
-const InteractiveMap = lazy(() => import('./components/Map/TransitMap').then((m) => ({ default: m.TransitMap })));
+const InteractiveMap = later(() => import('./components/Map/TransitMap').then((m) => m.TransitMap));
 
 const LANG_KEY = 'urbanos-lugo-lang';
 
@@ -119,6 +120,9 @@ export default function App() {
     const step = (deadline: IdleDeadline) => {
       next = warmSearch(next, performance.now() + deadline.timeRemaining());
       if (next >= 0) handle = idle(step);
+      // Then the map's code, from the copy the service worker already keeps: read at the tap, the map
+      // came after it. Not on a first visit, which would pay for a map nobody may open.
+      else if (navigator.serviceWorker?.controller) void InteractiveMap.preload().catch(() => undefined);
     };
     handle = idle(step);
     return () => cancel(handle);
@@ -466,15 +470,14 @@ export default function App() {
 
               {mapEverOpened && (
                 <Kept shown={activeTab === 'map'}>
-                  <Suspense
+                  <InteractiveMap
                     fallback={
                       <div className="page map-gutter">
                         <div className="map-placeholder flex h-map-desktop animate-waiting items-center justify-center text-body font-medium text-ink-3">{t.map.loadingMap}</div>
                       </div>
                     }
-                  >
-                    <InteractiveMap selectedStop={stopWasChosen ? selectedStop : undefined} selectedLine={selectedLine} focus={mapFocus} place={mapFocus === 'place' ? mapPlace : null} onSelectStop={selectStop} onSelectLine={setSelectedLine} onOpenLine={openLine} onPlanTo={planTo} changes={noticeChanges} visible={activeTab === 'map'} />
-                  </Suspense>
+                    selectedStop={stopWasChosen ? selectedStop : undefined} selectedLine={selectedLine} focus={mapFocus} place={mapFocus === 'place' ? mapPlace : null} onSelectStop={selectStop} onSelectLine={setSelectedLine} onOpenLine={openLine} onPlanTo={planTo} changes={noticeChanges} visible={activeTab === 'map'}
+                  />
                 </Kept>
               )}
 
@@ -494,7 +497,6 @@ export default function App() {
                     })}
                     changes={noticeChanges}
                     visible={activeTab === 'plan'}
-                    landed={opened.current.size === 1}
                     recent={recentRoutes}
                     used={used}
                     onOpenAlerts={openAlerts}

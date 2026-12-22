@@ -441,11 +441,9 @@ suxestións saen enriba do campo, a mellor a carón del, porque debaixo está o 
 cámbiase sen que a folla medre nin o mapa encolla: o botón do final de «Desde» troca a fila
 dos destinos rápidos por «Agora», «Saír ás» e «Chegar antes», e a hora abre o reloxo do
 propio teléfono. Ruta non leva lupa: o campo do destino xa busca rúas, sitios e paradas. O
-mapa constrúese ao abrir a pestana (segundo e medio despois se a páxina abre nela, tres segundos
-despois do último toque se xa se tocou algo), unha vez, e queda como estaba ao ir a outra pestana ou
-tras unha resposta; nunca se constrúe mentres se escribe nun campo; o prezo é o LCP da carga en frío de
-`/ruta/`, onde o texto máis grande que se pinta pasa a ser a atribución do mapa: 2.536 ms de
-mediana, onde sen mapa eran 360, medido coa folla anterior.
+mapa constrúese en canto se pinta a pestana, unha vez, e queda como estaba ao ir a outra pestana ou
+tras unha resposta; nunca se constrúe mentres se escribe nun campo. O LCP da carga en frío de `/ruta/`,
+a CPU 4×, é de 1.208 ms de mediana en catro.
 
 **Un sitio sen nome, no mapa.** Arrastrar o mapa, tocalo ou mantelo premido pon un alfinete
 fixo no medio, co mapa movéndose debaixo, e «Ir aquí» e «Saír de aquí» abaixo, xuntos e do
@@ -1074,6 +1072,7 @@ non chama ningunha.
 │   │   │   ├── Dock.tsx            a fila que cada pantalla pon enriba das pestanas, e o seu botón
 │   │   │   ├── DialogTitle.tsx     o título dun diálogo, coa súa tesela
 │   │   │   ├── Pane.tsx            un lado dunha pantalla de dous paneis
+│   │   │   ├── later.tsx           un compoñente que se carga á parte, sen a espera de 300 ms de React
 │   │   │   ├── Kept.tsx            unha pestana que segue montada: agochada, non se volve pintar
 │   │   │   ├── SectionLabel.tsx    as versaletas sobre un bloque
 │   │   │   ├── SectionTitle.tsx    o título dunha sección ou dunha tarxeta

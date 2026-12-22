@@ -8707,3 +8707,24 @@ Coa 1.14.1 xa publicada, o mapa de Ruta parecía cargarse outra vez en cada visi
   o motor 2388 xa non está neste equipo. A proba nova caeu na primeira pasada de CI: buscaba as pestanas polo
   seu enderezo en galego, e o navegador de alí está en inglés. Vai fixada en galego, e `AUDIT_RUNNER=1` tamén
   pon agora o navegador en inglés.
+
+## Rolda 135: o mapa de Ruta, sen esperas — 22 de decembro de 2026
+
+Coa 1.14.2, o mapa de Ruta xa non se volvía cargar, pero a primeira vez tardaba máis ca o de Mapa.
+
+- **Segundo e medio agardando a propósito.** Se a páxina abría en `/ruta/`, o mapa montábase 1,5 s despois. En
+  Firefox estaba enteiro aos 2,35 s, e o de Mapa, aberto igual, aos 1,13. Agora móntase en canto se
+  pinta o formulario: 0,65 e 0,89 s. Segue sen montarse cun campo en uso.
+- **300 ms de React, en todos os mapas.** Con `lazy` e `Suspense`, React non ensina o contido ata 300 ms despois
+  do aviso de carga, estea listo ou non. `later` (`src/components/ui/later.tsx`) carga o ficheiro á parte sen esa
+  espera, en Mapa, Ruta e a viaxe en marcha. O minimapa de «Cerca» segue con `lazy`.
+- **O código, lido antes do toque**, só cando o service worker xa o ten gardado: unha primeira visita non paga por
+  un mapa que quizais ninguén abra.
+- **Medido.** Tocar a pestana, Firefox: 761 → 473 e 549 ms ata o mapa enteiro. Chrome a CPU 4×, quen xa usou a
+  app: Ruta, de 953–982 a 738; Mapa, de 1.169–1.174 a 861. O LCP de `/ruta/` queda no ruído: 1.084 e 1.208 ms.
+- **O primeiro `later` deixaba Ruta sen mapa.** Se o código chegaba entre o pintado e o efecto, ninguén
+  volvía pintar: 12 de 12 en Chrome a quen xa usara a app, e nada en Firefox. Agora cada un
+  recorda con que se pintou: 0 de 12. A auditoría tampouco o vía, porque ao interceptar cada petición o código chega
+  tarde; a secuencia nova, «map: there on a second visit», vai co service worker e a CPU 4×, e falla co código roto.
+- **Comprobado:** as cinco portas (223 comprobacións, 26 de política); estados, 334 medidas en 225, viaxes e
+  secuencias, 0 achados. WebKit, só en CI. Sen probar nun teléfono de verdade.

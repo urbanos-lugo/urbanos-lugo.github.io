@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { ArrowRight, Bus, Check, Footprints, MapPin } from 'lucide-react';
 import { Provenance } from './ui/Provenance';
 import { LineBadge } from './ui/LineBadge';
 import { SectionLabel } from './ui/SectionLabel';
 import { Notice } from './ui/controls';
 import { Figure } from './ui/Figure';
+import { later } from './ui/later';
 import { useT } from '../i18n';
 import { TripCompanion, useTripPosition } from '../hooks/useTripCompanion';
 import { ALARM_RADIUS_M } from '../services/stopAlarm';
@@ -15,7 +16,7 @@ import { useWide } from '../hooks/useWide';
 import { formatMinutes, minutesNow } from '../utils/schedule';
 import { currentLeg, legTimes, shouldAskIfMissed, tripPhase, tripProgress } from '../utils/tripProgress';
 
-const RouteMap = lazy(() => import('./Map/RouteMap').then((m) => ({ default: m.RouteMap })));
+const RouteMap = later(() => import('./Map/RouteMap').then((m) => m.RouteMap));
 
 /** As tall as the answer above it: 37vh is 300 on a 375x812, held so a short phone and a tall desktop both get a map. */
 const MAP_HEIGHT = 'h-map-ride min-h-map-ride-min max-h-map-ride-max lg:min-h-map-ride-min-lg';
@@ -170,17 +171,16 @@ export function TripCompanionView({ companion }: { companion: TripCompanion }) {
   const map = (
       <div>
         <SectionLabel icon={MapPin} className="mb-2">{t.planner.routeMap}</SectionLabel>
-        <Suspense fallback={<div className={`map-placeholder animate-waiting ${MAP_HEIGHT}`} />}>
-          <RouteMap
-            plan={trip.plan}
-            origin={trip.origin ?? undefined}
-            destination={trip.destination ?? undefined}
-            focusSegment={focusSegment}
-            position={fix}
-            walkPaths={walkPaths}
-            className={`z-0 ${MAP_HEIGHT} w-full overflow-hidden rounded-card border border-edge`}
-          />
-        </Suspense>
+        <RouteMap
+          fallback={<div className={`map-placeholder animate-waiting ${MAP_HEIGHT}`} />}
+          plan={trip.plan}
+          origin={trip.origin ?? undefined}
+          destination={trip.destination ?? undefined}
+          focusSegment={focusSegment}
+          position={fix}
+          walkPaths={walkPaths}
+          className={`z-0 ${MAP_HEIGHT} w-full overflow-hidden rounded-card border border-edge`}
+        />
       </div>
   );
 
@@ -268,9 +268,7 @@ export function TripCompanionView({ companion }: { companion: TripCompanion }) {
     <div className="relative flex h-full flex-col">
       {heading}
       <div className="relative min-h-0 flex-1">
-        <Suspense fallback={<div className="map-placeholder size-full animate-waiting" />}>
-          <RouteMap plan={trip.plan} origin={trip.origin ?? undefined} destination={trip.destination ?? undefined} focusSegment={focusSegment} position={fix} walkPaths={walkPaths} className="size-full" />
-        </Suspense>
+        <RouteMap fallback={<div className="map-placeholder size-full animate-waiting" />} plan={trip.plan} origin={trip.origin ?? undefined} destination={trip.destination ?? undefined} focusSegment={focusSegment} position={fix} walkPaths={walkPaths} className="size-full" />
       </div>
       <div className="page-gutter relative z-map-float max-h-sheet-peek shrink-0 scroll-pb-20 space-y-4 overflow-y-auto overscroll-contain rounded-t-sheet border-t border-edge bg-bg pt-4 shadow-overlay">
         {answer}
