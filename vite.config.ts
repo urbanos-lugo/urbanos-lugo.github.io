@@ -77,7 +77,7 @@ const emitSpaFallback: Plugin = {
   name: 'emit-spa-fallback',
   apply: 'build',
   async buildStart() {
-    const server = await createServer({ configFile: false, base, mode: 'production', plugins: [react()], server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'error' });
+    const server = await createServer({ configFile: false, base, mode: 'production', plugins: [react()], server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error' });
     try {
       const { firstScreenHtml } = (await server.ssrLoadModule('/src/firstScreen.tsx')) as typeof import('./src/firstScreen');
       firstScreens = Object.fromEntries(SITE_LANGS.map((lang) => [lang, firstScreenHtml(`${base}${pathFor(lang, PATHS.stops)}/`, lang)]));

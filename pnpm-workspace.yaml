@@ -62,3 +62,6 @@ overrides:
   # workbox-build asks for 14 itself.
   glob: '>=14.0.6 <15'
   minimatch: '>=11.0.7 <12'
+  # semver 6 is Babel's, under workbox-build, reading version ranges Babel itself writes at build
+  # time. GHSA-rfgr-cjwv-66j6; inside the major its parents ask for.
+  semver@6: '>=6.3.2 <7'
