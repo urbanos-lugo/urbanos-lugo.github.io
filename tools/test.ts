@@ -2526,10 +2526,11 @@ await okAsync('when Overpass will not answer, a second instance is asked the sam
   const realFetch = globalThis.fetch;
   const realWarn = console.warn;
   const asked: { host: string; body: string }[] = [];
+  let theirs = '{"elements":[]}';
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
     const host = new URL(url).host;
     asked.push({ host, body: String(init?.body) });
-    return host === 'overpass-api.de' ? new Response('', { status: 504 }) : new Response('{"elements":[]}', { status: 200 });
+    return host === 'overpass-api.de' ? new Response('', { status: 504 }) : new Response(theirs, { status: 200 });
   }) as typeof fetch;
   console.warn = () => {};
   try {
@@ -2538,6 +2539,9 @@ await okAsync('when Overpass will not answer, a second instance is asked the sam
     const hosts = asked.map((a) => a.host);
     assert(hosts.length === 2 && hosts[0] === 'overpass-api.de' && hosts[1] !== hosts[0], `asked ${hosts.join(', ')}: FOSSGIS first, then one other`);
     assert(asked[0].body === asked[1].body, 'the second instance was asked a different question');
+    // 7 and 14 December 2026: the second one answered 200 with its XML error page, and parsing it ended the weekly check.
+    theirs = '<?xml version="1.0"?><osm/>';
+    assert((await overpass('[out:json];', 1)) === null, 'an error page sent as a 200 was taken for an answer');
   } finally {
     globalThis.fetch = realFetch;
     console.warn = realWarn;

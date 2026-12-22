@@ -106,7 +106,9 @@ export async function overpass(query: string, attempts = 3): Promise<any | null>
         body: 'data=' + encodeURIComponent(query),
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'UrbanosLugoOpenData/1.0' },
       }).catch((err: Error & { cause?: { code?: string } }) => `unreachable (${err.cause?.code ?? err.message})`);
-      if (typeof res !== 'string' && res.ok) return res.json();
+      // A 200 that is not JSON is Overpass's own error page: no answer either, and parsing it ended the weekly check on 7 and 14 December 2026.
+      const answer = typeof res !== 'string' && res.ok ? await res.json().catch(() => null) : null;
+      if (answer) return answer;
       if (attempt === attempts) console.warn(`  ! ${new URL(endpoint).host} ${typeof res === 'string' ? res : `answered ${res.status}`} after ${attempts} tries`);
       else await sleep(attempt * 20_000);
     }
