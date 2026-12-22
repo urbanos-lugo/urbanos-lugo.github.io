@@ -91,6 +91,8 @@ export function useMapLibre(containerRef: RefObject<HTMLDivElement | null>, { ce
       dragRotate: turns,
       scrollZoom,
       renderWorldCopies: false,
+      // Followed below, where a map behind another tab is left alone.
+      trackResize: false,
       attributionControl: { compact: false },
       locale: uiStrings(t, region),
     };
@@ -101,6 +103,10 @@ export function useMapLibre(containerRef: RefObject<HTMLDivElement | null>, { ce
       // A browser that answered the probe and refuses the map's own context: the screen fell over with it.
       return noMap();
     }
+    // Behind another tab the box measures nothing, and the renderer took that for 400×300: it wiped
+    // the picture, asked for other tiles, and drew it all again in front of the reader coming back.
+    const resize = instance.resize.bind(instance);
+    instance.resize = (...how) => (el.clientWidth ? resize(...how) : instance);
     const linking = linkShadersAside(instance);
     palette.current = isDark;
     if (!turns) {
@@ -172,7 +178,18 @@ export function useMapLibre(containerRef: RefObject<HTMLDivElement | null>, { ce
     };
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('pageshow', onVisible);
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => instance.resize()) : null;
+    // Drawn in the same frame as its new size, which wipes it; back at the size it left with, its picture is still there.
+    const measure = () => `${el.clientWidth}x${el.clientHeight}`;
+    let size = measure();
+    const observer =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            if (!el.clientWidth || measure() === size) return;
+            size = measure();
+            instance.resize();
+            instance.redraw();
+          })
+        : null;
     observer?.observe(el);
 
     setMap(instance);

@@ -2094,13 +2094,54 @@ async function fieldBeforeMap(browser: Browser): Promise<Finding[]> {
   const where = 'ruta, cun campo en uso';
   try {
     await page.send('Emulation.setDeviceMetricsOverride', PHONE);
+    // In use from the frame it is there: asked for from here, on a busy machine it came after the map's own wait.
+    await page.onNewDocument(`new MutationObserver((_, seen) => { const field = document.getElementById('input-origin-query'); if (field) { seen.disconnect(); field.focus(); } }).observe(document, { subtree: true, childList: true })`);
     await page.goto(`${BASE}/ruta/`);
-    await page.waitFor(`document.getElementById('input-origin-query')`);
-    await page.evaluate(`document.getElementById('input-origin-query').focus()`);
+    await page.waitFor(`document.activeElement?.id === 'input-origin-query'`);
     await sleep(3500);
     const [inUse, map] = await page.evaluate<[boolean, boolean]>(`[document.activeElement?.id === 'input-origin-query', !!document.querySelector('.maplibregl-map')]`);
     if (!inUse) return [{ kind: 'reach', where, detail: 'the origin field did not keep the focus, so the wait was not tested' }];
     return map ? [{ kind: 'flow', where, detail: 'the map behind the form was built under a field in use' }] : [];
+  } finally {
+    await page.close();
+  }
+}
+
+/**
+ * A map behind another tab left as it was. Hidden, its box measures nothing, and the renderer took
+ * that for 400×300: the picture was wiped and drawn again in front of the reader on every way back
+ * to Ruta or Mapa. The canvas keeps its size while hidden, nothing wipes it, and it is the same one.
+ */
+async function hiddenMapKept(browser: Browser): Promise<Finding[]> {
+  const page = await browser.newPage(true);
+  const findings: Finding[] = [];
+  try {
+    await guard(page, () => 'quiet', () => {}, true);
+    // Setting a canvas's size wipes it, to the same size too.
+    await page.onNewDocument(`(() => {
+      window.__wiped = 0;
+      const { width } = Object.getOwnPropertyDescriptors(HTMLCanvasElement.prototype);
+      Object.defineProperty(HTMLCanvasElement.prototype, 'width', { ...width, set(v) { if (this.classList.contains('maplibregl-canvas')) window.__wiped++; width.set.call(this, v); } });
+    })()`);
+    await page.send('Emulation.setDeviceMetricsOverride', PHONE);
+    for (const [path, tab] of [['/ruta/', 'ruta'], ['/mapa/', 'mapa']] as const) {
+      const where = `${tab}, ida e volta`;
+      await page.goto(`${BASE}${path}`);
+      const drawn = `[...document.querySelectorAll('.maplibregl-map[data-idle] canvas.maplibregl-canvas')].find((c) => c.getClientRects().length)`;
+      await page.waitFor(drawn, 30000);
+      const go = (to: string) => page.evaluate(`[...document.querySelectorAll('nav a')].find((a) => a.getClientRects().length && a.pathname.endsWith(${JSON.stringify(to)})).click()`);
+      await page.evaluate(`window.__map = ${drawn}; window.__wiped = 0`);
+      await go('/paradas/');
+      await page.waitFor(`!window.__map.getClientRects().length`);
+      await sleep(400);
+      await go(path);
+      await page.waitFor(`document.querySelector('nav a[aria-current]')?.pathname.endsWith(${JSON.stringify(path)}) && [...document.querySelectorAll('canvas.maplibregl-canvas')].some((c) => c.getClientRects().length)`);
+      await sleep(400);
+      const [same, wiped] = await page.evaluate<[boolean, number]>(`[!!window.__map.getClientRects().length, window.__wiped]`);
+      if (!same) findings.push({ kind: 'flow', where, detail: 'the map was built again on coming back to its tab' });
+      else if (wiped) findings.push({ kind: 'flow', where, detail: `the map's picture was wiped ${wiped} times behind another tab, and drawn again on the way back` });
+    }
+    return findings;
   } finally {
     await page.close();
   }
@@ -2357,6 +2398,7 @@ if (process.argv[1] && /auditBrowser\.ts$/.test(process.argv[1])) {
       await sequence('the bottom bar where the screen ends, with the page itself scrolled', () => pinnedBar(browser));
       await sequence('a stop’s rows held still under a finger while the board is read again', () => heldBoard(browser));
       await sequence('map: none built behind the planner while a field is in use', () => fieldBeforeMap(browser));
+      await sequence('map: left as it was behind another tab', () => hiddenMapKept(browser));
       await sequence('map: drawn whole, from this site alone', () => ownMap(browser));
       await sequence('map: its shaders linked aside, and drawn whole', () => ownMap(browser, true));
       await sequence('map: its context lost and not given back', () => contextLost(browser));

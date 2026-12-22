@@ -494,6 +494,7 @@ export default function App() {
                     })}
                     changes={noticeChanges}
                     visible={activeTab === 'plan'}
+                    landed={opened.current.size === 1}
                     recent={recentRoutes}
                     used={used}
                     onOpenAlerts={openAlerts}

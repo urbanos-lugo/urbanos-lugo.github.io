@@ -8678,3 +8678,30 @@ Parte do paquete dunha man (punto 5: R1 e R3), na rama `claude/ruta-mapa-da8023`
 - **lucide-react 1.94.0 e typescript 7.1.2**, os dous que propuña Dependabot.
 - **Comprobado:** as cinco portas (223 comprobacións, 26 de política); estados, 334 medidas en 225, viaxes
   e secuencias, 0 achados; WebKit, 58 estados, 0, outra vez co motor 2388.
+
+## Rolda 134: o mapa de Ruta queda montado — 22 de decembro de 2026
+
+Coa 1.14.1 xa publicada, o mapa de Ruta parecía cargarse outra vez en cada visita, e tardaba.
+
+- **A espera empezaba de cero.** O mapa montábase segundo e medio despois de abrir a pestana, e quen saía
+  antes non chegaba a telo nunca: catro visitas de 1,3 s, ningún mapa. Agora móntase ao abrir a pestana,
+  unha vez, e queda. A espera segue só cando a páxina abre directamente en `/ruta/`.
+- **Un mapa agochado borrábase.** Detrás doutra pestana a súa caixa mide cero, e MapLibre toma iso por
+  400×300: baleiraba o lenzo, pedía outras teselas e volvía debuxalo todo diante de quen volvía, preto de 0,4 s
+  a CPU 4×. Tamén en Mapa. Agora un mapa agochado non se toca (`useMapLibre`), e ao volver ao mesmo
+  tamaño a imaxe segue aí. Tras unha resposta de Ruta desmontábase, contra o que dicía o seu comentario; tamén queda.
+- **O que custa montalo ao entrar**, fronte á 1.14.1, cinco arranques en frío por caso, alternados, coa máquina
+  quieta, GPU real e CPU 4×, medianas: o mapa enteiro aos 1.512 ms, onde eran 4.830; un toque no campo aos
+  250 ms de abrir, 528 ms onde eran 72; aos 600, 144 e 56 (un de cinco, 1.144); aos 1.000, 128 e 56. O rato malo existe sempre que se monte: ponse onde case ninguén tocou aínda.
+- **Unha medida que mentía.** Event Timing conta ata o seguinte cadro, e sen pantalla pode non habelo: un toque
+  co fío libre daba 1.376 ms, e 80–144 cunha marca que cambia en cada cadro. As cifras de arriba levan esa marca.
+- **«Dispositivo» onde dicía «móbil»**, nas tres linguas: a pantalla de Axustes, pasar as gardadas e «Cerca»
+  tamén se abren nun ordenador.
+- **A revisión dos luns.** O que falla cada semana desde o 23 de novembro é só a lectura das páxinas dos postes, polo
+  certificado caducado do operador; o resto corre igual. O 7 e o 14 de decembro caeu ademais a
+  comparación cos trazados de OpenStreetMap: Overpass contestou 200 cunha páxina de erro en XML e lela
+  rompía a revisión. Agora conta como sen resposta (`tools/osm.ts`).
+- **Comprobado:** as cinco portas (223 comprobacións, 26 de política); estados e viaxes, 0 achados; secuencias, 0,
+  e a nova, «o mapa como estaba detrás doutra pestana», falla na 1.14.1 en Ruta e en Mapa. A de «ningún mapa cun campo
+  en uso» puña o foco tarde coa máquina cargada; agora vai no cadro en que o campo aparece. WebKit só en CI:
+  o motor 2388 xa non está neste equipo.

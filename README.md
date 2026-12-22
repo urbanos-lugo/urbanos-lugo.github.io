@@ -203,7 +203,7 @@ grande van un debaixo do outro. A portada baleira xa non trae o seu propio botó
 estaría dúas veces.
 
 As gardadas viven só neste dispositivo, sen conta, así que o panel das gardadas ten
-**Pasar a outro móbil**: un QR coa ligazón que as leva, e un botón para compartila. As
+**Pasar a outro dispositivo**: un QR coa ligazón que as leva, e un botón para compartila. As
 paradas e as liñas van despois do `#` (`#gardadas=&p=s1&l=1.1`), a parte dun enderezo que o
 navegador non manda ao servidor. Abrila no outro móbil —coa cámara, co lector QR da app ou
 tocando a ligazón— abre alí o panel das gardadas coas que trae e aínda non ten, e non engade
@@ -238,7 +238,7 @@ MapLibre GL debuxa os tres mapas, sobre teselas vectoriais cortadas do planeta d
 servidas desde a propia web (`public/map`: 458 teselas, 7,5 MB, zooms 9 a 14, as letras e as iconas),
 e non pasan duns 10 km máis alá da última parada: fóra non hai nada desta rede nin teselas que
 debuxar. Ninguén baixa todo iso: abrir o mapa nun teléfono son catro teselas. Ruta, nun teléfono, debuxa a
-cidade detrás do seu formulario baixo segundo e medio despois de abrir; nunha pantalla ancha non baixa ningunha ata que se toca o formulario ou hai resposta. As rúas
+cidade detrás do seu formulario baixo ao abrir a pestana; nunha pantalla ancha non baixa ningunha ata que se toca o formulario ou hai resposta. As rúas
 renóvanse unha vez ao mes, soas (`tools/importTiles.ts`, en `deploy-pages.yml`), e cando se
 pida á man; se deixan de renovarse, a revisión dos luns dío aos cincuenta días. Nun
 dispositivo sen WebGL2, no sitio do mapa hai un aviso que o di, e as listas din o mesmo. Se o
@@ -441,8 +441,9 @@ suxestións saen enriba do campo, a mellor a carón del, porque debaixo está o 
 cámbiase sen que a folla medre nin o mapa encolla: o botón do final de «Desde» troca a fila
 dos destinos rápidos por «Agora», «Saír ás» e «Chegar antes», e a hora abre o reloxo do
 propio teléfono. Ruta non leva lupa: o campo do destino xa busca rúas, sitios e paradas. O
-mapa constrúese segundo e medio despois de abrir, ou tres segundos despois do último toque, e
-nunca mentres se escribe nun campo; o prezo é o LCP da carga en frío de
+mapa constrúese ao abrir a pestana (segundo e medio despois se a páxina abre nela, tres segundos
+despois do último toque se xa se tocou algo), unha vez, e queda como estaba ao ir a outra pestana ou
+tras unha resposta; nunca se constrúe mentres se escribe nun campo; o prezo é o LCP da carga en frío de
 `/ruta/`, onde o texto máis grande que se pinta pasa a ser a atribución do mapa: 2.536 ms de
 mediana, onde sen mapa eran 360, medido coa folla anterior.
 
@@ -1100,7 +1101,7 @@ non chama ningunha.
 │   │   ├── TripCompanionView.tsx   «vou nesta»: a pantalla para a viaxe
 │   │   ├── AlertsView.tsx          avisos do servizo e cortes anunciados polo Concello
 │   │   ├── FaresView.tsx           tarifas, normas a bordo e contacto
-│   │   ├── FavoritesDrawer.tsx     favoritos, e o QR que os pasa a outro móbil
+│   │   ├── FavoritesDrawer.tsx     favoritos, e o QR que os pasa a outro dispositivo
 │   │   ├── FeedbackModal.tsx       formulario de problemas e suxestións sen conta
 │   │   ├── QrScannerModal.tsx      escáner QR: un poste, ou as gardadas doutro móbil
 │   │   ├── ErrorBoundary.tsx       illa un fallo nunha pestana sen tirar a app
