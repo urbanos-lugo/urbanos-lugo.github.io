@@ -140,7 +140,7 @@ the site, and the app says on screen when that copy was taken.
 ## Links you share
 
 A stop, a line and a planned trip each have a share button, and so do your saved stops and
-lines under "Move to another phone", which also draws the same address as a QR code on the
+lines under "Move to another device", which also draws the same address as a QR code on the
 phone itself. What a share button hands to your phone's share sheet, or copies, is an address. Nothing is sent until you send it, and
 then only to whoever you send it to. What each address carries:
 

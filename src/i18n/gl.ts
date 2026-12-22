@@ -54,7 +54,7 @@ export const gl = {
     settings: 'Axustes',
   },
 
-  /** The settings screen: how the app looks and opens, its alerts, and what it keeps on the phone. */
+  /** The settings screen: how the app looks and opens, its alerts, and what it keeps on the device: a computer has this screen too. */
   settings: {
     display: 'Pantalla',
     alerts: 'Avisos',
@@ -65,8 +65,8 @@ export const gl = {
     nightBannerNote: 'Arriba na pantalla, cando xa non hai buses.',
     show: 'Amosar',
     hide: 'Agochar',
-    saved: 'O gardado neste móbil',
-    savedNote: 'Nada disto sae do móbil, e non hai conta.',
+    saved: 'O gardado neste dispositivo',
+    savedNote: 'Nada disto sae do dispositivo, e non hai conta.',
     savedStops: 'Paradas gardadas',
     savedLines: 'Liñas gardadas',
     recentStops: 'Paradas vistas hai pouco',
@@ -504,11 +504,11 @@ export const gl = {
     noFavoriteLinesHint: 'Preme na estrela da cabeceira dunha liña, «Gardar liña en favoritos», para gardala aquí.',
     remove: 'Eliminar de favoritos',
     removed: 'Eliminada de favoritos.',
-    moveTitle: 'Pasar a outro móbil',
-    moveHint: 'Apunta a cámara do outro móbil a este código, ou mándalle a ligazón. Van dentro da propia ligazón: sen conta, e esta web nunca as recibe.',
+    moveTitle: 'Pasar a outro dispositivo',
+    moveHint: 'Apunta a cámara do outro dispositivo a este código, ou mándalle a ligazón. Van dentro da propia ligazón: sen conta, e esta web nunca as recibe.',
     moveQr: 'Código QR coa ligazón das túas gardadas',
     moveTooMany: 'Son de máis para un código: mándaas coa ligazón.',
-    incomingTitle: 'Gardadas noutro móbil',
+    incomingTitle: 'Gardadas noutro dispositivo',
     incomingCount: (stops: number, lines: number) =>
       [stops && (stops === 1 ? '1 parada' : `${stops} paradas`), lines && (lines === 1 ? '1 liña' : `${lines} liñas`)].filter(Boolean).join(' e '),
     incomingAdd: 'Engadilas ás miñas',
@@ -581,7 +581,7 @@ export const gl = {
     when: { all: 'Todas', today: 'Hoxe', now: 'Agora' },
     nowScope: 'agora, segundo o horario',
     near: 'Preto de min',
-    nearHint: (metres: number) => `Cunha parada a menos de ${metres} m. Usa a túa localización, que non sae do teléfono.`,
+    nearHint: (metres: number) => `Cunha parada a menos de ${metres} m. Usa a túa localización, que non sae do dispositivo.`,
     nearScope: (metres: number) => `a menos de ${metres} m`,
     withNotices: 'Con avisos',
     withNoticesHint: (lines: string[]) => (lines.length ? `Hoxe hai aviso do operador para ${lines.length === 1 ? 'a liña' : 'as liñas'} ${lines.join(', ')}.` : 'Agora non hai ningún aviso do operador en vigor.'),

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BellRing, MoonStar, Smartphone, SunMoon, Timer, Trash2 } from 'lucide-react';
+import { BellRing, MonitorSmartphone, MoonStar, SunMoon, Timer, Trash2 } from 'lucide-react';
 import { version } from '../../package.json';
 import { useT } from '../i18n';
 import { WATCH_LEADS, type WatchLead } from '../utils/arrivals';
@@ -65,7 +65,7 @@ export function SettingsView({ watchLead, setWatchLead, nightBanner, setNightBan
       </section>
 
       <section className="space-y-4">
-        <SectionTitle icon={Smartphone} subtitle={t.settings.savedNote}>
+        <SectionTitle icon={MonitorSmartphone} subtitle={t.settings.savedNote}>
           {t.settings.saved}
         </SectionTitle>
         {anything || erased ? (

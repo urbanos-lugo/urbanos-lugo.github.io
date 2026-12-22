@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Star, MapPin, Trash2, ArrowRight, Route, Clock, Smartphone, Share2, Check, type LucideIcon } from 'lucide-react';
+import { Star, MapPin, Trash2, ArrowRight, Route, Clock, MonitorSmartphone, Share2, Check, type LucideIcon } from 'lucide-react';
 import { useLang, useT } from '../i18n';
 import { daysLabel, frequencyLabel } from '../utils/serviceLabels';
 import { savedLink, type Saved } from '../utils/links';
@@ -76,7 +76,7 @@ export function MoveToPhone({ stops, lines }: Saved) {
     <Disclosure
       summary={
         <>
-          <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <MonitorSmartphone className="h-4 w-4 shrink-0" aria-hidden="true" />
           {t.favourites.moveTitle}
         </>
       }
@@ -212,7 +212,7 @@ export function FavoritesDrawer({ isOpen, onClose, favoriteStopIds, favoriteLine
         {incoming && (
           <section aria-labelledby="incoming-title" className="inset-panel flex flex-col gap-2.5 border-accent">
             <h3 id="incoming-title" className="flex items-center gap-2 text-body font-bold text-ink">
-              <Smartphone className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+              <MonitorSmartphone className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
               {t.favourites.incomingTitle}: {t.favourites.incomingCount(incoming.stops.length, incoming.lines.length)}
             </h3>
             {incoming.stops.length > 0 && <p className="text-label text-ink-2">{BUS_STOPS.filter((s) => incoming.stops.includes(s.id)).map((s) => s.name).join(' · ')}</p>}
