@@ -8615,3 +8615,34 @@ Parte do paquete dunha man (punto 5: R1 e R3), na rama `claude/ruta-mapa-da8023`
   pásalle `nightBannerShown`, co mesmo `networkAtRest` que a faixa. O estado «liñas / agora de
   noite» da auditoría pide que a frase saia unha soa vez; fallou na build anterior (gl, es, en) e
   pasa nesta. Coa faixa pechada, comprobado no navegador, a lista volve dicir a hora.
+
+## Rolda 132: revisión enteira, co foco nos toques lentos — 22 de decembro de 2026
+
+- **O que di PageSpeed da web publicada** (móbil): 100 nas catro notas do laboratorio, e nos datos de
+  uso real LCP 1,6 s, CLS 0 e **INP 212 ms**, por riba dos 200 que pide. A serie semanal vai 246, 247,
+  234 e 212, e a última xanela só leva 13 dos seus 28 días despois da rolda 106.
+- **As pestanas agochadas volvíanse pintar.** Catro pantallas seguen montadas, e calquera cambio en App
+  pasaba por todas. `ui/Kept.tsx` conxela a que está agochada, e `AppBars.tsx` leva o estado de «buscar» e de
+  «Máis», que redebuxaba a pantalla de debaixo. A CPU 4×, tempo de proceso do toque, cinco voltas
+  alternadas só con `Kept`: abrir «Máis» 46 → 28 ms, buscar en Tarifas 24 → 6, limpar alí 33 → 10,
+  gardadas 40 → 24, limpar no taboleiro 32 → 13. Cambiar de pestana, igual (48, 48 e 56 ms).
+- **O mapa de fondo de Ruta construíase mentres se escribía.** Saía ao segundo e medio fixese o que
+  fixese o lector, e compilar os seus *shaders* ocupa o fío: escribindo «praz» a CPU 4×, seis tarefas
+  longas e cadros de 364 ms. Agora agarda a que non haxa campo en uso, tres segundos desde o último
+  toque, e a que Ruta estea á vista. **Queda:** quen toca un campo xusto cando o mapa xa empezou
+  (arredor do segundo e medio) segue agardando por el, 416 ms antes e 512 agora, dúas voltas. Só sen
+  mapa de fondo, ou cun renderizador que compile á parte, se quita.
+- **Un punto do mapa quedaba no idioma do primeiro que o pediu:** «Punto no mapa» ou «Preto de…» en
+  castelán e en inglés, porque a memoria de buscas non contaba o idioma e Ruta non llo pasaba. A
+  comprobación que xa vixiaba iso non probaba puntos; agora si, e falla co código anterior.
+- **A build, de 42 a 22 s neste Windows,** coa saída idéntica byte a byte: o servidor de Vite que
+  debuxa a primeira pantalla vixiaba o proxecto enteiro (17 s) para nada. En CI a build xa ía en 2 s.
+- **semver 6 (de Babel, só na build), a 6.3.2** polo GHSA-rfgr-cjwv-66j6: `pnpm audit`, sen avisos.
+- **Mirado e deixado:** 83 KB de JavaScript sen usar na entrada (dicionarios, rúas e sitios, que se
+  buscan sen rede); as caducidades da caché, que as pon GitHub Pages; o worker, `server.ts` e os
+  permisos dos workflows, sen fallos. A revisión semanal das fontes segue en vermello polo certificado
+  caducado de `info.urbanoslugo.com`: os QR só dan estimacións ata que o operador o renove.
+- **Comprobado:** as cinco portas (223 comprobacións, 26 de política); a auditoría enteira, 334 medidas en
+  225 estados, 0 achados WCAG; viaxes, 0, e 45 toques no cuarto de arriba, os de antes; secuencias, 0,
+  cunha nova, «ningún mapa detrás de Ruta cun campo en uso», que falla na build anterior; WebKit, 58
+  estados, 0, co motor 2388 que había na máquina e non o 2413 que fixa `playwright-core`.

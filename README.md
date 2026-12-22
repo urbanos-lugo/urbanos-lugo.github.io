@@ -441,7 +441,8 @@ suxestións saen enriba do campo, a mellor a carón del, porque debaixo está o 
 cámbiase sen que a folla medre nin o mapa encolla: o botón do final de «Desde» troca a fila
 dos destinos rápidos por «Agora», «Saír ás» e «Chegar antes», e a hora abre o reloxo do
 propio teléfono. Ruta non leva lupa: o campo do destino xa busca rúas, sitios e paradas. O
-mapa constrúese segundo e medio despois de abrir; o prezo é o LCP da carga en frío de
+mapa constrúese segundo e medio despois de abrir, ou tres segundos despois do último toque, e
+nunca mentres se escribe nun campo; o prezo é o LCP da carga en frío de
 `/ruta/`, onde o texto máis grande que se pinta pasa a ser a atribución do mapa: 2.536 ms de
 mediana, onde sen mapa eran 360, medido coa folla anterior.
 
@@ -1071,6 +1072,7 @@ non chama ningunha.
 │   │   │   ├── Dock.tsx            a fila que cada pantalla pon enriba das pestanas, e o seu botón
 │   │   │   ├── DialogTitle.tsx     o título dun diálogo, coa súa tesela
 │   │   │   ├── Pane.tsx            un lado dunha pantalla de dous paneis
+│   │   │   ├── Kept.tsx            unha pestana que segue montada: agochada, non se volve pintar
 │   │   │   ├── SectionLabel.tsx    as versaletas sobre un bloque
 │   │   │   ├── SectionTitle.tsx    o título dunha sección ou dunha tarxeta
 │   │   │   ├── NameStack.tsx       un nome e, debaixo, a liña que di cal ou onde
@@ -1084,6 +1086,7 @@ non chama ningunha.
 │   │   │   ├── Wordmark.tsx        o nome da app á cabeza da navegación
 │   │   │   ├── AboutProject.tsx    non oficial, privacidade, código e contacto, ao pé de «Máis» e en Tarifas e info
 │   │   │   └── Settings.tsx        as filas de escoller: tema, tamaño do texto e a pestana de entrada; o idioma, para «Máis» e o rail
+│   │   ├── AppBars.tsx             o que rodea a pantalla: buscador, pestanas e «Máis», e o seu aberto ou pechado
 │   │   ├── SearchBar.tsx           buscador único: cápsula enriba das pestanas no móbil, arriba e co QR no escritorio
 │   │   ├── BottomNav.tsx           navegación en móbil
 │   │   ├── SideNav.tsx             rail de navegación en escritorio

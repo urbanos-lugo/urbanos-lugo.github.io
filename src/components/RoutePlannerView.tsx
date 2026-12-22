@@ -41,6 +41,8 @@ const PickMap = lazy(() => import('./Map/PickMap').then((m) => ({ default: m.Pic
 
 /** How long the form is on screen, low, before the map behind it is built: a first tap usually comes sooner. */
 const MAP_AFTER_MS = 1500;
+/** And how long the reader has to leave the form alone once they have started on it: a field picked, the next tap comes in a second or two. */
+const MAP_AFTER_TOUCH_MS = 3000;
 
 /** How far one press of the answer's «−15 min» / «+15 min» moves the time asked for. */
 const TIME_STEP_MIN = 15;
@@ -163,14 +165,27 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
   /**
    * The map behind the form, built a moment after the form is on screen: at 4× CPU a tap on the
    * field 300 ms after the tab took 296 ms with the map being built under it, against 80 without
-   * a map. Picking builds it at once.
+   * a map. Picking builds it at once. Not while a field is in use, nor behind another tab, and
+   * each touch puts it off: at 1.5 s whatever the reader was doing, the letter typed or the tap to
+   * another tab waited for its shaders, over a second at 4x CPU.
    */
   const [mapWanted, setMapWanted] = useState(false);
+  const [touched, setTouched] = useState(false);
+  const touch = () => setTouched(true);
   useEffect(() => {
-    if (wide || mapWanted) return;
-    const later = setTimeout(() => afterPaint(() => setMapWanted(true)), MAP_AFTER_MS);
-    return () => clearTimeout(later);
-  }, [wide, mapWanted]);
+    if (wide || mapWanted || activeInput || !visible) return;
+    let later: ReturnType<typeof setTimeout>;
+    const wait = () => {
+      clearTimeout(later);
+      later = setTimeout(() => afterPaint(() => setMapWanted(true)), touched ? MAP_AFTER_TOUCH_MS : MAP_AFTER_MS);
+    };
+    wait();
+    window.addEventListener('pointerdown', wait, { passive: true });
+    return () => {
+      clearTimeout(later);
+      window.removeEventListener('pointerdown', wait);
+    };
+  }, [wide, mapWanted, activeInput, visible, touched]);
   // A point is named by its nearest door: the doors come once a field, a trip kept or the pin is on one.
   const centreQuery = centre ? pointQuery(centre.lat, centre.lng) : '';
   const doorsKnown = useAddresses(originQuery, destQuery, centreQuery, ...recentRoutes.flatMap((route) => [route.from, route.to]));
@@ -235,8 +250,6 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
    */
   const mapHolder = useRef<HTMLDivElement>(null);
   const mapSeen = useSeen(mapHolder);
-  const [touched, setTouched] = useState(false);
-  const touch = () => setTouched(true);
   useEffect(() => {
     const desktopReady = planOptions !== null && planOptions.length > 0 && typeof window !== 'undefined' && typeof window.matchMedia === 'function' && sideBySide();
     if (touched || !!answerShown || desktopReady) void loadRouteMap().catch(() => undefined);

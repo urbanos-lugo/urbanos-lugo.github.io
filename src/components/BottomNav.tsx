@@ -5,7 +5,7 @@ import { tabLink } from '../hooks/useTabRoute';
 import { OnTripMark } from './ui/OnTripMark';
 import { CountBadge } from './ui/CountBadge';
 
-interface BottomNavProps {
+export interface BottomNavProps {
   activeTab: Tab;
   setActiveTab: (tab: Tab) => void;
   /** A ride is being followed: the Ruta tab says so from any other tab. */

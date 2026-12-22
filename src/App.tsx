@@ -12,12 +12,11 @@ import { SettingsView, type SavedLists } from './components/SettingsView';
 import { FavoritesDrawer } from './components/FavoritesDrawer';
 import { FeedbackModal } from './components/FeedbackModal';
 import { QrScannerModal } from './components/QrScannerModal';
-import { SearchBar, type SearchMode } from './components/SearchBar';
+import type { SearchMode } from './components/SearchBar';
 import { DockContext } from './components/ui/Dock';
 import { useKeyboardFit } from './hooks/useKeyboardFit';
-import { BottomNav } from './components/BottomNav';
+import { AppBars } from './components/AppBars';
 import { SideNav } from './components/SideNav';
-import { MoreSheet } from './components/MoreSheet';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { useTripCompanion } from './hooks/useTripCompanion';
 import { useFavourites, useRecentRoutes, useRecentStops } from './hooks/useStoredList';
@@ -40,6 +39,7 @@ import { sectionedNotices } from './utils/operatorNotices';
 import { changesNow, latestRun, readNoticeChanges, runsAt } from './utils/noticeChanges';
 import { BusStop, BusLine } from './types';
 import { Pane } from './components/ui/Pane';
+import { Kept } from './components/ui/Kept';
 
 // The map renderer and its layers are only needed on the map tab, so they load with it.
 const InteractiveMap = lazy(() => import('./components/Map/TransitMap').then((m) => ({ default: m.TransitMap })));
@@ -181,11 +181,8 @@ export default function App() {
     setIncoming(null);
   };
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
-  /** The search's rows are open: on a phone the tabs make way for the keyboard. */
-  const [searching, setSearching] = useState(false);
   const [dock, setDock] = useState<HTMLElement | null>(null);
   useKeyboardFit();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [feedbackModal, setFeedbackModal] = useState<{ open: boolean; stop?: BusStop }>({ open: false });
   const [feedbackPromptDismissed, setFeedbackPromptDismissed] = useState(() => readString('urbanos-lugo-feedback-seen') === '1');
   const openFeedback = (stop?: BusStop) => setFeedbackModal({ open: true, stop });
@@ -334,24 +331,25 @@ export default function App() {
         </a>
         <SideNav activeTab={activeTab} setActiveTab={goToTab} onHome={goHome} alertCount={alerts.announcedIncidents} tripActive={companion.trip !== null} setLang={setLang} start={start} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <SearchBar
-            mode={searchMode}
-            open={searching}
-            onOpen={setSearching}
-            onDock={setDock}
-            onOpenFavorites={() => setIsFavoritesOpen(true)}
-            savedCount={favoriteStopIds.length + favoriteLineIds.length}
-            onSelectStop={selectStop}
-            onSelectLine={openLine}
-            onSelectPlace={planTo}
-            onShowPlace={showPlaceOnMap}
-            placesOnMap={activeTab === 'map'}
-            fade={activeTab !== 'map'}
-            onOpenQrScanner={() => setIsQrModalOpen(true)}
-            onOpenTab={goToTab}
-            used={used}
-          />
-
+          <AppBars
+            search={{
+              mode: searchMode,
+              onDock: setDock,
+              onOpenFavorites: () => setIsFavoritesOpen(true),
+              savedCount: favoriteStopIds.length + favoriteLineIds.length,
+              onSelectStop: selectStop,
+              onSelectLine: openLine,
+              onSelectPlace: planTo,
+              onShowPlace: showPlaceOnMap,
+              placesOnMap: activeTab === 'map',
+              fade: activeTab !== 'map',
+              onOpenQrScanner: () => setIsQrModalOpen(true),
+              onOpenTab: goToTab,
+              used,
+            }}
+            tabs={{ activeTab, setActiveTab: goToTab, tripActive: companion.trip !== null, alertCount: alerts.announcedIncidents }}
+            more={{ onOpenTab: goToTab, alertCount: alerts.announcedIncidents, onOpenFeedback: () => openFeedback(), setLang, onHome: goHome, start }}
+          >
           {/* Nothing is running: the one useful sentence at 03:00 is when the first bus goes. Two lines, the whole row a link to the notices; the festival sentence keeps "no service" from being a lie on San Froilán. */}
           {isOutOfService && (
             <div className={`fold ${isNightBannerDismissed ? 'fold-closed' : ''}`}>
@@ -398,7 +396,8 @@ export default function App() {
 
               {/* Below lg the two panes take turns; from lg up the saved stops stay beside the board. */}
               {opened.current.has('stops') && (
-                <div className={activeTab === 'stops' ? 'contents' : 'hidden'}>
+                // The lead reaches it hidden too: a warning set on a board rings from any tab.
+                <Kept shown={activeTab === 'stops'} live={watchLead}>
                 <div className="page h-full lg:grid lg:grid-cols-12 lg:gap-6 lg:px-6 lg:pt-4">
                   <Pane side="list" shown={!boardStop}>
                     <StopHome
@@ -438,11 +437,11 @@ export default function App() {
                     />
                   </Pane>
                 </div>
-                </div>
+                </Kept>
               )}
 
               {opened.current.has('lines') && (
-                <div className={activeTab === 'lines' ? 'contents' : 'hidden'}>
+                <Kept shown={activeTab === 'lines'}>
                 <LinesView
                   visible={activeTab === 'lines'}
                   selectedLine={BUS_LINES.find((l) => l.id === screen.line) ?? selectedLine}
@@ -462,11 +461,11 @@ export default function App() {
                   savedCount={favoriteStopIds.length + favoriteLineIds.length}
                   nightBannerShown={isOutOfService && !isNightBannerDismissed}
                 />
-                </div>
+                </Kept>
               )}
 
               {mapEverOpened && (
-                <div className={activeTab === 'map' ? 'contents' : 'hidden'}>
+                <Kept shown={activeTab === 'map'}>
                   <Suspense
                     fallback={
                       <div className="page map-gutter">
@@ -476,12 +475,12 @@ export default function App() {
                   >
                     <InteractiveMap selectedStop={stopWasChosen ? selectedStop : undefined} selectedLine={selectedLine} focus={mapFocus} place={mapFocus === 'place' ? mapPlace : null} onSelectStop={selectStop} onSelectLine={setSelectedLine} onOpenLine={openLine} onPlanTo={planTo} changes={noticeChanges} visible={activeTab === 'map'} />
                   </Suspense>
-                </div>
+                </Kept>
               )}
 
               {/* The planner stays under the ride, with its answer, for when the ride is over. */}
               {opened.current.has('plan') && (
-                <div className={activeTab === 'plan' ? 'contents' : 'hidden'}>
+                <Kept shown={activeTab === 'plan'}>
                 {companion.trip && <TripCompanionView companion={companion} />}
                 <div className={companion.trip ? 'hidden' : 'contents'}>
                   <RoutePlannerView
@@ -507,7 +506,7 @@ export default function App() {
                     onEditTrip={() => (screen.over ? window.history.back() : go({ tab: 'plan' }, true))}
                   />
                 </div>
-                </div>
+                </Kept>
               )}
               {activeTab === 'info' && <AlertsView alerts={alerts} changes={noticeChanges} favoriteStopIds={favoriteStopIds} onSelectStop={selectStop} />}
               {activeTab === 'fares' && <FaresView onOpenLine={openLine} onOpenFeedback={() => openFeedback()} />}
@@ -530,11 +529,9 @@ export default function App() {
               )}
             </ErrorBoundary>
           </main>
-
-          <BottomNav activeTab={activeTab} setActiveTab={goToTab} tripActive={companion.trip !== null} hidden={searching} onMore={() => setIsMenuOpen(true)} moreOpen={isMenuOpen} alertCount={alerts.announcedIncidents} />
+          </AppBars>
         </div>
 
-        {isMenuOpen && <MoreSheet onClose={() => setIsMenuOpen(false)} onOpenTab={goToTab} alertCount={alerts.announcedIncidents} onOpenFeedback={() => openFeedback()} setLang={setLang} onHome={goHome} start={start} />}
         <FavoritesDrawer
           isOpen={isFavoritesOpen}
           onClose={() => setIsFavoritesOpen(false)}

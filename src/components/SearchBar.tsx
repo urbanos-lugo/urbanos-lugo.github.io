@@ -25,9 +25,9 @@ import { sideBySide } from '../hooks/useTabRoute';
  */
 export type SearchMode = 'full' | 'icon' | 'dock' | 'none';
 
-interface SearchBarProps {
+export interface SearchBarProps {
   mode: SearchMode;
-  /** The rows are open: a phone hides its tabs while the keyboard is up. Held by the app, so the tabs go in the same frame. */
+  /** The rows are open: a phone hides its tabs while the keyboard is up. Held by the bars (AppBars), so the tabs go in the same frame. */
   open: boolean;
   onOpen: (open: boolean) => void;
   /** The slot for the screen's own controls beside the capsule (ui/Dock). */

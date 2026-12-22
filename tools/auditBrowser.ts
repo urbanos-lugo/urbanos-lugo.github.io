@@ -2085,6 +2085,28 @@ async function pinnedBar(browser: Browser): Promise<Finding[]> {
 }
 
 /**
+ * No map built behind the planner's form while a field is in use. It was, 1.5 s after the screen
+ * whatever the reader was doing: letters typed then waited for its shaders, in frames of 364 ms at
+ * 4x CPU. That it does come with the form at rest is the state «ruta / baixa».
+ */
+async function fieldBeforeMap(browser: Browser): Promise<Finding[]> {
+  const { page } = await worker(browser);
+  const where = 'ruta, cun campo en uso';
+  try {
+    await page.send('Emulation.setDeviceMetricsOverride', PHONE);
+    await page.goto(`${BASE}/ruta/`);
+    await page.waitFor(`document.getElementById('input-origin-query')`);
+    await page.evaluate(`document.getElementById('input-origin-query').focus()`);
+    await sleep(3500);
+    const [inUse, map] = await page.evaluate<[boolean, boolean]>(`[document.activeElement?.id === 'input-origin-query', !!document.querySelector('.maplibregl-map')]`);
+    if (!inUse) return [{ kind: 'reach', where, detail: 'the origin field did not keep the focus, so the wait was not tested' }];
+    return map ? [{ kind: 'flow', where, detail: 'the map behind the form was built under a field in use' }] : [];
+  } finally {
+    await page.close();
+  }
+}
+
+/**
  * A stop's rows held still under a finger. The board is read again every 15 s and the moment
  * the phone is woken, and a bus leaving moved every row up: the next row's buttons came under
  * a thumb on its way down to the row above. With a finger on the board, the rows wait for it.
@@ -2311,6 +2333,7 @@ if (process.argv[1] && /auditBrowser\.ts$/.test(process.argv[1])) {
       await sequence('site data refused', () => siteDataRefused());
       await sequence('the bottom bar where the screen ends, with the page itself scrolled', () => pinnedBar(browser));
       await sequence('a stop’s rows held still under a finger while the board is read again', () => heldBoard(browser));
+      await sequence('map: none built behind the planner while a field is in use', () => fieldBeforeMap(browser));
       await sequence('map: drawn whole, from this site alone', () => ownMap(browser));
       await sequence('map: its context lost and not given back', () => contextLost(browser));
       await sequence('promises: the policy in force, the camera off, a scanned pole’s minutes gone', () => promises(browser));

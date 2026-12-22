@@ -10,7 +10,7 @@ import { LanguageChoice } from './ui/Settings';
 import { Wordmark } from './ui/Wordmark';
 import type { NavTab } from './navSections';
 
-interface MoreSheetProps {
+export interface MoreSheetProps {
   onClose: () => void;
   onOpenTab: (tab: Tab) => void;
   alertCount: number;
