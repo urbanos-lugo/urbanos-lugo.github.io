@@ -497,6 +497,18 @@ export const en: Dict = {
     inputLabel: 'Pole code',
   },
 
+  hospital: {
+    title: 'How to get to the HULA by bus',
+    intro: (count: number) => `${count} city bus lines stop at the main entrance of the Lucus Augusti hospital (HULA), both ways.`,
+    plan: 'Plan a trip to the HULA',
+    board: 'Next buses from the HULA',
+    times: 'Times at the main entrance',
+    toHint: 'When each bus gets to the hospital.',
+    fromHint: 'When each bus leaves the hospital.',
+    way: 'Direction',
+    to: 'To the HULA',
+    from: 'From the HULA',
+  },
   lines: {
     moreActions: 'More for this line',
     filter: 'Filter lines',

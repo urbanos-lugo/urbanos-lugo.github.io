@@ -6,7 +6,7 @@
  */
 import type { Tab } from './components/navSections';
 import rawLines from './data/lines.json';
-import { LANG_PREFIX, PATHS, lineSlug, pathFor, type PathLang } from './routes';
+import { HULA, LANG_PREFIX, PATHS, lineSlug, pathFor, type PathLang } from './routes';
 
 /** A line's page: its id and slug, the number on the bus, and the name the operator forms from its two ends. */
 export interface LinePage {
@@ -125,10 +125,10 @@ export function canonicalUrl(site: string, route: string, lang: PathLang = 'gl',
 export const UNLISTED: readonly string[] = [PATHS.settings];
 
 /**
- * Ninety entries: in each language, the root, the five tabs that are not the root by another
- * name nor unlisted, and the 24 lines' pages.
+ * Ninety-three entries: in each language, the root, the five tabs that are not the root by
+ * another name nor unlisted, the 24 lines' pages and the hospital's.
  */
-export function sitemapXml(site: string, paths: string[] = SITE_PATHS, langs: PathLang[] = SITE_LANGS, lines: string[] = LINE_PAGES.map((l) => l.id)): string {
+export function sitemapXml(site: string, paths: string[] = SITE_PATHS, langs: PathLang[] = SITE_LANGS, lines: string[] = [...LINE_PAGES.map((l) => l.id), HULA]): string {
   const urls = langs
     .flatMap((lang) => [
       ...paths.filter((p) => !UNLISTED.includes(p) && canonicalUrl(site, p, lang) === routeUrl(site, p, lang)).map((p) => routeUrl(site, p, lang)),
@@ -305,11 +305,31 @@ const LINE_HEADS: Record<PathLang, (label: string, line: LinePage) => PageHead> 
   }),
 };
 
+/**
+ * How to get to the hospital: people search it by its initials («horarios autobuses hula
+ * lugo»), so they are in the title, and its whole name in the description.
+ */
+const HULA_HEADS: Record<PathLang, PageHead> = {
+  gl: {
+    title: 'Bus ao HULA de Lugo: liñas e horarios do autobús',
+    description: 'Non oficial. Como ir en autobús urbano ao Hospital Lucus Augusti (HULA) de Lugo e volver: que liñas van e a que horas, co horario de buslugo.com.',
+  },
+  es: {
+    title: 'Bus al HULA de Lugo: líneas y horarios del autobús',
+    description: 'No oficial. Cómo ir en autobús urbano al Hospital Lucus Augusti (HULA) de Lugo y volver: qué líneas van y a qué horas, con el horario de buslugo.com.',
+  },
+  en: {
+    title: 'Bus to the HULA hospital in Lugo: lines and timetable',
+    description: 'Unofficial. How to get to the Lucus Augusti hospital (HULA) in Lugo by city bus and back: which lines go and when, from the buslugo.com timetable.',
+  },
+};
+
 /** The root's head in Galician: index.html carries exactly this, and the build re-heads every copy from it. */
 export const ROOT_HEAD: PageHead = HEADS.gl.root;
 
-/** A route's head in a language; with a line's id, that line's page. */
+/** A route's head in a language; with a line's id, that line's page, and with HULA the hospital's. */
 export function pageHead(route: string, lang: PathLang = 'gl', line?: string): PageHead {
+  if (line === HULA) return HULA_HEADS[lang];
   const page = line ? LINE_PAGES.find((l) => l.id === line) : undefined;
   if (page) return LINE_HEADS[lang](page.variant ? `${page.number} ${page.variant}` : page.number, page);
   const tab = (Object.keys(PATHS) as Tab[]).find((t) => PATHS[t] === route);
@@ -343,11 +363,11 @@ export function breadcrumbData(site: string, route: string, lang: PathLang = 'gl
   ];
   if (line) {
     const page = LINE_PAGES.find((l) => l.id === line);
-    if (!page) return null;
-    const label = page.variant ? `${page.number} ${page.variant}` : page.number;
+    if (!page && line !== HULA) return null;
+    const name = page ? LINE_BREADCRUMB[lang](page.variant ? `${page.number} ${page.variant}` : page.number) : 'HULA';
     items.push(
       { '@type': 'ListItem', position: 2, name: TAB_BREADCRUMB[lang].lines, item: canonicalUrl(site, PATHS.lines, lang) },
-      { '@type': 'ListItem', position: 3, name: LINE_BREADCRUMB[lang](label), item: canonicalUrl(site, PATHS.lines, lang, line) },
+      { '@type': 'ListItem', position: 3, name, item: canonicalUrl(site, PATHS.lines, lang, line) },
     );
   } else {
     const tab = (Object.keys(PATHS) as Tab[]).find((t) => PATHS[t] === route);

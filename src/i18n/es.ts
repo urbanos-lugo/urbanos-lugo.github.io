@@ -486,6 +486,18 @@ export const es: Dict = {
     inputLabel: 'Código del poste',
   },
 
+  hospital: {
+    title: 'Cómo ir al HULA en bus',
+    intro: (count: number) => `${count} líneas del autobús urbano paran en la entrada principal del Hospital Lucus Augusti (HULA), a la ida y a la vuelta.`,
+    plan: 'Calcular ruta al HULA',
+    board: 'Próximos buses desde el HULA',
+    times: 'Horario en la entrada principal',
+    toHint: 'A qué hora llega cada bus al hospital.',
+    fromHint: 'A qué hora sale cada bus del hospital.',
+    way: 'Sentido',
+    to: 'Al HULA',
+    from: 'Desde el HULA',
+  },
   lines: {
     moreActions: 'Más acciones de la línea',
     filter: 'Filtrar líneas',

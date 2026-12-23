@@ -752,6 +752,8 @@
      the ride's bar, -dense the map panels' label-size buttons. Width, margins and one-off
      states are the caller's. */
   .btn { display: flex; min-height: var(--spacing-tap); align-items: center; justify-content: center; gap: calc(var(--spacing) * 2); border-radius: var(--radius-control); padding: calc(var(--spacing) * 2) calc(var(--spacing) * 4); font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: var(--font-weight-semibold); }
+  /* On a narrow phone the words wrap; the icon beside them keeps its size. */
+  .btn > svg { flex-shrink: 0; }
   .btn:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); }
   .btn-primary { background-color: var(--c-accent); color: var(--c-on-accent); }
   .btn-secondary { border: var(--default-border-width) solid var(--c-border); background-color: var(--c-surface); color: var(--c-ink-2); }

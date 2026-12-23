@@ -30,7 +30,7 @@ export function SectionTitle({
   return (
     <>
       <As className={`flex items-center gap-2 font-bold uppercase tracking-caps text-ink ${small ? 'text-body' : 'text-emph'} ${className}`}>
-        <Icon className={`${small ? 'h-4 w-4' : 'h-5 w-5'} ${TONE[tone]}`} aria-hidden="true" />
+        <Icon className={`${small ? 'h-4 w-4' : 'h-5 w-5'} shrink-0 ${TONE[tone]}`} aria-hidden="true" />
         {children}
       </As>
       {subtitle && <p className="mt-0.5 text-label text-ink-3">{subtitle}</p>}

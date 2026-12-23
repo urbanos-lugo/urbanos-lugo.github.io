@@ -22,7 +22,7 @@ import { createHash } from 'node:crypto';
 import { buildSync } from 'esbuild';
 import { REPO_URL } from '../src/project';
 import { LINE_PAGES, ROOT_HEAD, SITE_LANGS, SITE_PATHS, breadcrumbData, canonicalUrl, pageHead, pageHtml, robotsTxt, siteHeadTags, siteUrl, sitemapXml, structuredData, websiteData } from '../src/seo';
-import { faqLineLabel, linesForDestination, serviceSpan, sundayLines } from '../src/utils/networkFacts';
+import { HULA_PLACE, HULA_STOP, faqLineLabel, hospitalTimes, linesForDestination, serviceSpan, sundayLines } from '../src/utils/networkFacts';
 import { CACHE_TTL_MS as ALERTS_CACHE_MS, MIN_OUTBOUND_INTERVAL_MS as ALERTS_MIN_OUTBOUND_MS, extractAlertsFromHtml, extractConcelloNotices } from '../src/services/alertSyncService';
 import { clockDriftFromTimetable, lugoOffsetByRule } from '../src/utils/clock';
 import { MAX_QUERY_LENGTH, calculateRelevanceScore, matchesQuery, matchesWordsEitherWay, normalizeText, withinEditDistance } from '../src/utils/searchUtils';
@@ -52,7 +52,7 @@ import { escapeHtml, plainText } from '../src/utils/html';
 import { lineBySlug, savedFromLink, savedLink, screenFromLink, tripSearch } from '../src/utils/links';
 import { badgeHtml } from '../src/components/Map/popupHtml';
 import { STORAGE_KEYS, readJson, readString, writeJson, writeString } from '../src/utils/storage';
-import { LANG_PREFIX, PATHS, SLUGS, isCrawler, lineSlug, parsePath, pathFor, pickLang } from '../src/routes';
+import { HULA, LANG_PREFIX, PATHS, SLUGS, isCrawler, lineSlug, parsePath, pathFor, pickLang } from '../src/routes';
 import { fetchWalkingPath, hopFromOrigin, walkHopKey, walkHopsOf, type WalkPaths } from '../src/services/walkingPath';
 import { correctionFor, rankMeasured, withMeasuredWalk } from '../src/components/planner/walkCorrection';
 import { projectOnto, routeOnFoot } from '../src/utils/walkRouter';
@@ -3564,10 +3564,10 @@ ok('the structured data does not pass this off as the operator', () => {
   assert(canonicalUrl(site, 'linhas') === `${site}linhas/`, 'a tab that is its own screen lost its canonical');
   const full = sitemapXml(site);
   assert(!/paradas\//.test(full), 'the sitemap still lists a /paradas/, which is its language root under another name');
-  // Six screens and the 24 lines in each of three languages, so a search can return the one in the searcher's.
+  // Six screens, the 24 lines and the hospital in each of three languages, so a search can return the one in the searcher's.
   const entries = (full.match(/<loc>/g) ?? []).length;
-  assert(entries === 3 * (6 + LINE_PAGES.length) && LINE_PAGES.length === 24, `the sitemap has ${entries} entries for ${LINE_PAGES.length} lines, expected 90 for 24`);
-  for (const url of [site, `${site}es/`, `${site}en/`, `${site}en/lines/`, `${site}es/lineas/`, `${site}linhas/1.4/`, `${site}es/lineas/11-igrexa-de-boveda/`, `${site}en/lines/5ds/`]) assert(full.includes(`<loc>${url}</loc>`), `the sitemap is missing ${url}`);
+  assert(entries === 3 * (6 + LINE_PAGES.length + 1) && LINE_PAGES.length === 24, `the sitemap has ${entries} entries for ${LINE_PAGES.length} lines, expected 93 for 24`);
+  for (const url of [site, `${site}es/`, `${site}en/`, `${site}en/lines/`, `${site}es/lineas/`, `${site}linhas/1.4/`, `${site}es/lineas/11-igrexa-de-boveda/`, `${site}en/lines/5ds/`, `${site}es/lineas/hula/`]) assert(full.includes(`<loc>${url}</loc>`), `the sitemap is missing ${url}`);
   // The settings answer at their address but say nothing about the buses: out of the sitemap,
   // and their page asks not to be indexed. Only theirs: a noindex on any other page drops it from search.
   assert(!/axustes|ajustes|settings/.test(full), 'the sitemap lists the settings page');
@@ -3595,7 +3595,7 @@ ok('every tab page has its own title, description and canonical', () => {
   const OPENER = { gl: /^Non oficial\./, es: /^No oficial\./, en: /^Unofficial\./ };
   const withCanonical = html.replace('<meta name="theme-color"', `<link rel="canonical" href="${site}" />\n    <meta name="theme-color"`);
   // The 24 lines' pages too, each under its line: "horario bus 1.4 lugo" and "línea 2" landed on one page for all 24.
-  const pages = [...SITE_PATHS.map((route) => ({ route, line: undefined as string | undefined })), ...LINE_PAGES.map((l) => ({ route: PATHS.lines, line: l.id }))];
+  const pages = [...SITE_PATHS.map((route) => ({ route, line: undefined as string | undefined })), ...[...LINE_PAGES.map((l) => l.id), HULA].map((line) => ({ route: PATHS.lines, line }))];
   for (const lang of SITE_LANGS) {
     const seen = new Set<string>();
     for (const { route, line } of pages) {
@@ -3715,6 +3715,33 @@ ok('the network FAQs derive real lines and service span from the dataset', () =>
   for (const time of [span.first, span.last]) assert(time.startsWith('~') || printed.has(time), `the FAQ gives ${time} as a published first or last bus, and no timetable prints it at a terminus`);
 });
 
+ok("the hospital's page gives every bus at its main entrance, both ways, and marks what is not printed", () => {
+  assert(HULA_STOP.name.startsWith('HULA (Ent. Principal)') && resolveLocationQuery(HULA_PLACE), 'the hospital has lost its pole or its name');
+  const ids = linesForDestination('hula').map((l) => l.id);
+  for (const kind of ['laborable', 'sabado', 'domingo'] as const) for (const way of ['to', 'from'] as const) {
+    const rows = hospitalTimes(way, kind);
+    assert.deepStrictEqual([...new Set(rows.map((r) => r.line.id))], ids, `a line that stops at the hospital has no row (${way}, ${kind})`);
+    // The 11 to Bóveda calls halfway: from Bóveda it arrives too, and towards Bóveda it leaves.
+    assert(rows.filter((r) => r.line.id === '11-Igrexa de Bóveda').length === 2, `the 11 to Bóveda is missing a direction (${way})`);
+    for (const { line, times } of rows) {
+      assert(times.length > 0 === lineRunsOn(line, kind), `the ${line.id} has ${times.length} times on a ${kind}`);
+      assert(new Set(times.map((time) => time.at)).size === times.length, `the ${line.id} gives one time twice (${way}, ${kind})`);
+    }
+  }
+  // Against the operator's own table: every time it prints for the hospital is on the page, as printed.
+  let printed = 0;
+  for (const line of linesForDestination('hula')) for (const service of line.services) {
+    for (const time of service.rows.filter((row) => /HULA/i.test(row.timingPoint)).flatMap((row) => row.times)) {
+      for (const kind of service.days) {
+        const shown = (['to', 'from'] as const).flatMap((way) => hospitalTimes(way, kind).filter((r) => r.line.id === line.id).flatMap((r) => r.times));
+        assert(shown.some(({ at, published }) => published && formatMinutes(at) === time), `the operator prints ${time} at the hospital for the ${line.id} on a ${kind}, and the page does not`);
+        printed++;
+      }
+    }
+  }
+  assert(printed > 100, `only ${printed} printed times at the hospital were compared`);
+});
+
 ok('every tab has a path, and the build writes a page at each', () => {
   // The tab routes exist for the back gesture; the pages the build writes and the Pages
   // fallback have to stay in step with them, or a path 404s or a working one is missing.
@@ -3737,6 +3764,7 @@ ok('every tab has a path, and the build writes a page at each', () => {
   assert(lineSlug('1.4') === '1.4' && lineSlug('5DS') === '5ds' && lineSlug('11-Igrexa de Bóveda') === '11-igrexa-de-boveda', 'a line address is not the one the sitemap and the shared links carry');
   assert(pathFor('es', 'linhas', '1.4') === 'es/lineas/1.4/' && pathFor('gl', 'linhas', '1.4') === 'linhas/1.4/', 'a line page lost its tab word or its slash');
   assert(lineBySlug('99.9') === undefined, 'an address naming no line opened one');
+  assert(lineBySlug(HULA) === undefined, "a line has taken the hospital page's address");
 
   // Without 404.html a mistyped link lands on GitHub's own page; without a page per tab every
   // path in sitemap.xml answers 404 and link previews are skipped. Asked of what the build
@@ -3749,7 +3777,7 @@ ok('every tab has a path, and the build writes a page at each', () => {
       const title = `<title>${pageHead(route, lang).title}</title>`;
       assert(existsSync(page) && readFileSync(page, 'utf8').includes(title), `/${pathFor(lang, route)} was not built under its own title, so the sitemap lists a 404 or a copy of the root`);
     }
-    for (const line of LINE_PAGES) {
+    for (const line of [...LINE_PAGES, { id: HULA, slug: HULA }]) {
       const dir = pathFor(lang, PATHS.lines, line.slug);
       const page = join(root, 'dist', dir, 'index.html');
       const title = `<title>${pageHead(PATHS.lines, lang, line.id).title}</title>`;
@@ -6028,6 +6056,10 @@ ok('the line filters keep what runs today, what the timetable has on the road, w
   assert(!sunday.today.has('1.1') && sunday.today.has('1.2'), 'the 1.1 runs on weekdays only, the 1.2 every day');
   const hospitalToday = filterLines(BUS_LINES, { ...ALL_LINES, when: 'today', category: 'hospital' }, sunday);
   assert.deepEqual(hospitalToday.map((l) => l.id), ['1.2', '1.4', '4.1', '4.2', '5DS', '5ES', '5.2'], 'hospital lines on a Sunday');
+  // The filter said eight lines beside a page that said nine: the 11 to Bóveda, filed as rural, stops there.
+  const hospital = filterLines(BUS_LINES, { ...ALL_LINES, category: 'hospital' }, sunday).map((l) => l.id);
+  assert.deepEqual(hospital, linesForDestination('hula').map((l) => l.id), 'the hospital filter and the hospital page name different lines');
+  assert(filterLines(BUS_LINES, { ...ALL_LINES, category: 'rural' }, sunday).some((l) => l.id === '11-Igrexa de Bóveda'), 'the 11 to Bóveda left the rural lines');
   const night = lineFacts(BUS_LINES, new Date('2026-12-21T23:45:00'), [], null, null);
   assert.equal(filterLines(BUS_LINES, { ...ALL_LINES, when: 'now' }, night).length, 0, 'a line on the road at 23:45 on a weekday');
   // Near: by A Tolda only its own three, nearest first; with no place yet, nothing is claimed near.

@@ -1952,8 +1952,8 @@ castelán en `/es/…` e o inglés en `/en/…`, cada un coas súas palabras (`/
 `/en/lines/`, `/en/stops/`; `SLUGS` en `src/routes.ts`). Unha palabra doutro idioma
 tamén abre a pestana, e a app reescribe o enderezo. Cada copia leva o `lang`, o título e a
 descrición no seu idioma, a súa canónica e as outras dúas como alternativas (`hreflang`,
-co galego como `x-default`), e `sitemap.xml` lista as dezaoito e as 72 páxinas das liñas
-(abaixo). Así un buscador pode amosar a cada quen o resultado no idioma en que buscou.
+co galego como `x-default`), e `sitemap.xml` lista as dezaoito, as 72 páxinas das liñas e
+as tres do HULA (abaixo). Así un buscador pode amosar a cada quen o resultado no idioma en que buscou.
 
 O enderezo decide o idioma: unha ligazón compartida ábrese no idioma en que se copiou, e
 cambiar de idioma en «Máis» ou no rail cambia o enderezo sen engadir un paso ao historial. Nun enderezo
@@ -2098,6 +2098,13 @@ cadro publicado. As filas da lista de liñas son ligazóns (`<a href>`), que é 
 rastrexador chega a elas sen depender do sitemap, e abrir unha liña escribe o seu enderezo,
 que é o que se comparte. As ligazóns vellas, `?linea=`, seguen abrindo a liña, e o
 enderezo pasa a ser o novo.
+
+**E o hospital, a súa**, `/linhas/hula/`, `/es/lineas/hula/`, `/en/lines/hula/`, que deixa o
+sitemap en 93: «horarios autobuses hula lugo» é das buscas máis repetidas e non había
+páxina que a contestase. Leva todas as liñas que paran na entrada principal, coas horas ás
+que chegan ou saen segundo o día, e o «~» nas que o operador non imprime para ese poste.
+Desde ela vaise a Ruta co hospital de destino e ao taboleiro da parada para a volta;
+chégase desde enriba da lista de liñas e desde a pregunta do HULA en «Tarifas e info».
 
 O único que cambia sen servidor son os **avisos oficiais**: o navegador non pode ler
 buslugo.com por CORS, así que se usa a copia que deixa a tarefa programada e

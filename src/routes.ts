@@ -52,6 +52,13 @@ export function lineSlug(id: string): string {
 }
 
 /**
+ * The one page among the lines' that is a place and not a line: how to get to the hospital,
+ * /es/lineas/hula/. It goes wherever a line's id does -- the address, the entry, the head -- and
+ * no line has it for a slug, which the suite holds.
+ */
+export const HULA = 'hula';
+
+/**
  * The language and the tab an address names, read from the part after the site's base
  * path, and on the lines tab the segment after it, a line's slug, when there is one. A
  * tab's word in any language is understood under any prefix, so /en/linhas/ still opens the

@@ -559,6 +559,19 @@ export const gl = {
     inputLabel: 'Código do poste',
   },
 
+  /** The hospital's page, among the lines'. */
+  hospital: {
+    title: 'Como ir ao HULA en bus',
+    intro: (count: number) => `${count} liñas do autobús urbano paran na entrada principal do Hospital Lucus Augusti (HULA), á ida e á volta.`,
+    plan: 'Calcular ruta ao HULA',
+    board: 'Próximos buses desde o HULA',
+    times: 'Horario na entrada principal',
+    toHint: 'A que hora chega cada bus ao hospital.',
+    fromHint: 'A que hora sae cada bus do hospital.',
+    way: 'Sentido',
+    to: 'Ao HULA',
+    from: 'Desde o HULA',
+  },
   lines: {
     /** The ⋯ in a line's row above the tabs, on a phone: save, share, see the route on the map. */
     moreActions: 'Máis accións da liña',

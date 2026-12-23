@@ -4,6 +4,7 @@ import { Bus, Calendar, Check, ChevronRight, Clock, Ellipsis, Funnel, MapPin, Ro
 import { useLang, useT } from '../i18n';
 import { BusLine, BusStop, DayKind, ServiceAlert } from '../types';
 import { lineZones, mainZones } from '../utils/places';
+import { HULA_PLACE } from '../utils/networkFacts';
 import { NOTICE_LANG, namesLine } from '../utils/operatorNotices';
 import { atStop, changesNow, runsUntil, type NoticeChanges } from '../utils/noticeChanges';
 import { BUS_LINES, BUS_STOPS, linesByNumber, poleCode, stopById } from '../data/transitData';
@@ -26,7 +27,8 @@ import { LineBadge, lineTint } from './ui/LineBadge';
 import { useClock } from '../hooks/useClock';
 import { useShareLink } from '../hooks/useShareLink';
 import { lineHref, lineLink } from '../hooks/useTabRoute';
-import type { Tab } from '../routes';
+import { HULA, type Tab } from '../routes';
+import { HospitalView } from './HospitalView';
 
 /** The categories the dataset actually uses, in the order the lines declare them. */
 const CATEGORIES = [...new Set(BUS_LINES.map((l) => l.category))];
@@ -40,6 +42,11 @@ interface LinesViewProps {
   /** The stop the page was opened from (a board, a stop on the map, a saved line, a leg of a trip): marked in the route, on the way that boards there. */
   fromStopId?: string;
   onOpenLine: (line: BusLine) => void;
+  /** The page open is the hospital's, not a line's. */
+  hospitalOpen: boolean;
+  onOpenHospital: () => void;
+  /** A place as Ruta's destination. */
+  onPlanTo: (query: string) => void;
   /** Back to the list from a line's page. */
   onBack: () => void;
   /** Where the line's page was opened from, when that is where back goes (useTabRoute's `from`). */
@@ -115,7 +122,7 @@ function RunningBuses({ count, compact = false }: { count: number; compact?: boo
   );
 }
 
-export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBack, backTo, onSelectStop, onViewLineOnMap, favoriteLineIds = [], onToggleFavoriteLine, notices = [], changes = null, onOpenAlerts, visible = true, onOpenFavorites, savedCount, nightBannerShown = false }: LinesViewProps) {
+export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital, onPlanTo, fromStopId, onOpenLine, onBack, backTo, onSelectStop, onViewLineOnMap, favoriteLineIds = [], onToggleFavoriteLine, notices = [], changes = null, onOpenAlerts, visible = true, onOpenFavorites, savedCount, nightBannerShown = false }: LinesViewProps) {
   const t = useT();
   const lang = useLang();
   const [filter, setFilter] = useState<LineFilter>(ALL_LINES);
@@ -479,10 +486,13 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
                 )}
               </EmptyState>
             )}
+            <a {...lineLink(HULA, onOpenHospital, lang)} aria-current={hospitalOpen ? 'true' : undefined} className="link">
+              {t.hospital.title}
+            </a>
             <div className="space-y-2">
               {visibleLines.map((line) => {
                 const near = filter.near ? facts.near?.get(line.id) : undefined;
-                const isCurrent = currentLine.id === line.id;
+                const isCurrent = !hospitalOpen && currentLine.id === line.id;
                 const running = buses.filter((b) => b.lineId === line.id).length;
                 const parts = line.name.split(' - ');
                 return (
@@ -546,429 +556,434 @@ export function LinesView({ selectedLine, lineOpen, fromStopId, onOpenLine, onBa
 
         <Pane side="detail" shown={lineOpen} className="space-y-4 lg:pb-4">
           <BackButton label={backTo === 'plan' ? t.planner.backToAnswer : backTo === 'map' ? t.map.backToMap : t.lines.backToLines} onClick={onBack} />
-
-          <div className="card space-y-4 py-6 px-cap-6">
-            <div className="flex flex-col justify-between gap-4 border-b border-line pb-5 2xl:flex-row 2xl:items-center">
-              {/* Wrapping: at 200% text the chips and the name ran 144 px past the card. */}
-              <div className="flex flex-wrap items-center gap-4">
-                <LineBadge number={currentLine.number} color={currentLine.color} size="xl" className="shadow-raised" />
-                <div className="min-w-floor-heading flex-1">
-                  {/* No «Liña N» tag: the badge beside the name already says it. */}
-                  {(currentLine.category === 'hospital' || busesOnLine.length > 0) && (
-                    <div className="mb-1 flex flex-wrap items-center gap-2">
-                      {currentLine.category === 'hospital' && <span className="tag bg-warn text-warn-ink">{t.lines.categories.hospital}</span>}
-                      {busesOnLine.length > 0 && <RunningBuses count={busesOnLine.length} />}
+          {hospitalOpen ? (
+            <HospitalView now={now} today={today} changes={changes} onOpenLine={onOpenLine} onSelectStop={onSelectStop} onPlan={() => onPlanTo(HULA_PLACE)} />
+          ) : (
+            <>
+              <div className="card space-y-4 py-6 px-cap-6">
+                <div className="flex flex-col justify-between gap-4 border-b border-line pb-5 2xl:flex-row 2xl:items-center">
+                  {/* Wrapping: at 200% text the chips and the name ran 144 px past the card. */}
+                  <div className="flex flex-wrap items-center gap-4">
+                    <LineBadge number={currentLine.number} color={currentLine.color} size="xl" className="shadow-raised" />
+                    <div className="min-w-floor-heading flex-1">
+                      {/* No «Liña N» tag: the badge beside the name already says it. */}
+                      {(currentLine.category === 'hospital' || busesOnLine.length > 0) && (
+                        <div className="mb-1 flex flex-wrap items-center gap-2">
+                          {currentLine.category === 'hospital' && <span className="tag bg-warn text-warn-ink">{t.lines.categories.hospital}</span>}
+                          {busesOnLine.length > 0 && <RunningBuses count={busesOnLine.length} />}
+                        </div>
+                      )}
+                      <h2 className="text-emph font-bold text-ink break-words">{currentLine.name}</h2>
+                      {/* The operator's name gives the two termini; this says what lies between. */}
+                      <p className="mt-0.5 break-words text-label text-ink-2">{t.lines.passesThrough(mainZones(currentLine).join(' · '))}</p>
                     </div>
-                  )}
-                  <h2 className="text-emph font-bold text-ink break-words">{currentLine.name}</h2>
-                  {/* The operator's name gives the two termini; this says what lies between. */}
-                  <p className="mt-0.5 break-words text-label text-ink-2">{t.lines.passesThrough(mainZones(currentLine).join(' · '))}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 self-start max-lg:hidden sm:self-auto">
+                    {onToggleFavoriteLine && (
+                      <SaveStar
+                        key={currentLine.id}
+                        on={isSaved}
+                        label={isSaved ? t.lines.unsaveLine : t.lines.saveLine}
+                        caption={isSaved ? t.lines.unsaveLine : t.arrivals.captions.fav}
+                        onToggle={() => onToggleFavoriteLine(currentLine.id)}
+                      />
+                    )}
+                    <IconButton
+                      icon={link.copied ? Check : Share2}
+                      label={link.copied ? t.arrivals.copied : link.viaSheet ? t.arrivals.shareSheet : t.arrivals.share}
+                      caption={link.copied ? t.arrivals.copied : link.viaSheet ? t.arrivals.shareSheet : t.arrivals.share}
+                      iconClassName={link.copied ? 'anim-tick-in text-official stroke-bold' : ''}
+                      onClick={shareLine}
+                    />
+                    <button id="btn-view-line-map" onClick={() => onViewLineOnMap(currentLine)} className="btn btn-primary">
+                      <MapPin className="w-4 h-4" />
+                      <span>{t.lines.viewOnMap}</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 self-start max-lg:hidden sm:self-auto">
-                {onToggleFavoriteLine && (
-                  <SaveStar
-                    key={currentLine.id}
-                    on={isSaved}
-                    label={isSaved ? t.lines.unsaveLine : t.lines.saveLine}
-                    caption={isSaved ? t.lines.unsaveLine : t.arrivals.captions.fav}
-                    onToggle={() => onToggleFavoriteLine(currentLine.id)}
-                  />
+
+                {/* The tick is the confirmation for the eye; this is the one for the ear. */}
+                <span role="status" className="sr-only">
+                  {link.copied ? t.arrivals.copied : ''}
+                </span>
+                <Dock shown={visible && lineOpen}>
+                  <span className="ml-auto">
+                    <DockButton icon={Ellipsis} label={t.lines.moreActions} expanded={actionsOpen} onClick={() => setActionsOpen(true)} />
+                  </span>
+                </Dock>
+                {actionsOpen && (
+                  <Sheet modal label={t.lines.moreActions} title={currentLine.name} hint={t.lines.lineLabel(currentLine.number)} closeLabel={t.menu.close} onClose={() => setActionsOpen(false)}>
+                    <div className="flex flex-col gap-0.5 px-2.5 py-3">
+                      {onToggleFavoriteLine && <SheetItem icon={Star} on={isSaved} label={isSaved ? t.lines.unsaveLine : t.lines.saveLine} onClick={() => onToggleFavoriteLine(currentLine.id)} />}
+                      <SheetItem icon={link.copied ? Check : Share2} label={link.copied ? t.arrivals.copied : link.viaSheet ? t.arrivals.shareSheet : t.arrivals.share} iconClassName={link.copied ? 'anim-tick-in text-official stroke-bold' : ''} onClick={shareLine} />
+                      <SheetItem
+                        icon={MapPin}
+                        label={t.lines.viewOnMap}
+                        onClick={() => {
+                          setActionsOpen(false);
+                          onViewLineOnMap(currentLine);
+                        }}
+                      />
+                    </div>
+                  </Sheet>
                 )}
-                <IconButton
-                  icon={link.copied ? Check : Share2}
-                  label={link.copied ? t.arrivals.copied : link.viaSheet ? t.arrivals.shareSheet : t.arrivals.share}
-                  caption={link.copied ? t.arrivals.copied : link.viaSheet ? t.arrivals.shareSheet : t.arrivals.share}
-                  iconClassName={link.copied ? 'anim-tick-in text-official stroke-bold' : ''}
-                  onClick={shareLine}
-                />
-                <button id="btn-view-line-map" onClick={() => onViewLineOnMap(currentLine)} className="btn btn-primary">
-                  <MapPin className="w-4 h-4" />
-                  <span>{t.lines.viewOnMap}</span>
-                </button>
-              </div>
-            </div>
 
-            {/* The tick is the confirmation for the eye; this is the one for the ear. */}
-            <span role="status" className="sr-only">
-              {link.copied ? t.arrivals.copied : ''}
-            </span>
-            <Dock shown={visible && lineOpen}>
-              <span className="ml-auto">
-                <DockButton icon={Ellipsis} label={t.lines.moreActions} expanded={actionsOpen} onClick={() => setActionsOpen(true)} />
-              </span>
-            </Dock>
-            {actionsOpen && (
-              <Sheet modal label={t.lines.moreActions} title={currentLine.name} hint={t.lines.lineLabel(currentLine.number)} closeLabel={t.menu.close} onClose={() => setActionsOpen(false)}>
-                <div className="flex flex-col gap-0.5 px-2.5 py-3">
-                  {onToggleFavoriteLine && <SheetItem icon={Star} on={isSaved} label={isSaved ? t.lines.unsaveLine : t.lines.saveLine} onClick={() => onToggleFavoriteLine(currentLine.id)} />}
-                  <SheetItem icon={link.copied ? Check : Share2} label={link.copied ? t.arrivals.copied : link.viaSheet ? t.arrivals.shareSheet : t.arrivals.share} iconClassName={link.copied ? 'anim-tick-in text-official stroke-bold' : ''} onClick={shareLine} />
-                  <SheetItem
-                    icon={MapPin}
-                    label={t.lines.viewOnMap}
-                    onClick={() => {
-                      setActionsOpen(false);
-                      onViewLineOnMap(currentLine);
-                    }}
-                  />
-                </div>
-              </Sheet>
-            )}
-
-            {link.failedUrl && (
-              <Notice>
-                {t.arrivals.copyFailed} <span className="tnum block break-all pt-1 text-ink select-all">{link.failedUrl}</span>
-              </Notice>
-            )}
-
-            {/* Six facts about one line; the last three belong to the direction and change with the selector. */}
-            {/* Columns of at least 6rem, so they follow the text: two on a phone at the default size,
-                one from 125% up. In two fixed columns at 200% the frequency's label ran 64 px
-                into the next one. */}
-            <div className="inset-panel grid grid-cols-facts gap-x-4 gap-y-3 bg-surface/quiet sm:grid-cols-3">
-              <Fact icon={Clock} label={t.lines.frequency}>
-                <span className="font-sans font-semibold">{frequencyLabel(currentLine, lang)}</span>
-              </Fact>
-              <Fact icon={Calendar} label={t.lines.days}>
-                <span className="font-sans font-semibold">{daysLabel(currentLine, lang)}</span>
-              </Fact>
-              {/* Today's, read from today's runs of this direction. It printed the line's first and
-                  last departure of any day: "07:15 - 22:00" for the 7 on a Tuesday, whose first
-                  bus is 07:30 -- the 07:15 runs at weekends. */}
-              <Fact icon={Bus} label={t.lines.serviceHoursToday}>
-                {runsToday.length ? (
-                  <>
-                    <Approx on={derived(runsToday[0], 0)} />
-                    {formatMinutes(runsToday[0].minutesByStopIndex[0])}–<Approx on={derived(runsToday[runsToday.length - 1], 0)} />
-                    {formatMinutes(runsToday[runsToday.length - 1].minutesByStopIndex[0])}
-                  </>
-                ) : (
-                  <span className="font-sans font-semibold">{t.lines.notToday}</span>
+                {link.failedUrl && (
+                  <Notice>
+                    {t.arrivals.copyFailed} <span className="tnum block break-all pt-1 text-ink select-all">{link.failedUrl}</span>
+                  </Notice>
                 )}
-              </Fact>
-              <Fact icon={Route} label={t.lines.routeLength}>
-                {t.lines.kilometres((direction.totalMeters / 1000).toFixed(1))}
-              </Fact>
-              <Fact icon={MapPin} label={t.lines.routeStops}>
-                {direction.stops.length}
-              </Fact>
-              <Fact icon={Clock} label={t.lines.routeDuration} title={t.lines.routeDurationHint}>
-                {duration === undefined ? t.lines.routeDurationUnknown : `${duration} ${t.common.min}`}
-              </Fact>
-            </div>
 
-            <dl aria-label={t.lines.serviceByDay} className="inset-panel grid grid-cols-facts gap-x-4 gap-y-2 bg-surface/quiet sm:grid-cols-3">
-              {dayWindows.map((w) => (
-                <div key={w.kind}>
-                  <dt className="text-label font-bold text-ink-3">{t.lines.dayKinds[w.kind]}</dt>
-                  <dd className="tnum font-mono text-body font-bold text-ink">
-                    {w.first && w.last ? (
+                {/* Six facts about one line; the last three belong to the direction and change with the selector. */}
+                {/* Columns of at least 6rem, so they follow the text: two on a phone at the default size,
+                    one from 125% up. In two fixed columns at 200% the frequency's label ran 64 px
+                    into the next one. */}
+                <div className="inset-panel grid grid-cols-facts gap-x-4 gap-y-3 bg-surface/quiet sm:grid-cols-3">
+                  <Fact icon={Clock} label={t.lines.frequency}>
+                    <span className="font-sans font-semibold">{frequencyLabel(currentLine, lang)}</span>
+                  </Fact>
+                  <Fact icon={Calendar} label={t.lines.days}>
+                    <span className="font-sans font-semibold">{daysLabel(currentLine, lang)}</span>
+                  </Fact>
+                  {/* Today's, read from today's runs of this direction. It printed the line's first and
+                      last departure of any day: "07:15 - 22:00" for the 7 on a Tuesday, whose first
+                      bus is 07:30 -- the 07:15 runs at weekends. */}
+                  <Fact icon={Bus} label={t.lines.serviceHoursToday}>
+                    {runsToday.length ? (
                       <>
-                        <Approx on={w.firstDerived} />
-                        {w.first}–<Approx on={w.lastDerived} />
-                        {w.last}
+                        <Approx on={derived(runsToday[0], 0)} />
+                        {formatMinutes(runsToday[0].minutesByStopIndex[0])}–<Approx on={derived(runsToday[runsToday.length - 1], 0)} />
+                        {formatMinutes(runsToday[runsToday.length - 1].minutesByStopIndex[0])}
                       </>
                     ) : (
-                      <span className="font-sans font-semibold text-ink-2">{t.lines.noServiceShort}</span>
+                      <span className="font-sans font-semibold">{t.lines.notToday}</span>
                     )}
-                  </dd>
+                  </Fact>
+                  <Fact icon={Route} label={t.lines.routeLength}>
+                    {t.lines.kilometres((direction.totalMeters / 1000).toFixed(1))}
+                  </Fact>
+                  <Fact icon={MapPin} label={t.lines.routeStops}>
+                    {direction.stops.length}
+                  </Fact>
+                  <Fact icon={Clock} label={t.lines.routeDuration} title={t.lines.routeDurationHint}>
+                    {duration === undefined ? t.lines.routeDurationUnknown : `${duration} ${t.common.min}`}
+                  </Fact>
                 </div>
-              ))}
-            </dl>
 
-            {/* What that notice changes for this line today, read out of its words: until when it runs, which stops it skips or moves. */}
-            {(() => {
-              const today = changesNow(changes, now);
-              const mine = today?.lines.find((c) => c.line === currentLine.number || c.line === currentLine.id);
-              const until = mine && runsUntil(mine, now);
-              if (!today || (!mine && !today.general.length)) return null;
-              return (
-                <Notice warn>
-                  <p className="flex gap-2 font-semibold">
-                    <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>{t.lines.noticeToday}</span>
-                  </p>
-                  {until && <p className="mt-1 font-semibold">{t.arrivals.noticeRunsUntil(currentLine.number, until.time, until.to)}</p>}
-                  {until && <p>{t.arrivals.noticeNoDepartures}</p>}
-                  {mine?.closed.map((s) => (
-                    <p key={`closed-${s.stopId}`} className="mt-1 font-semibold">
-                      {t.lines.noticeClosedStop(stopById(s.stopId)?.name ?? s.stopId, s.instead)}
-                    </p>
+                <dl aria-label={t.lines.serviceByDay} className="inset-panel grid grid-cols-facts gap-x-4 gap-y-2 bg-surface/quiet sm:grid-cols-3">
+                  {dayWindows.map((w) => (
+                    <div key={w.kind}>
+                      <dt className="text-label font-bold text-ink-3">{t.lines.dayKinds[w.kind]}</dt>
+                      <dd className="tnum font-mono text-body font-bold text-ink">
+                        {w.first && w.last ? (
+                          <>
+                            <Approx on={w.firstDerived} />
+                            {w.first}–<Approx on={w.lastDerived} />
+                            {w.last}
+                          </>
+                        ) : (
+                          <span className="font-sans font-semibold text-ink-2">{t.lines.noServiceShort}</span>
+                        )}
+                      </dd>
+                    </div>
                   ))}
-                  {mine?.moved.map((s) => (
-                    <p key={`moved-${s.stopId}`} className="mt-1 font-semibold">
-                      {t.lines.noticeMovedStop(stopById(s.stopId)?.name ?? s.stopId, s.to)}
-                    </p>
-                  ))}
-                  {today.general.length > 0 && <p className="mt-1">{t.arrivals.noticeGeneral}</p>}
-                </Notice>
-              );
-            })()}
+                </dl>
 
-            {/* What the operator says about this line these days, in its words: San Froilán 2026 ran four lines past 03:00 and moved stops on three.
-                Folded under its heading and days: the box above says what it changes today, and open the two repeated each other on a phone. */}
-            {notices.flatMap((alert) =>
-              (alert.sections ?? []).filter((section) => namesLine(section, currentLine)).map((section, i) => (
-                <NoticeDisclosure
-                  key={`${alert.id}-${i}`}
-                  seeFull={onOpenAlerts && { label: t.lines.seeFullNotice, onOpen: onOpenAlerts }}
-                  summary={
-                    <span className="font-semibold">
-                      {t.lines.operatorNotice}
-                      {alert.description !== alert.title && (
-                        <>
-                          . <span lang={NOTICE_LANG}>{alert.description}</span>
-                        </>
-                      )}
-                    </span>
-                  }
-                >
-                  {section.paragraphs.map((paragraph, j) => (
-                    <p key={j} lang={NOTICE_LANG} className="mt-1 first:mt-0">
-                      {paragraph}
-                    </p>
-                  ))}
-                </NoticeDisclosure>
-              )),
-            )}
+                {/* What that notice changes for this line today, read out of its words: until when it runs, which stops it skips or moves. */}
+                {(() => {
+                  const today = changesNow(changes, now);
+                  const mine = today?.lines.find((c) => c.line === currentLine.number || c.line === currentLine.id);
+                  const until = mine && runsUntil(mine, now);
+                  if (!today || (!mine && !today.general.length)) return null;
+                  return (
+                    <Notice warn>
+                      <p className="flex gap-2 font-semibold">
+                        <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>{t.lines.noticeToday}</span>
+                      </p>
+                      {until && <p className="mt-1 font-semibold">{t.arrivals.noticeRunsUntil(currentLine.number, until.time, until.to)}</p>}
+                      {until && <p>{t.arrivals.noticeNoDepartures}</p>}
+                      {mine?.closed.map((s) => (
+                        <p key={`closed-${s.stopId}`} className="mt-1 font-semibold">
+                          {t.lines.noticeClosedStop(stopById(s.stopId)?.name ?? s.stopId, s.instead)}
+                        </p>
+                      ))}
+                      {mine?.moved.map((s) => (
+                        <p key={`moved-${s.stopId}`} className="mt-1 font-semibold">
+                          {t.lines.noticeMovedStop(stopById(s.stopId)?.name ?? s.stopId, s.to)}
+                        </p>
+                      ))}
+                      {today.general.length > 0 && <p className="mt-1">{t.arrivals.noticeGeneral}</p>}
+                    </Notice>
+                  );
+                })()}
 
-            {direction.geometrySource && direction.geometrySource !== 'osm' && (
-              <Notice icon={TriangleAlert}>
-                <span className="font-semibold text-ink">{t.lines.approximatePathTitle}.</span> {t.lines.approximatePath}
-              </Notice>
-            )}
-          </div>
-
-          <div className="card py-6 px-cap-6">
-            <SectionTitle icon={Clock} small as="h3" className="mb-2">
-              {yourStop ? t.lines.timesAt(yourStop.name) : t.lines.departuresFrom(direction.origin)} ({departures.length})
-            </SectionTitle>
-            {skipsYourStop && (
-              <p className="mb-2">
-                <NotHere />
-              </p>
-            )}
-            <Segmented
-              dense
-              label={t.lines.dayKindsLabel}
-              options={(['laborable', 'sabado', 'domingo'] as const).map((kind) => ({ id: kind, label: t.lines.dayKinds[kind] }))}
-              value={day}
-              onChange={(kind) => setPickedDay(kind === today ? null : kind)}
-              className="mb-3"
-            />
-            {/* All of them: two rows of 30 in a box that scrolled on its own hid the rest from a thumb. */}
-            <div className="flex flex-wrap gap-1.5">
-              {departures.map(({ time, derived: guessed }, idx) => (
-                // The run on show is the one filled in: said as well as drawn.
-                <ChoiceChip
-                  key={idx}
-                  on={idx === runIndex}
-                  onClick={() => setPickedRunIndex(idx)}
-                  title={t.lines.viewRunAt(time)}
-                  aria-label={guessed ? `${t.lines.viewRunAt(time)}, ${t.lines.estimatedSr}` : t.lines.viewRunAt(time)}
-                  dense
-                  className="tnum"
-                >
-                  <Approx on={guessed} inherit />
-                  {time}
-                </ChoiceChip>
-              ))}
-            </div>
-            {departures.some((d) => d.derived) && <p className="mt-2 text-note text-ink-3">{yourStop ? t.lines.derivedAtYourStop : t.lines.derivedDepartures}</p>}
-          </div>
-
-          <div className="card @container space-y-4 py-6 px-cap-6">
-            <div className="flex flex-col gap-3">
-              <div>
-                <SectionTitle
-                  icon={Route}
-                  small
-                  as="h3"
-                  subtitle={
-                    <>
-                      {direction.origin} &rarr; {direction.destination}
-                    </>
-                  }
-                >
-                  {t.lines.stopsInDirection} ({direction.stops.length})
-                </SectionTitle>
-              </div>
-              {currentLine.directions.length > 1 && (
-                <Segmented
-                  stack
-                  options={currentLine.directions.map((dir, idx) => ({ id: String(idx), label: directionLabel(dir, lang) }))}
-                  value={String(directionIndex)}
-                  onChange={(idx) => setDirectionIndex(Number(idx))}
-                />
-              )}
-            </div>
-
-            {shownRun ? (
-              // Narrower than 16rem, the times go on top and the arrows under them: squeezed between
-              // the two at 200% text, they pushed the right arrow 118 px off the screen.
-              <div className="inset-panel flex flex-wrap items-center justify-between gap-3">
-                {/* Named: an arrow on its own was read out as "left arrow", which says where it points and not what it does. */}
-                <IconButton onSurface onClick={() => setPickedRunIndex(Math.max(0, runIndex - 1))} disabled={runIndex === 0} label={t.lines.previousRun} title={t.lines.previousRun} className="order-2 shrink-0 text-body font-semibold @min-stepper:order-none">
-                  &larr;
-                </IconButton>
-                <div className="order-1 basis-full text-center leading-name @min-stepper:order-none @min-stepper:basis-0 @min-stepper:flex-1">
-                  <div className="caps-label text-accent">{t.lines.showingRun}</div>
-                  <div className="text-body font-black text-accent font-mono">
-                    {/* From the stop the timetable is read at, as the chip that picked it says. */}
-                    <Approx on={derived(shownRun, timedAt)} inherit />
-                    {formatMinutes(shownRun.minutesByStopIndex[timedAt])}
-                    <span className="text-accent font-bold text-label ml-1.5" title={t.lines.estimatedHint}>
-                      &rarr; ~{formatMinutes(shownRun.minutesByStopIndex[shownRun.minutesByStopIndex.length - 1])}
-                    </span>
-                  </div>
-                  <div className="text-label text-accent font-semibold">
-                    {t.lines.runOf(runIndex + 1, runs.length)}
-                    {isToday && runIndex !== nowRunIndex && (
-                      <button onClick={() => setPickedRunIndex(null)} className="ml-1.5 underline underline-offset-link font-bold">
-                        {t.lines.backToNow}
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <IconButton onSurface onClick={() => setPickedRunIndex(Math.min(runs.length - 1, runIndex + 1))} disabled={runIndex >= runs.length - 1} label={t.lines.nextRun} title={t.lines.nextRun} className="order-3 shrink-0 text-body font-semibold @min-stepper:order-none">
-                  &rarr;
-                </IconButton>
-              </div>
-            ) : (
-              <div className="inset-panel text-label font-semibold text-ink-2">
-                {isToday ? t.lines.noRunsToday : t.lines.noRunsOnDay}
-                {/* A weekday-only line on a holiday Monday: without the reason, "does not run today" reads as a mistake. */}
-                {isToday && isHoliday(now) && <span className="block mt-1 font-normal">{t.lines.holidayToday}</span>}
-              </div>
-            )}
-
-            {/* A way runs to 47 stops: the bus the timetable puts on the road can be screens down the list. */}
-            {busStops.length > 0 && (
-              <div className="flex">
-                <button type="button" onClick={goToBus} className="btn btn-secondary btn-dense">
-                  <Bus className="h-3.5 w-3.5 shrink-0 text-official" aria-hidden="true" />
-                  {t.lines.goToBus}
-                  {busWay !== directionIdx ? ` · ${directionLabel(currentLine.directions[busWay], lang)}` : null}
-                  {busStops.length > 1 ? ` (${t.lines.busCount(busNumber, busStops.length)})` : null}
-                </button>
-              </div>
-            )}
-
-            {/* Keyed on the direction, so the other way's stops fade in as a new list rather than the rows changing names under the eye. */}
-            <div key={directionIdx} className="anim-fade relative pl-6 space-y-1.5 before:absolute before:left-2.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-surface">
-              {direction.stops.map((stopId, idx) => {
-                const stop = stopById(stopId);
-                if (!stop) return null;
-                const isFirst = idx === 0;
-                const isLast = idx === direction.stops.length - 1;
-                // Where the timetable puts a bus now, which another day's timetable does not show.
-                const busHere = isToday && busesOnLine.some((b) => b.nextStopId === stop.id);
-                // The stop the page was opened from, so a route of up to 47 stops is read from where the reader is.
-                const isFrom = stop.id === fromStopId;
-                const passingMinutes = shownRun?.minutesByStopIndex[idx];
-                // A pole the route comes back by is listed once, with both its times, as its board has them.
-                const again = shownRun && callsAt(direction, stop.id, shownRun).find((call) => call.again);
-                // In minutes from now only on today's timetable: on another day's, the time alone.
-                const relativeMinutes = passingMinutes === undefined || !isToday ? null : Math.round(passingMinutes - minutesNow());
-                return (
-                  <div
-                    key={stop.id}
-                    id={`line-stop-${stop.id}`}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => onSelectStop(stop)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        onSelectStop(stop);
-                      }
-                    }}
-                    // Named by what it shows, not by a label beside it: the label said the name and
-                    // the time, and left out origin, destination, zone, code, "passed" and the bus
-                    // the timetable puts here, which a screen reader then never heard (1.3.1), and
-                    // "click Orixe" found nothing (2.5.3). The one word the eye gets from a tilde
-                    // is written out after the time.
-                    className="relative group cursor-pointer focus:outline-hidden focus-visible:ring-strong focus-visible:ring-accent rounded-control"
-                  >
-                    <div
-                      className={`absolute -left-6 top-2.5 w-5 h-5 rounded-pill border-strong border-bg shadow-hair flex items-center justify-center ${
-                        busHere ? 'bg-estimated ring-strong ring-estimated' : isFirst || isLast ? 'bg-accent ring-strong ring-accent' : 'bg-ink-3 group-hover:bg-ink-2'
-                      }`}
-                    />
-                    {/* Stacked on a phone: beside the name, the time chip left it about 110 px, and
-                        "Fonte dos Ranchos 8 (Cafetería Prados)" took four lines. */}
-                    <div
-                      className={`px-cap-3 py-2 rounded-control border transition-colors flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2.5 ${busHere ? 'bg-surface/lifted ring-hair ring-official/half shadow-hair' : 'bg-bg hover:bg-surface/wash shadow-hair'} ${isFrom ? 'border-accent' : busHere ? 'border-edge' : 'border-line hover:border-edge'}`}
-                    >
-                      <div className="min-w-0 flex-1">
-                        {/* The stop name is not shortened: it is the only thing on the row a reader has to match against a pole. */}
-                        <div className="flex min-w-0 flex-wrap items-center gap-x-2">
-                          <span className="min-w-0 break-words font-bold text-body text-ink transition-colors group-hover:text-accent">{stop.name}</span>
-                          {isFirst && <span className="tag shrink-0 bg-surface text-accent">{t.lines.origin}</span>}
-                          {isLast && <span className="tag shrink-0 bg-ink text-bg">{t.lines.destination}</span>}
-                          {isFrom && <span className="tag shrink-0 bg-accent text-on-accent">{t.lines.yourStop}</span>}
-                        </div>
-                        <div className="mt-0.5 break-words text-label text-ink-3">
-                          {stop.zone}
-                          {poleCode(stop) && (
+                {/* What the operator says about this line these days, in its words: San Froilán 2026 ran four lines past 03:00 and moved stops on three.
+                    Folded under its heading and days: the box above says what it changes today, and open the two repeated each other on a phone. */}
+                {notices.flatMap((alert) =>
+                  (alert.sections ?? []).filter((section) => namesLine(section, currentLine)).map((section, i) => (
+                    <NoticeDisclosure
+                      key={`${alert.id}-${i}`}
+                      seeFull={onOpenAlerts && { label: t.lines.seeFullNotice, onOpen: onOpenAlerts }}
+                      summary={
+                        <span className="font-semibold">
+                          {t.lines.operatorNotice}
+                          {alert.description !== alert.title && (
                             <>
-                              {' '}
-                              &bull; {t.lines.codeShort} <span className="tnum font-bold text-ink-2">{poleCode(stop)}</span>
+                              . <span lang={NOTICE_LANG}>{alert.description}</span>
                             </>
                           )}
-                        </div>
+                        </span>
+                      }
+                    >
+                      {section.paragraphs.map((paragraph, j) => (
+                        <p key={j} lang={NOTICE_LANG} className="mt-1 first:mt-0">
+                          {paragraph}
+                        </p>
+                      ))}
+                    </NoticeDisclosure>
+                  )),
+                )}
+
+                {direction.geometrySource && direction.geometrySource !== 'osm' && (
+                  <Notice icon={TriangleAlert}>
+                    <span className="font-semibold text-ink">{t.lines.approximatePathTitle}.</span> {t.lines.approximatePath}
+                  </Notice>
+                )}
+              </div>
+
+              <div className="card py-6 px-cap-6">
+                <SectionTitle icon={Clock} small as="h3" className="mb-2">
+                  {yourStop ? t.lines.timesAt(yourStop.name) : t.lines.departuresFrom(direction.origin)} ({departures.length})
+                </SectionTitle>
+                {skipsYourStop && (
+                  <p className="mb-2">
+                    <NotHere />
+                  </p>
+                )}
+                <Segmented
+                  dense
+                  label={t.lines.dayKindsLabel}
+                  options={(['laborable', 'sabado', 'domingo'] as const).map((kind) => ({ id: kind, label: t.lines.dayKinds[kind] }))}
+                  value={day}
+                  onChange={(kind) => setPickedDay(kind === today ? null : kind)}
+                  className="mb-3"
+                />
+                {/* All of them: two rows of 30 in a box that scrolled on its own hid the rest from a thumb. */}
+                <div className="flex flex-wrap gap-1.5">
+                  {departures.map(({ time, derived: guessed }, idx) => (
+                    // The run on show is the one filled in: said as well as drawn.
+                    <ChoiceChip
+                      key={idx}
+                      on={idx === runIndex}
+                      onClick={() => setPickedRunIndex(idx)}
+                      title={t.lines.viewRunAt(time)}
+                      aria-label={guessed ? `${t.lines.viewRunAt(time)}, ${t.lines.estimatedSr}` : t.lines.viewRunAt(time)}
+                      dense
+                      className="tnum"
+                    >
+                      <Approx on={guessed} inherit />
+                      {time}
+                    </ChoiceChip>
+                  ))}
+                </div>
+                {departures.some((d) => d.derived) && <p className="mt-2 text-note text-ink-3">{yourStop ? t.lines.derivedAtYourStop : t.lines.derivedDepartures}</p>}
+              </div>
+
+              <div className="card @container space-y-4 py-6 px-cap-6">
+                <div className="flex flex-col gap-3">
+                  <div>
+                    <SectionTitle
+                      icon={Route}
+                      small
+                      as="h3"
+                      subtitle={
+                        <>
+                          {direction.origin} &rarr; {direction.destination}
+                        </>
+                      }
+                    >
+                      {t.lines.stopsInDirection} ({direction.stops.length})
+                    </SectionTitle>
+                  </div>
+                  {currentLine.directions.length > 1 && (
+                    <Segmented
+                      stack
+                      options={currentLine.directions.map((dir, idx) => ({ id: String(idx), label: directionLabel(dir, lang) }))}
+                      value={String(directionIndex)}
+                      onChange={(idx) => setDirectionIndex(Number(idx))}
+                    />
+                  )}
+                </div>
+
+                {shownRun ? (
+                  // Narrower than 16rem, the times go on top and the arrows under them: squeezed between
+                  // the two at 200% text, they pushed the right arrow 118 px off the screen.
+                  <div className="inset-panel flex flex-wrap items-center justify-between gap-3">
+                    {/* Named: an arrow on its own was read out as "left arrow", which says where it points and not what it does. */}
+                    <IconButton onSurface onClick={() => setPickedRunIndex(Math.max(0, runIndex - 1))} disabled={runIndex === 0} label={t.lines.previousRun} title={t.lines.previousRun} className="order-2 shrink-0 text-body font-semibold @min-stepper:order-none">
+                      &larr;
+                    </IconButton>
+                    <div className="order-1 basis-full text-center leading-name @min-stepper:order-none @min-stepper:basis-0 @min-stepper:flex-1">
+                      <div className="caps-label text-accent">{t.lines.showingRun}</div>
+                      <div className="text-body font-black text-accent font-mono">
+                        {/* From the stop the timetable is read at, as the chip that picked it says. */}
+                        <Approx on={derived(shownRun, timedAt)} inherit />
+                        {formatMinutes(shownRun.minutesByStopIndex[timedAt])}
+                        <span className="text-accent font-bold text-label ml-1.5" title={t.lines.estimatedHint}>
+                          &rarr; ~{formatMinutes(shownRun.minutesByStopIndex[shownRun.minutesByStopIndex.length - 1])}
+                        </span>
                       </div>
-                      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2.5 self-start sm:shrink-0 sm:self-auto">
-                        {busHere && (
-                          <div className="flex shrink-0 items-center gap-1.5 rounded-tag bg-official px-1.5 py-1 text-label font-bold text-on-official shadow-hair">
-                            <Bus className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span className="hidden sm:inline">{t.lines.busScheduledHere}</span>
-                            <span className="sr-only sm:hidden">{t.lines.busScheduledHere}</span>
-                          </div>
-                        )}
-                        <div className="flex min-w-0 items-center gap-1 px-2.5 py-1 rounded-tag bg-surface border border-edge text-ink font-mono text-label font-bold">
-                          <Clock className="w-3.5 h-3.5 text-accent" />
-                          <span>
-                            {passingMinutes === undefined ? (
-                              <span className="text-ink-3 font-semibold">{t.lines.noService}</span>
-                            ) : relativeMinutes === null ? (
-                              <span>
-                                <Approx on={derived(shownRun, idx)} title={t.lines.estimatedHint} />
-                                {formatMinutes(passingMinutes)}
-                              </span>
-                            ) : relativeMinutes < 0 ? (
-                              <span className="text-ink-3">
-                                <Approx on={derived(shownRun, idx)} />
-                                {formatMinutes(passingMinutes)} &middot; {t.lines.passed}
-                              </span>
-                            ) : relativeMinutes === 0 ? (
-                              <span className="text-official font-bold">
-                                <Approx on={derived(shownRun, idx)} />
-                                {t.lines.nowAt}
-                              </span>
-                            ) : (
-                              <span>
-                                <Approx on={derived(shownRun, idx)} title={t.lines.estimatedHint} />
-                                {relativeMinutes} min ({formatMinutes(passingMinutes)})
-                              </span>
-                            )}
-                            {passingMinutes !== undefined && derived(shownRun, idx) && <span className="sr-only">, {t.lines.estimatedSr}</span>}
-                          </span>
-                        </div>
-                        {again && (
-                          <span className="text-label text-ink-3">
-                            {t.lines.againAt} <Approx on title={t.lines.estimatedHint} />
-                            {formatMinutes(again.minutes)}
-                            <span className="sr-only">, {t.lines.estimatedSr}</span>
-                          </span>
+                      <div className="text-label text-accent font-semibold">
+                        {t.lines.runOf(runIndex + 1, runs.length)}
+                        {isToday && runIndex !== nowRunIndex && (
+                          <button onClick={() => setPickedRunIndex(null)} className="ml-1.5 underline underline-offset-link font-bold">
+                            {t.lines.backToNow}
+                          </button>
                         )}
                       </div>
                     </div>
+                    <IconButton onSurface onClick={() => setPickedRunIndex(Math.min(runs.length - 1, runIndex + 1))} disabled={runIndex >= runs.length - 1} label={t.lines.nextRun} title={t.lines.nextRun} className="order-3 shrink-0 text-body font-semibold @min-stepper:order-none">
+                      &rarr;
+                    </IconButton>
                   </div>
-                );
-              })}
-            </div>
-          </div>
+                ) : (
+                  <div className="inset-panel text-label font-semibold text-ink-2">
+                    {isToday ? t.lines.noRunsToday : t.lines.noRunsOnDay}
+                    {/* A weekday-only line on a holiday Monday: without the reason, "does not run today" reads as a mistake. */}
+                    {isToday && isHoliday(now) && <span className="block mt-1 font-normal">{t.lines.holidayToday}</span>}
+                  </div>
+                )}
+
+                {/* A way runs to 47 stops: the bus the timetable puts on the road can be screens down the list. */}
+                {busStops.length > 0 && (
+                  <div className="flex">
+                    <button type="button" onClick={goToBus} className="btn btn-secondary btn-dense">
+                      <Bus className="h-3.5 w-3.5 shrink-0 text-official" aria-hidden="true" />
+                      {t.lines.goToBus}
+                      {busWay !== directionIdx ? ` · ${directionLabel(currentLine.directions[busWay], lang)}` : null}
+                      {busStops.length > 1 ? ` (${t.lines.busCount(busNumber, busStops.length)})` : null}
+                    </button>
+                  </div>
+                )}
+
+                {/* Keyed on the direction, so the other way's stops fade in as a new list rather than the rows changing names under the eye. */}
+                <div key={directionIdx} className="anim-fade relative pl-6 space-y-1.5 before:absolute before:left-2.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-surface">
+                  {direction.stops.map((stopId, idx) => {
+                    const stop = stopById(stopId);
+                    if (!stop) return null;
+                    const isFirst = idx === 0;
+                    const isLast = idx === direction.stops.length - 1;
+                    // Where the timetable puts a bus now, which another day's timetable does not show.
+                    const busHere = isToday && busesOnLine.some((b) => b.nextStopId === stop.id);
+                    // The stop the page was opened from, so a route of up to 47 stops is read from where the reader is.
+                    const isFrom = stop.id === fromStopId;
+                    const passingMinutes = shownRun?.minutesByStopIndex[idx];
+                    // A pole the route comes back by is listed once, with both its times, as its board has them.
+                    const again = shownRun && callsAt(direction, stop.id, shownRun).find((call) => call.again);
+                    // In minutes from now only on today's timetable: on another day's, the time alone.
+                    const relativeMinutes = passingMinutes === undefined || !isToday ? null : Math.round(passingMinutes - minutesNow());
+                    return (
+                      <div
+                        key={stop.id}
+                        id={`line-stop-${stop.id}`}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => onSelectStop(stop)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            onSelectStop(stop);
+                          }
+                        }}
+                        // Named by what it shows, not by a label beside it: the label said the name and
+                        // the time, and left out origin, destination, zone, code, "passed" and the bus
+                        // the timetable puts here, which a screen reader then never heard (1.3.1), and
+                        // "click Orixe" found nothing (2.5.3). The one word the eye gets from a tilde
+                        // is written out after the time.
+                        className="relative group cursor-pointer focus:outline-hidden focus-visible:ring-strong focus-visible:ring-accent rounded-control"
+                      >
+                        <div
+                          className={`absolute -left-6 top-2.5 w-5 h-5 rounded-pill border-strong border-bg shadow-hair flex items-center justify-center ${
+                            busHere ? 'bg-estimated ring-strong ring-estimated' : isFirst || isLast ? 'bg-accent ring-strong ring-accent' : 'bg-ink-3 group-hover:bg-ink-2'
+                          }`}
+                        />
+                        {/* Stacked on a phone: beside the name, the time chip left it about 110 px, and
+                            "Fonte dos Ranchos 8 (Cafetería Prados)" took four lines. */}
+                        <div
+                          className={`px-cap-3 py-2 rounded-control border transition-colors flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2.5 ${busHere ? 'bg-surface/lifted ring-hair ring-official/half shadow-hair' : 'bg-bg hover:bg-surface/wash shadow-hair'} ${isFrom ? 'border-accent' : busHere ? 'border-edge' : 'border-line hover:border-edge'}`}
+                        >
+                          <div className="min-w-0 flex-1">
+                            {/* The stop name is not shortened: it is the only thing on the row a reader has to match against a pole. */}
+                            <div className="flex min-w-0 flex-wrap items-center gap-x-2">
+                              <span className="min-w-0 break-words font-bold text-body text-ink transition-colors group-hover:text-accent">{stop.name}</span>
+                              {isFirst && <span className="tag shrink-0 bg-surface text-accent">{t.lines.origin}</span>}
+                              {isLast && <span className="tag shrink-0 bg-ink text-bg">{t.lines.destination}</span>}
+                              {isFrom && <span className="tag shrink-0 bg-accent text-on-accent">{t.lines.yourStop}</span>}
+                            </div>
+                            <div className="mt-0.5 break-words text-label text-ink-3">
+                              {stop.zone}
+                              {poleCode(stop) && (
+                                <>
+                                  {' '}
+                                  &bull; {t.lines.codeShort} <span className="tnum font-bold text-ink-2">{poleCode(stop)}</span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2.5 self-start sm:shrink-0 sm:self-auto">
+                            {busHere && (
+                              <div className="flex shrink-0 items-center gap-1.5 rounded-tag bg-official px-1.5 py-1 text-label font-bold text-on-official shadow-hair">
+                                <Bus className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span className="hidden sm:inline">{t.lines.busScheduledHere}</span>
+                                <span className="sr-only sm:hidden">{t.lines.busScheduledHere}</span>
+                              </div>
+                            )}
+                            <div className="flex min-w-0 items-center gap-1 px-2.5 py-1 rounded-tag bg-surface border border-edge text-ink font-mono text-label font-bold">
+                              <Clock className="w-3.5 h-3.5 text-accent" />
+                              <span>
+                                {passingMinutes === undefined ? (
+                                  <span className="text-ink-3 font-semibold">{t.lines.noService}</span>
+                                ) : relativeMinutes === null ? (
+                                  <span>
+                                    <Approx on={derived(shownRun, idx)} title={t.lines.estimatedHint} />
+                                    {formatMinutes(passingMinutes)}
+                                  </span>
+                                ) : relativeMinutes < 0 ? (
+                                  <span className="text-ink-3">
+                                    <Approx on={derived(shownRun, idx)} />
+                                    {formatMinutes(passingMinutes)} &middot; {t.lines.passed}
+                                  </span>
+                                ) : relativeMinutes === 0 ? (
+                                  <span className="text-official font-bold">
+                                    <Approx on={derived(shownRun, idx)} />
+                                    {t.lines.nowAt}
+                                  </span>
+                                ) : (
+                                  <span>
+                                    <Approx on={derived(shownRun, idx)} title={t.lines.estimatedHint} />
+                                    {relativeMinutes} min ({formatMinutes(passingMinutes)})
+                                  </span>
+                                )}
+                                {passingMinutes !== undefined && derived(shownRun, idx) && <span className="sr-only">, {t.lines.estimatedSr}</span>}
+                              </span>
+                            </div>
+                            {again && (
+                              <span className="text-label text-ink-3">
+                                {t.lines.againAt} <Approx on title={t.lines.estimatedHint} />
+                                {formatMinutes(again.minutes)}
+                                <span className="sr-only">, {t.lines.estimatedSr}</span>
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
         </Pane>
       </div>
     </div>

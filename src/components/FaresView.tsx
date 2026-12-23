@@ -4,6 +4,7 @@ import { useLang, useT } from '../i18n';
 import { BUS_LINES, FARE_CARDS } from '../data/transitData';
 import type { BusLine } from '../types';
 import { lineLink } from '../hooks/useTabRoute';
+import { HULA } from '../routes';
 import { faqLineLabel, linesForDestination, serviceSpan, sundayLines } from '../utils/networkFacts';
 import { AboutProject } from './ui/AboutProject';
 import { NotAffiliated } from './ui/Provenance';
@@ -34,7 +35,7 @@ const Bullets = ({ title, lines, hollow = false }: { title: string; lines: strin
 );
 
 /** How the service works: what it costs, what is asked of the people on board, and who to ask when something is wrong. */
-export function FaresView({ onOpenLine, onOpenFeedback }: { onOpenLine?: (line: BusLine) => void; onOpenFeedback?: () => void }) {
+export function FaresView({ onOpenLine, onOpenHospital, onOpenFeedback }: { onOpenLine?: (line: BusLine) => void; onOpenHospital?: () => void; onOpenFeedback?: () => void }) {
   const t = useT();
   const lang = useLang();
   // Only two of the eight card strings interpolate a number, so only those are functions.
@@ -123,6 +124,9 @@ export function FaresView({ onOpenLine, onOpenFeedback }: { onOpenLine?: (line: 
               <h3 className="text-label font-bold text-ink">{t.faresContent.networkFaqs.hula.q}</h3>
               <p className="text-label text-ink-2 mt-1">{t.faresContent.networkFaqs.hula.a(facts.hula.length)}</p>
               {renderLineLinks(facts.hula)}
+              <a {...lineLink(HULA, () => onOpenHospital?.(), lang)} className="link">
+                {t.hospital.title}
+              </a>
             </div>
             <div className="inset-panel">
               <h3 className="text-label font-bold text-ink">{t.faresContent.networkFaqs.campus.q}</h3>

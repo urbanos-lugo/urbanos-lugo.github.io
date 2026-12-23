@@ -8,7 +8,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { CSP_META } from './src/security/csp';
 import { THEME_INIT_SOURCE } from './src/security/themeInit';
 import { LINE_PAGES, SITE_LANGS, SITE_PATHS, pageHtml, robotsTxt, siteHeadTags, siteUrl, sitemapXml } from './src/seo';
-import { PATHS, pathFor, type PathLang } from './src/routes';
+import { HULA, PATHS, pathFor, type PathLang } from './src/routes';
 
 // GitHub Pages project sites live under /<repo>/, so every asset URL needs that prefix.
 // Set BASE_PATH in the workflow; locally and on a root domain it stays '/'.
@@ -61,7 +61,7 @@ const emitCompressedAssets: Plugin = {
  * (seven identical heads read as one page listed seven times), and 404.html still catches
  * a mistyped path. The root is index.html itself, re-headed in place to carry its
  * alternates too. And one per line, /es/lineas/1.4/, under that line's title: 24 lines in
- * three languages. Runs before emit-compressed-assets on purpose, so the copies get their
+ * three languages, and beside them the hospital's, /es/lineas/hula/. Runs before emit-compressed-assets on purpose, so the copies get their
  * .br and .gz too.
  *
  * The stops pages, each language's root among them, also carry the app's first screen
@@ -103,7 +103,7 @@ const emitSpaFallback: Plugin = {
         const page = pageHtml(html, route, site, lang, undefined, stops ? firstScreens[lang] : undefined);
         write(pathFor(lang, route), stops ? withFace(page) : page);
       }
-      for (const line of LINE_PAGES) write(pathFor(lang, PATHS.lines, line.slug), pageHtml(html, PATHS.lines, site, lang, line.id));
+      for (const line of [...LINE_PAGES, { id: HULA, slug: HULA }]) write(pathFor(lang, PATHS.lines, line.slug), pageHtml(html, PATHS.lines, site, lang, line.id));
     }
   },
 };

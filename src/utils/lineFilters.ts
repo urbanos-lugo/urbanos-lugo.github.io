@@ -6,6 +6,7 @@
 import type { BusLine, ServiceAlert } from '../types';
 import { namesLine } from './operatorNotices';
 import { changesNow, type NoticeChanges } from './noticeChanges';
+import { linesForDestination } from './networkFacts';
 import { getNearbyLines, type NearbyLine } from './places';
 import { dayKind, lineRunsOn } from './schedule';
 import { getScheduledBuses } from './vehicles';
@@ -55,9 +56,12 @@ export function lineFacts(
   };
 }
 
+/** The hospital's lines are the ones that stop there: the 11 to Bóveda does, and is kept as rural too. */
+const HOSPITAL = new Set(linesForDestination('hula').map((line) => line.id));
+
 const keeps = (line: BusLine, filter: LineFilter, facts: LineFacts): boolean =>
   (filter.when === 'all' || facts[filter.when].has(line.id)) &&
-  (filter.category === 'all' || line.category === filter.category) &&
+  (filter.category === 'all' || line.category === filter.category || (filter.category === 'hospital' && HOSPITAL.has(line.id))) &&
   (!filter.near || !!facts.near?.has(line.id)) &&
   (!filter.notices || facts.notices.has(line.id));
 

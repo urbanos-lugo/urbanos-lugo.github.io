@@ -8732,3 +8732,23 @@ Coa 1.14.2, o mapa de Ruta xa non se volvía cargar, pero a primeira vez tardaba
   nada diso cambiase: se o mesmo proceso cargara antes os portais, o punto do mapa levaba o nome dun e a busca nova, sen
   eles, non. Nun só proceso fallaba sempre. Agora as dúas buscas teñen os portais, e hai dous puntos cuxo nome cambia
   coa lingua; co fallo que vixía posto outra vez, cae.
+
+## Rolda 136: como ir ao HULA — 22 de decembro de 2026
+
+O export de Search Console de decembro (AUDITORIA-seo) pecha a dúbida das páxinas por parada: ninguén busca
+paradas. Si se busca o hospital, e non había páxina que o contestase.
+
+- **A páxina**, `/linhas/hula/` nas tres linguas: as nove liñas que paran na entrada principal, a que hora chegan ou
+  saen segundo o día, «Calcular ruta ao HULA» e o taboleiro da parada. Vive onde a ficha dunha liña (`HULA` en
+  `src/routes.ts` vai onde iría o id dunha liña), sen pestana nova. O sitemap pasa de 90 a 93.
+- **A 11 pasa polo medio.** A primeira versión tomaba a ida por «chega» e a volta por «sae», e na 11 a Igrexa de
+  Bóveda faltaban os buses que chegan desde Bóveda e os que saen cara a alí. Agora decide o sitio do poste no percorrido.
+- **A proba** compara coa táboa do operador: cada hora que imprime para o HULA está na páxina, como impresa.
+- **O filtro «Hospital HULA» dicía 8 liñas** e a páxina 9: a 11 a Igrexa de Bóveda está clasificada como rural. Agora o
+  filtro colle as que paran alí, e a 11 segue tamén nas rurais. A ligazón á páxina vai enriba da lista: debaixo das
+  24 liñas non a vía ninguén.
+- **Iconas que encollían:** a 348 px, co texto en dúas liñas, a dos botóns e a dos títulos de sección. Arranxado na clase
+  `.btn` e en `SectionTitle`, para todas as pantallas.
+- **Sen facer:** contido estático no HTML da páxina; as de liña indexáronse sen el.
+- **Comprobado:** as cinco portas (224 comprobacións, 26 de política); auditoría coma en CI, repetida co último cambio: 340 medidas en 229 estados,
+  viaxes e secuencias, 0 achados. Os botóns, «atrás» e as dúas entradas, probados a man en 390 px. WebKit, só en CI.

@@ -222,24 +222,14 @@ datos estean mal, e facer fallar a semana por iso ensina a todo o mundo a ignora
    outra con TalkBack (rolda 31). `audit:browser` mide nomes, estados, orde e idioma no
    código; como os di cada lector, se le o «~» das horas estimadas e se cambia de voz nos
    avisos en castelán, só se sabe escoitando.
-2. **Páxinas por parada** (punto 8 de [`AUDITORIA-seo.md`](AUDITORIA-seo.md)), á espera do
-   export de Search Console de decembro. As 72 páxinas de liña da rolda 69 son a mesma aposta
-   en pequeno, un enderezo, un título e unha canónica para cada cousa concreta, e
-   publicáronse coa 1.7.10 o 19 de novembro. Nas pestanas, a indexación tardou dez días en
-   verse nos resultados (do 24
-   de outubro ao 3 de novembro). Antes de multiplicala polas 417 paradas hai que ver dúas
-   cousas: que Google indexa as páxinas de liña e que as buscas polo número dunha liña pasan a
-   elas (18 consultas na semana do 10 ao 17 de novembro: 61 impresións, ningún clic, posición
-   7,38). Se non pasan, centos de páxinas máis só engaden rastrexo. Ademais, hoxe un
-   rastrexador non chegaría a elas: o sitemap segue sen lerse en Google, e as paradas da
-   páxina dunha liña son `div role="button"`, non ligazóns. Iso tería que cambiar con elas.
-   O 448 do punto 8 contouse antes das páxinas de liña.
-   O export do 30 de novembro (rolda 98) trae 55 páxinas indexadas e 10 de liña en galego
-   «rastrexadas, sen indexar»: sen JavaScript son a mesma páxina salvo o título e a descrición.
-   O dono decidiu o 1 de decembro agardar ao export de decembro. Se seguen fóra, o seguinte é
-   escribir no HTML de cada liña, agochado, o nome, as cabeceiras, as paradas como ligazóns e
-   a frecuencia, sen ningunha hora que dependa do reloxo. Queda tamén ler en Search Console o
-   enderezo do único «Error de redirección», que o export non trae.
+2. **Buscas, ver en xaneiro** (cifras en [`AUDITORIA-seo.md`](AUDITORIA-seo.md), «Search
+   Console, ata o 20 de decembro»). As **páxinas por parada** descártanse co export do 22 de
+   decembro: ninguén busca paradas. As de liña están indexadas e traen case tantos clics coma as
+   pestanas, sen escribir nada agochado no HTML. Queda por mirar:
+   - se `/es/lineas/hula/` (rolda 136) sae nas buscas do hospital. Se si, a seguinte é As Termas
+     («horarios autobuses urbanos lugo as termas», 42 impresións); se non, ningunha máis;
+   - por que os clics baixan cada semana desde a do 23 de novembro (179 → 123);
+   - o enderezo do único «Error de redirección», que o export non trae e só ve o dono.
 3. **Mudar a API de Deno Deploy, antes de abril de 2027.** O 9 de outubro de 2026 Deno
    anunciou que se une a Cloudflare e que Deno Deploy «will continue operating for six months
    before shutting down», sen data exacta: seis meses levan a abril. Ademais, o 20 de novembro a

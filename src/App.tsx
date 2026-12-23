@@ -27,7 +27,7 @@ import { useLargeText, useTheme } from './hooks/useTheme';
 import { useClock } from './hooks/useClock';
 import { Lang, LangContext, translations } from './i18n';
 import { BUS_STOPS, BUS_LINES, stopById } from './data/transitData';
-import { PATHS, isCrawler, pickLang, type Tab } from './routes';
+import { HULA, PATHS, isCrawler, pickLang, type Tab } from './routes';
 import { navSections, type NavTab } from './components/navSections';
 import { pageHead } from './seo';
 import { DEFAULT_WATCH_LEAD, networkAtRest, watchLeadFrom, type WatchLead } from './utils/arrivals';
@@ -268,6 +268,7 @@ export default function App() {
     setSelectedLine(line);
     openOnTab({ tab: 'lines', line: line.id, ...(at ? { at: at.id } : {}) });
   });
+  const openHospital = together(() => openOnTab({ tab: 'lines', line: HULA }));
   /** `viaQr`: the reader got here off the sticker on that pole. Cleared on every other route in. */
   const selectStop = together((stop: BusStop, viaQr = false) => {
     setSelectedStop(stop);
@@ -450,6 +451,9 @@ export default function App() {
                   visible={activeTab === 'lines'}
                   selectedLine={BUS_LINES.find((l) => l.id === screen.line) ?? selectedLine}
                   lineOpen={!!screen.line}
+                  hospitalOpen={screen.line === HULA}
+                  onOpenHospital={openHospital}
+                  onPlanTo={planTo}
                   fromStopId={screen.at}
                   onOpenLine={(line) => openLine(line)}
                   onBack={() => backToList('lines')}
@@ -512,7 +516,7 @@ export default function App() {
                 </Kept>
               )}
               {activeTab === 'info' && <AlertsView alerts={alerts} changes={noticeChanges} favoriteStopIds={favoriteStopIds} onSelectStop={selectStop} />}
-              {activeTab === 'fares' && <FaresView onOpenLine={openLine} onOpenFeedback={() => openFeedback()} />}
+              {activeTab === 'fares' && <FaresView onOpenLine={openLine} onOpenHospital={openHospital} onOpenFeedback={() => openFeedback()} />}
               {activeTab === 'settings' && (
                 <SettingsView
                   theme={theme}

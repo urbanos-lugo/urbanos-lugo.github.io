@@ -8,7 +8,8 @@ polo momento; e o sitio vive desde o 13 de outubro en <https://urbanos-lugo.gith
 son os de partida, do 14 de setembro, para que quen a retome saiba de onde se partiu. A
 excepción vai ao final,
 [Search Console, do 14 de outubro ao 10 de novembro](#search-console-do-14-de-outubro-ao-10-de-novembro):
-as primeiras cifras medidas do sitio nos resultados de Google.
+as primeiras cifras medidas do sitio nos resultados de Google, e as
+[de decembro](#search-console-ata-o-20-de-decembro).
 
 Método: o HTML tal e como o serve Pages (`curl`), as cabeceiras, `robots.txt` e
 `sitemap.xml`; o DOM renderizado no navegador cun viewport de 375×812; e tres buscadores
@@ -264,6 +265,8 @@ présa por competir con ninguén. O dominio propio queda descartado polo momento
    *O 19 de novembro queda á espera do export de decembro: antes hai que ver se Google
    indexa as páxinas de liña e se lles leva as buscas polo número. O porqué está en
    `NOTAS-fontes-e-autosuficiencia.md` → «Pendente».*
+   *O 22 de decembro descártase: as de liña funcionan, pero por parada non busca ninguén
+   (abaixo). No seu lugar vai unha páxina para o HULA, que si se busca (REXISTRO, rolda 136).*
 9. **Ligazóns.** Custa tempo, non código: nota de prensa a El Progreso e La Voz de Lugo,
    a wiki de OSM (páxina de Lugo, apps que usan datos OSM: lexítimo, xa se atribúe a
    ODbL), a lista `awesome-transit`, r/galicia, GPUL e o Mastodon galego. Non hai portal
@@ -375,6 +378,39 @@ conversa («lo digo por la huelga», «estan trabajando los buses hoy», «hoy e
 
 Lectura, non medida: un CTR arredor do 1 % na posición 8 é o habitual ao pé da primeira
 páxina, así que o que move os clics é subir de posición, non reescribir títulos.
+
+## Search Console, ata o 20 de decembro
+
+Dos exports de Rendemento («últimos 3 meses») e de Indexación de páxinas, descargados o 22 de
+decembro de 2026.
+
+**As páxinas de liña funcionan.** As indexadas pasan de 55 (30 de novembro) a 91 (desde o 1 de
+decembro), e as «rastrexadas, sen indexar», de 10 a 0, sen cambiarlles nada.
+
+| Páxinas | Clics | Impresións | CTR | Posición |
+| :--- | :--- | :--- | :--- | :--- |
+| As 72 das liñas | 373 | 10.390 | 3,6 % | |
+| — en castelán | 363 | 9750 | 3,7 % | 6,47 |
+| — en galego | 9 | 434 | | |
+| — en inglés | 1 | 206 | | |
+| As pestanas | 397 | 27.615 | 1,4 % | 8,61 |
+
+As 72 teñen impresións. Por clics, en castelán: a 1.4 (46), a 6 (36), a 4.1 (34), a 4.2 (33), a 7
+(31) e a 10 (26).
+
+As consultas que Google amosa (o resto anonimízao):
+
+- **Número de liña**: 153, con 769 impresións e 23 clics, posición 11,54.
+- **HULA**: 10, con 321 impresións e só 5 clics, arredor da posición 11. «horarios autobuses hula
+  lugo» 135, «autobuses urbanos de lugo al hula» 65, «bus hula lugo» 59, «horarios autobuses lugo
+  hula» 35. Ningunha páxina contestaba iso; de aí `/es/lineas/hula/`.
+- **As Termas**: «horarios autobuses urbanos lugo as termas», 42 impresións.
+- **Paradas**: 39 consultas con «parada» e 57 impresións, case todas xerais ou doutras cidades. Non
+  hai demanda para 417 páxinas.
+
+**Os clics baixan**: 81 na semana do 16 de novembro, logo 179, 157, 134 e 123 na do 14 de decembro.
+Non se sabe por que; mírase outra vez en xaneiro. Quedan un «Error de redirección», sen
+enderezo no export, e unha alternativa con canónica, `/paradas/`, que é o que ten que ser.
 
 ---
 

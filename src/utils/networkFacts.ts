@@ -3,7 +3,7 @@
  * Pure functions, no React.
  */
 import { BUS_LINES, BUS_STOPS } from '../data/transitData';
-import type { BusLine } from '../types';
+import type { BusLine, DayKind } from '../types';
 import { LUGO_LANDMARKS, getNearbyLines } from './places';
 import { buildRuns, formatMinutes, lineRunsOn } from './schedule';
 
@@ -27,6 +27,30 @@ export function linesForDestination(key: KeyDestination): BusLine[] {
   const match = DESTINATION_MATCH[key];
   const stopIds = new Set(BUS_STOPS.filter((s) => match(s.name, s.zone)).map((s) => s.id));
   return BUS_LINES.filter((line) => line.directions.some((d) => d.stops.some((id) => stopIds.has(id))));
+}
+
+/** The hospital's main entrance: one pole, for the buses that arrive and the ones that leave. */
+export const HULA_STOP = BUS_STOPS.find((s) => DESTINATION_MATCH.hula(s.name))!;
+/** The hospital as the planner knows it. */
+export const HULA_PLACE = LUGO_LANDMARKS.find((l) => l.zone === 'HULA')!.name;
+
+/**
+ * Every bus at the hospital's main entrance on a kind of day, the ones that get there (`to`) or the
+ * ones that leave (`from`), by line and direction, and which times the operator prints for that
+ * pole. The 11 to Bóveda calls halfway, so both its directions arrive and both leave: it is where
+ * the pole falls that decides, not the direction's name. One with none that day keeps its row, empty.
+ */
+export function hospitalTimes(way: 'to' | 'from', kind: DayKind) {
+  return linesForDestination('hula').flatMap((line) =>
+    line.directions.flatMap((direction, index) => {
+      const stop = direction.stops.indexOf(HULA_STOP.id);
+      if (stop < 0 || stop === (way === 'to' ? 0 : direction.stops.length - 1)) return [];
+      const times = buildRuns(line, index, BUS_STOPS, kind)
+        .map((run) => ({ at: run.minutesByStopIndex[stop], published: run.publishedStopIndices.includes(stop) }))
+        .sort((a, b) => a.at - b.at);
+      return { line, direction, times };
+    }),
+  );
 }
 
 /** Lines whose published timetable runs on Sundays and public holidays. */

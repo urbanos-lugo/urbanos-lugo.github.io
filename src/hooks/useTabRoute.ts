@@ -1,5 +1,5 @@
 import { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
-import { PATHS, lineSlug, parsePath, pathFor, type PathLang, type Tab } from '../routes';
+import { HULA, PATHS, lineSlug, parsePath, pathFor, type PathLang, type Tab } from '../routes';
 import { lineBySlug, screenFromLink } from '../utils/links';
 
 /**
@@ -18,7 +18,7 @@ export interface Screen {
   stop?: string;
   /** That board was opened off the pole's sticker, the one place the operator's own minutes show. */
   qr?: boolean;
-  /** The line whose page is open on the lines tab. */
+  /** The line whose page is open on the lines tab, or HULA, the page there that is a place. */
   line?: string;
   /** The stop that line's page was opened from (a board, a stop on the map, a saved line, a leg of a trip): marked in its route. */
   at?: string;
@@ -45,8 +45,8 @@ const afterBase = (): string => {
 /** The screen the address names by its path: a tab, or a line's page. A slug that names no line is the lines' list. */
 const screenFromPath = (): Screen | null => {
   const { tab, line } = parsePath(afterBase());
-  const named = line ? lineBySlug(line) : undefined;
-  return tab ? (named ? { tab, line: named.id } : { tab }) : null;
+  const named = line === HULA ? HULA : line && lineBySlug(line)?.id;
+  return tab ? (named ? { tab, line: named } : { tab }) : null;
 };
 
 /** The language the address names, or null at a bare address, which is Galician's. */
