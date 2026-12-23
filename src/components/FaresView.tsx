@@ -71,7 +71,7 @@ export function FaresView({ onOpenLine, onOpenHospital, onOpenFeedback }: { onOp
           {/* Right under the line that names the operator and calls the prices official. */}
           <NotAffiliated />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {FARE_CARDS.map((fare) => {
             const words = t.fares.cards[fare.id];
             const minutes = 'minutes' in fare ? fare.minutes : 0;

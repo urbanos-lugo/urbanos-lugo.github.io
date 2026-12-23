@@ -8752,3 +8752,38 @@ paradas. Si se busca o hospital, e non había páxina que o contestase.
 - **Sen facer:** contido estático no HTML da páxina; as de liña indexáronse sen el.
 - **Comprobado:** as cinco portas (224 comprobacións, 26 de política); auditoría coma en CI, repetida co último cambio: 340 medidas en 229 estados,
   viaxes e secuencias, 0 achados. Os botóns, «atrás» e as dúas entradas, probados a man en 390 px. WebKit, só en CI.
+
+## Rolda 137: o escritorio, repasado — 23 de decembro de 2026
+
+As últimas roldas miraron o teléfono. Esta fotografou todos os estados do escritorio a 1.440 e 1.920 px, e as pantallas
+principais a 1.024.
+
+- **Os filtros de Liñas** eran nove botóns en tres filas desiguais, con dous «Todas» premidos á vez, e o buscador
+  debaixo. Agora: o buscador, «Todas / Hoxe / Agora» nun só control, e os tipos, «Preto de min» e «Con avisos» en filas
+  tan anchas coma el. Un tipo apágase premendo outra vez. A ligazón ao HULA comparte fila co número de liñas.
+- **O panel do mapa**: a conta de buses e paradas, apertada á dereita do título, vai debaixo; a 1.024 px as iconas das
+  capas encollían ata desaparecer.
+- **Avisos** usaba un terzo do ancho para unha tarxeta e deixaba o resto en branco: agora dúas columnas. Nunha tableta,
+  dúas por fila en vez de tres. **Axustes**, dúas columnas desde a tableta. **Tarifas**, dúas por fila ata 1.280 px.
+- **Todas as pantallas empezan no mesmo bordo**: Paradas ía 14 px máis á dereita ca Liñas, e o mapa, 8.
+- **O rato**: man sobre todo o que se preme, resposta ao pasar por riba, e barras de desprazamento finas. O rail pasa de 236 a
+  248 px para que «Avisos del servicio» colla nunha liña.
+- **O teléfono non cambia.** Nove estados en galego, claro e escuro, contra a 1.15.0: 88 fotos, e só cambia a icona do bus na folla do
+  mapa, que saía encollida. A primeira volta deu tamén a barra de desprazamento, porque o navegador de proba ten rato:
+  o estilo vai agora só desde `lg`.
+- **O «Error de redirección» de Search Console** é `/es/lineas/1.1`, sen a barra final. Contesta 301 cara á boa e esta 200,
+  tamén co nome de Googlebot, igual ca as outras liñas; o sitemap só leva enderezos con barra. Non se sabe que viu Google o
+  26 de novembro. Nada que arranxar.
+- **Ruta baleira leva o mapa da cidade** onde había unha caixa de texto (`PickMap`, o do teléfono). Un clic nunha parada ou nun
+  punto ofréceo como orixe ou destino, na mesma columna e co formulario á vista. No teléfono, mover o mapa xa é escoller;
+  aquí, co rato, arrastralo é mirar e só o clic escolle. Un clic fóra quita o alfinete: se non, o teclado seguía
+  preso no mapa mentres se escribía. Coa resposta diante, «Escoller no mapa» segue abrindo o mapa a pantalla enteira.
+- **A e B, marcados segundo se escollen**, cos alfinetes do mapa do traxecto (`trip.ts`), e o mapa enmarcado para que se vexan os dous:
+  un punto escollido rúa a rúa deixaba o outro extremo por buscar desde alí. Non letra por letra, que faría saltar o mapa de sitio en sitio,
+  senón ao deixar o campo; márcase o que «Calcular ruta» entendería. Só no escritorio, e sen calcular nada.
+- **Sen facer:** «Vou nesta» segue nunha soa columna.
+- **Comprobado:** as cinco portas (224 comprobacións, 26 de política) e a auditoría dos estados do escritorio: 104 medidas en 52
+  estados, 0 achados. A primeira pasada deu dous estados sen alcanzar e a segunda, coa máquina en repouso, ningún. Os filtros,
+  premidos un a un cun rato en 1.440 px. Co mapa de Ruta posto, outra vez os estados de Ruta, as viaxes e as secuencias, cunha nova
+  que o usa cun rato de principio a fin. As viaxes pillaron un fallo do propio cambio: no teléfono, a columna oculta da resposta quedaba
+  marcada como cargando antes de preguntar nada.

@@ -32,6 +32,7 @@ import { HospitalView } from './HospitalView';
 
 /** The categories the dataset actually uses, in the order the lines declare them. */
 const CATEGORIES = [...new Set(BUS_LINES.map((l) => l.category))];
+const WHENS = ['all', 'today', 'now'] as const;
 /** How often the drawn positions are recomputed. They come from the timetable, not GPS. */
 const TICK_MS = 3000;
 
@@ -204,19 +205,25 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
     filter.notices && t.lines.withNotices,
   ].filter((part): part is string => !!part);
   const noticeLines = linesByNumber(BUS_LINES.filter((line) => facts.notices.has(line.id)).map((line) => line.id)).map((line) => line.number);
-  const whenChips = (['all', 'today', 'now'] as const).map((when) => (
+  /** One run of text, so the count is a word of the choice's name, «Hoy 16», not «Hoy16». */
+  const whenWords = (when: LineFilter['when']) => (
+    <span>
+      {t.lines.when[when]} <span className="tnum font-normal">{countWith({ when })}</span>
+    </span>
+  );
+  const kindWords = (category: string) => (
+    <span>
+      {categoryLabel(category)} <span className="tnum font-normal">{countWith({ category })}</span>
+    </span>
+  );
+  const whenChips = WHENS.map((when) => (
     <ChoiceChip key={when} on={filter.when === when} onClick={() => setFilter({ ...filter, when })}>
-      {/* One run of text, so the count is a word of the chip's name, «Hoy 16», not «Hoy16». */}
-      <span>
-        {t.lines.when[when]} <span className="tnum font-normal">{countWith({ when })}</span>
-      </span>
+      {whenWords(when)}
     </ChoiceChip>
   ));
   const kindChips = ['all', ...CATEGORIES].map((category) => (
     <ChoiceChip key={category} on={filter.category === category} onClick={() => setFilter({ ...filter, category })}>
-      <span>
-        {categoryLabel(category)} <span className="tnum font-normal">{countWith({ category })}</span>
-      </span>
+      {kindWords(category)}
     </ChoiceChip>
   ));
 
@@ -328,40 +335,42 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
             </div>
 
             {/* On a phone the field and the filters are in the row above the tabs, where the thumb is:
-                here, under the title, they were the top quarter's eight controls. Each group wraps as a
-                whole: one rail in the list's column hid the kinds, «near me» and the notices past its edge. */}
-            <div className="flex flex-wrap gap-x-4 gap-y-2 max-lg:hidden">
-              <div role="group" aria-label={t.lines.whenTitle} className="flex flex-wrap gap-1.5">
-                {whenChips}
-              </div>
+                here, under the title, they were the top quarter's eight controls. On a computer, the field
+                and three rows as wide as it: when, as one control; the kinds, each pressed on or off, so
+                there is one «Todas» and not two; and the two that stand alone. */}
+            <div className="space-y-2 max-lg:hidden">
+              <input
+                id="search-line-input"
+                type="text"
+                maxLength={MAX_QUERY_LENGTH}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                {...asTyped}
+                enterKeyHint="search"
+                onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                placeholder={t.lines.searchLines}
+                aria-label={t.lines.searchLines}
+                className="field"
+              />
+              <Segmented dense label={t.lines.whenTitle} options={WHENS.map((when) => ({ id: when, label: whenWords(when) }))} value={filter.when} onChange={(when) => setFilter({ ...filter, when })} />
               <div role="group" aria-label={t.lines.kindTitle} className="flex flex-wrap gap-1.5">
-                {kindChips}
+                {CATEGORIES.map((category) => (
+                  <ChoiceChip key={category} dense className="grow" on={filter.category === category} onClick={() => setFilter({ ...filter, category: filter.category === category ? 'all' : category })}>
+                    {kindWords(category)}
+                  </ChoiceChip>
+                ))}
               </div>
               <div className="flex flex-wrap gap-1.5">
-                <ChoiceChip on={filter.near} onClick={() => setNear(!filter.near)}>
+                <ChoiceChip dense className="grow" on={filter.near} onClick={() => setNear(!filter.near)}>
                   {t.lines.near}
                 </ChoiceChip>
-                <ChoiceChip on={filter.notices} onClick={() => setFilter({ ...filter, notices: !filter.notices })}>
+                <ChoiceChip dense className="grow" on={filter.notices} onClick={() => setFilter({ ...filter, notices: !filter.notices })}>
                   <span>
                     {t.lines.withNotices} <span className="tnum font-normal">{countWith({ notices: true })}</span>
                   </span>
                 </ChoiceChip>
               </div>
             </div>
-
-            <input
-              id="search-line-input"
-              type="text"
-              maxLength={MAX_QUERY_LENGTH}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              {...asTyped}
-              enterKeyHint="search"
-              onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-              placeholder={t.lines.searchLines}
-              aria-label={t.lines.searchLines}
-              className="field max-lg:hidden"
-            />
             <Dock shown={visible && !lineOpen}>
               <div className="capsule min-w-0 flex-1 gap-2.5 pl-3">
                 <Search className="h-4.5 w-4.5 shrink-0 text-ink-3" aria-hidden="true" />
@@ -439,7 +448,7 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
               </p>
             )}
             {isFiltered(filter) && (
-              <div className="flex flex-wrap items-center justify-between gap-x-3">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 lg:-my-2">
                 <p className="text-label text-ink-2">
                   <span className="font-bold text-ink">{t.lines.count(visibleLines.length)}</span>
                   {[
@@ -486,9 +495,13 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
                 )}
               </EmptyState>
             )}
-            <a {...lineLink(HULA, onOpenHospital, lang)} aria-current={hospitalOpen ? 'true' : undefined} className="link">
-              {t.hospital.title}
-            </a>
+            {/* On a computer the link shares its row with how many lines there are: alone, it was a blank band over the list. */}
+            <div className="lg:-mb-1 lg:-mt-2 lg:flex lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-3">
+              {!isFiltered(filter) && <p className="text-label font-bold text-ink max-lg:hidden">{t.lines.count(visibleLines.length)}</p>}
+              <a {...lineLink(HULA, onOpenHospital, lang)} aria-current={hospitalOpen ? 'true' : undefined} className="link">
+                {t.hospital.title}
+              </a>
+            </div>
             <div className="space-y-2">
               {visibleLines.map((line) => {
                 const near = filter.near ? facts.near?.get(line.id) : undefined;

@@ -1257,6 +1257,13 @@ export const STATES: State[] = [
   },
   { screen: 'ruta', name: 'baleiro' },
   {
+    // On a computer the same map is beside the form until a trip is asked for.
+    screen: 'ruta',
+    name: 'mapa ao carón',
+    desktopOnly: true,
+    setup: `if (!(await until(() => document.querySelector('main .maplibregl-map[data-idle]'), 15000))) return 'no map beside the form'; await pause(400); return true;`,
+  },
+  {
     // On a phone Ruta is one sheet over the city's map and its stops, a recent trip under the
     // fields; the map is built a moment after the screen, so the state waits for it.
     screen: 'ruta',
@@ -2109,6 +2116,112 @@ async function fieldBeforeMap(browser: Browser): Promise<Finding[]> {
 }
 
 /**
+ * Ruta's map beside the form on a computer, with a mouse. Dragging it is looking around and starts
+ * nothing; a click on a stop offers it as either end, and one on any spot puts the pin there, both
+ * in the column; and a click on the form puts them away, or the keyboard stayed held in the map.
+ */
+export async function cityMap(browser: Browser, shot: (page: Session, name: string) => Promise<void> = async () => {}): Promise<Finding[]> {
+  const { page } = await worker(browser);
+  const findings: Finding[] = [];
+  const say = (detail: string) => findings.push({ kind: 'flow', where: 'ruta, o mapa ao carón do formulario', detail });
+  const dialog = `document.querySelector('main [role=dialog][aria-modal=true]')`;
+  const until = (what: string, ms = 5000) => page.waitFor(what, ms).then(() => true, () => false);
+  const click = async (x: number, y: number) => {
+    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'] as const) await mouse(page, type, x, y);
+  };
+  const middle = (el: string) => page.evaluate<{ x: number; y: number }>(`(() => { const b = (${el}).getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`);
+  const value = (id: string) => page.evaluate<string>(`document.getElementById('${id}').value`);
+  const button = (text: string) => `[...document.querySelectorAll('main button')].find((b) => b.getClientRects().length && !b.disabled && b.textContent.trim() === ${JSON.stringify(text)})`;
+  /** The letters of the ends marked inside the map's box, A before B. */
+  const marked = `(() => { const box = document.querySelector('main .maplibregl-map').getBoundingClientRect();
+    return [...document.querySelectorAll('main .route-map-pin')].filter((pin) => { const b = pin.getBoundingClientRect(); return b.left >= box.left && b.right <= box.right && b.top >= box.top && b.bottom <= box.bottom; }).map((pin) => pin.textContent).sort().join(''); })()`;
+  try {
+    await page.onNewDocument(`localStorage.setItem('urbanos-lugo-lang', 'gl')`);
+    // Two pixels to one: the stops are found by their colour in a picture, and at one they are too small.
+    await page.send('Emulation.setDeviceMetricsOverride', { ...DESKTOP, deviceScaleFactor: 2 });
+    await page.goto(`${BASE}/ruta/`);
+    if (!(await until(`document.querySelector('main .maplibregl-map[data-idle]')`, 20000))) return [{ kind: 'reach', where: 'ruta', detail: 'no map beside the form before a trip is asked for' }];
+    await sleep(500);
+    await shot(page, 'rest');
+    const canvas = `document.querySelector('main .maplibregl-map')`;
+    const at = await middle(canvas);
+    await mouse(page, 'mouseMoved', at.x, at.y);
+    await mouse(page, 'mousePressed', at.x, at.y);
+    for (let i = 1; i <= 6; i++) await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x - i * 10, y: at.y - i * 5, button: 'left', buttons: 1 });
+    await mouse(page, 'mouseReleased', at.x - 60, at.y - 30);
+    await sleep(900);
+    if (await page.evaluate<boolean>(`!!${dialog}`)) say('dragging the map to look around started picking a point');
+
+    const { dotsOf } = await import('./journeys');
+    let opened = false;
+    for (const dot of (await dotsOf(page, '--c-map-stop')).slice(0, 4)) {
+      await click(dot.x, dot.y);
+      if ((opened = await until(`${dialog} && !${canvas}.closest('[role=dialog]')`, 1200))) break;
+    }
+    if (!opened) say('no stop on the map answered a click');
+    else {
+      await sleep(300);
+      await shot(page, 'stop');
+      const name = await page.evaluate<string>(`${dialog}.getAttribute('aria-label')`);
+      const use = await middle(button(gl.planner.useAsDestination));
+      await click(use.x, use.y);
+      if (!(await until(`!${dialog}`))) say('the stop’s card stayed after it was given to the form');
+      if ((await value('input-dest-query')) !== name) say(`the stop «${name}» clicked on the map never reached the destination`);
+      if (!(await until(`${marked} === 'B'`))) say(`the destination chosen is not marked on the map: «${await page.evaluate<string>(marked)}»`);
+    }
+
+    // The other end typed: marked once the reader is done with the field, not letter by letter, and both in sight.
+    const typed = await middle(`document.getElementById('input-origin-query')`);
+    await click(typed.x, typed.y);
+    await page.send('Input.insertText', { text: 'Campus' });
+    await sleep(700);
+    if ((await page.evaluate<string>(marked)) !== 'B') say('the origin was marked on the map while it was being typed');
+    await press(page, 'Escape', 27);
+    if (!(await until(`${marked} === 'AB'`))) say(`the origin typed is not marked beside the destination: «${await page.evaluate<string>(marked)}»`);
+    await sleep(900);
+    await shot(page, 'both');
+
+    // A spot between stops: the right button, which no stop takes.
+    const spot = await middle(canvas);
+    for (const type of ['mousePressed', 'mouseReleased'] as const) await page.send('Input.dispatchMouseEvent', { type, x: spot.x + 90, y: spot.y + 60, button: 'right', clickCount: 1 });
+    if (!(await until(`${canvas}.closest('[role=dialog][aria-modal=true]') && ${button(gl.planner.useAsOrigin)}`))) say('a spot clicked on the map put no pin on it');
+    else {
+      await sleep(1200);
+      await shot(page, 'spot');
+      const field = await middle(`document.getElementById('input-origin-query')`);
+      if (!(await page.evaluate<boolean>(`document.elementFromPoint(${field.x}, ${field.y})?.id === 'input-origin-query'`))) say('the map being picked on covers the form');
+      await click(field.x, field.y);
+      if (!(await until(`!${dialog}`))) say('a click on the form left the pin and its panel up');
+      await sleep(300);
+      if ((await page.evaluate<string>('document.activeElement.id')) !== 'input-origin-query') say('the field clicked while a point was being picked lost the focus');
+      // The field's own list lies over the button: shut first, as a reader would.
+      await press(page, 'Escape', 27);
+      await sleep(200);
+      const pick = await middle(button(gl.planner.pickOnMap));
+      await click(pick.x, pick.y);
+      if (!(await until(`${canvas}.closest('[role=dialog]') && ${button(gl.planner.useAsOrigin)}`))) say('«Escoller no mapa» put no pin on the map beside it');
+      else {
+        const use = await middle(button(gl.planner.useAsOrigin));
+        await click(use.x, use.y);
+        await until(`!${dialog}`);
+        if (!(await value('input-origin-query'))) say('the point under the pin never reached the origin');
+        if (!(await until(`${marked} === 'AB'`))) say('the two ends are not both in sight after a point was picked street by street');
+        await sleep(900);
+        await shot(page, 'picked');
+        const go = await middle(button(gl.planner.calculate));
+        await click(go.x, go.y);
+        if (!(await until(`document.querySelector('main .figure')`, 15000))) say('no answer to a trip chosen on the map');
+        await sleep(800);
+        await shot(page, 'answer');
+      }
+    }
+    return findings;
+  } finally {
+    await page.close();
+  }
+}
+
+/**
  * A map behind another tab left as it was. Hidden, its box measures nothing, and the renderer took
  * that for 400×300: the picture was wiped and drawn again in front of the reader on every way back
  * to Ruta or Mapa. The canvas keeps its size while hidden, nothing wipes it, and it is the same one.
@@ -2434,6 +2547,7 @@ if (process.argv[1] && /auditBrowser\.ts$/.test(process.argv[1])) {
       await sequence('a stop’s rows held still under a finger while the board is read again', () => heldBoard(browser));
       await sequence('map: none built behind the planner while a field is in use', () => fieldBeforeMap(browser));
       await sequence('map: left as it was behind another tab', () => hiddenMapKept(browser));
+      await sequence('map: beside the planner’s form, with a mouse', () => cityMap(browser));
       await sequence('map: there on a second visit', () => mapOnReturn(browser));
       await sequence('map: drawn whole, from this site alone', () => ownMap(browser));
       await sequence('map: its shaders linked aside, and drawn whole', () => ownMap(browser, true));

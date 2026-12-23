@@ -987,7 +987,7 @@ const LOCATE = `async function (T, expr, keyboard) {${HELP}
  * the top and the buttons along the bottom. Stops are drawn inside the WebGL canvas, so
  * there is no node or 2D canvas to read; the reader is a DOM marker and needs no scan.
  */
-const dotsOf = async (page: Session, token: '--c-map-stop' | '--c-map-me'): Promise<{ x: number; y: number }[]> => {
+export const dotsOf = async (page: Session, token: '--c-map-stop' | '--c-map-me'): Promise<{ x: number; y: number }[]> => {
   const seen = await page.evaluate<{ area: { left: number; top: number; width: number; height: number; bottom: number }; mid: { x: number; y: number }; rgb: number[]; me: { x: number; y: number } | null } | null>(`(() => {
   const map = [...document.querySelectorAll('.maplibregl-map')].find((e) => e.getBoundingClientRect().width > 250);
   if (!map) return null;

@@ -1,12 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { MapPin } from 'lucide-react';
-import type { MapMouseEvent, MapTouchEvent } from 'maplibre-gl';
+import { LngLatBounds, Marker, type MapMouseEvent, type MapTouchEvent } from 'maplibre-gl';
 import { BUS_STOPS, LUGO_CENTER } from '../../data/transitData';
 import type { BusStop } from '../../types';
+import { useIsDark } from '../../hooks/useIsDark';
 import { useMapLibre } from '../../hooks/useMapLibre';
 import { claim, isClaimed } from './mapLayers';
 import { MapUnavailable } from './MapUnavailable';
+import { mapColors } from './palette';
 import { StopLayer } from './StopLayer';
+import { FIT, FIT_NOW, fitTrip, pinElement } from './trip';
 
 /** Street by street: a spot is picked where the doors can be told apart. */
 const PICK_ZOOM = 16;
@@ -17,8 +20,15 @@ const LONG_PRESS_MS = 500;
 /** A held finger that drifts further than this is a drag, not a press. */
 const PRESS_SLOP_PX = 8;
 
+interface End {
+  lat: number;
+  lng: number;
+}
+
 interface PickMapProps {
   picking: boolean;
+  /** Beside the form, with a mouse: at rest it is moved and zoomed to look around, and only a click on a spot picks. */
+  roam?: boolean;
   region: string;
   onCentre: (lat: number, lng: number) => void;
   /** The map moved by the reader while it rests behind the form: dragged, tapped, held, zoomed or moved by the keys. Picking starts. */
@@ -27,6 +37,9 @@ interface PickMapProps {
   onStop: (stop: BusStop) => void;
   /** The stop whose card is up, drawn over the rest. */
   selected?: BusStop;
+  /** The ends chosen so far, marked A and B as on the trip's map, and brought into view as each is chosen. */
+  origin?: End;
+  destination?: End;
   /** Positioned: the pin is laid over it. */
   className: string;
 }
@@ -37,10 +50,11 @@ interface PickMapProps {
  * starts (a drag, a tap on the spot, a finger held on it), so the map is never a picture that
  * looks usable and is not. Moved by dragging, by a tap on the spot (useMapLibre, WCAG 2.5.7), and
  * by the arrow keys once the map has the focus, which is MapLibre's own (2.1.1); the zoom bar is
- * the renderer's. `onCentre` hears the point under the pin as picking starts and each time the
+ * the renderer's. Beside the form on a computer (`roam`) it is a map to look around at rest, and
+ * a click on a spot starts it. `onCentre` hears the point under the pin as picking starts and each time the
  * map comes to rest.
  */
-export function PickMap({ picking, region, onCentre, onWake, onStop, selected, className }: PickMapProps) {
+export function PickMap({ picking, roam = false, region, onCentre, onWake, onStop, selected, origin, destination, className }: PickMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const { map, styled, unavailable } = useMapLibre(containerRef, { center: LUGO_CENTER, zoom: CITY_ZOOM, region });
   const tellRef = useRef(onCentre);
@@ -49,6 +63,8 @@ export function PickMap({ picking, region, onCentre, onWake, onStop, selected, c
   wakeRef.current = onWake;
   const pickingRef = useRef(picking);
   pickingRef.current = picking;
+  const roamRef = useRef(roam);
+  roamRef.current = roam;
 
   // What wakes the map at rest, and a held finger, which picks its spot at rest and while picking.
   useEffect(() => {
@@ -62,7 +78,7 @@ export function PickMap({ picking, region, onCentre, onWake, onStop, selected, c
     };
     // Only what the reader did: a resize or the zoom after a wake moves it too, with no event of theirs.
     const onMoveStart = (e: { originalEvent?: Event }) => {
-      if (e.originalEvent) wake();
+      if (e.originalEvent && !roamRef.current) wake();
     };
     // A tap at rest picks its spot at street level, unless a stop or its name took it (StopLayer
     // claims on the same click, so this waits a turn for it). Claimed here, the map's own pan to
@@ -134,6 +150,30 @@ export function PickMap({ picking, region, onCentre, onWake, onStop, selected, c
       map.off('moveend', tell);
     };
   }, [map, picking]);
+
+  const colors = mapColors(useIsDark());
+  useEffect(() => {
+    if (!map) return;
+    const marks = [origin && ([origin, colors.originPin, 'A'] as const), destination && ([destination, colors.destinationPin, 'B'] as const)].flatMap((end) =>
+      end ? [new Marker({ element: pinElement(end[1], end[2]) }).setLngLat([end[0].lng, end[0].lat]).addTo(map)] : [],
+    );
+    return () => marks.forEach((mark) => mark.remove());
+  }, [map, colors, origin?.lat, origin?.lng, destination?.lat, destination?.lng]);
+
+  // An end chosen or changed is brought into view with the other, or with the centre while it is the only one: a
+  // point picked street by street left the other end to be looked for from there. One taken away moves nothing.
+  const framed = useRef('');
+  useEffect(() => {
+    if (!map) return;
+    const before = framed.current;
+    const key = (end?: End) => (end ? `${end.lat},${end.lng}` : '');
+    framed.current = `${key(origin)} ${key(destination)}`;
+    if (![origin, destination].some((end) => end && !before.split(' ').includes(key(end)))) return;
+    const bounds = new LngLatBounds();
+    for (const end of [origin, destination]) if (end) bounds.extend([end.lng, end.lat]);
+    if (!origin || !destination) bounds.extend([LUGO_CENTER[1], LUGO_CENTER[0]]);
+    fitTrip(map, bounds, before ? FIT : FIT_NOW);
+  }, [map, origin?.lat, origin?.lng, destination?.lat, destination?.lng]);
 
   if (unavailable) return <MapUnavailable className={className} />;
   return (

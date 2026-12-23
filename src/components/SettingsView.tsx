@@ -46,7 +46,9 @@ export function SettingsView({ watchLead, setWatchLead, nightBanner, setNightBan
   ];
   const anything = counts.some(([, n]) => n > 0);
   return (
-    <div className="page-column page-gutter space-y-10 py-6">
+    // From a tablet up in two columns, what is chosen and what is kept: in one, the page scrolled between two blank margins.
+    <div className="page page-gutter space-y-10 py-6 md:grid md:grid-cols-2 md:items-start md:gap-10 md:space-y-0">
+      <div className="space-y-10">
       <section className="space-y-4">
         <SectionTitle icon={SunMoon}>{t.settings.display}</SectionTitle>
         <Settings {...display} />
@@ -63,6 +65,7 @@ export function SettingsView({ watchLead, setWatchLead, nightBanner, setNightBan
           <Note>{t.settings.nightBannerNote}</Note>
         </div>
       </section>
+      </div>
 
       <section className="space-y-4">
         <SectionTitle icon={MonitorSmartphone} subtitle={t.settings.savedNote}>

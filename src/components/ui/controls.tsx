@@ -51,7 +51,7 @@ export function IconButton({
       aria-pressed={on}
       aria-label={label}
       title={title}
-      className={`flex ${size} items-center justify-center rounded-control border disabled:opacity-disabled ${on ? 'border-warn bg-warn text-warn-ink' : `border-edge ${onSurface ? 'bg-bg' : 'bg-surface'} text-ink-2`} ${className}`}
+      className={`flex ${size} items-center justify-center rounded-control border disabled:opacity-disabled ${on ? 'border-warn bg-warn text-warn-ink' : `border-edge ${onSurface ? 'bg-bg' : 'bg-surface'} text-ink-2 enabled:hover:border-ink-3`} ${className}`}
     >
       {Icon && <Icon className={`h-4.5 w-4.5 shrink-0 ${fill === undefined ? '' : 'stroke-filled'} ${iconClassName}`} fill={fill ? 'currentColor' : 'none'} aria-hidden="true" />}
       {caption && <span className="text-center text-label font-semibold leading-name">{caption}</span>}
@@ -211,7 +211,7 @@ export function ChoiceChip({
       aria-pressed={on}
       aria-label={aria['aria-label']}
       title={aria.title}
-      className={`flex min-h-tap shrink-0 items-center justify-center whitespace-nowrap rounded-control border text-label font-semibold ${dense ? 'px-2.5' : 'px-3.5'} ${on ? 'border-ink bg-ink text-bg' : 'border-edge text-ink-2'} ${className}`}
+      className={`flex min-h-tap shrink-0 items-center justify-center whitespace-nowrap rounded-control border text-label font-semibold ${dense ? 'px-2.5' : 'px-3.5'} ${on ? 'border-ink bg-ink text-bg' : 'border-edge text-ink-2 hover:border-ink-3 hover:text-ink'} ${className}`}
     >
       {children}
     </button>

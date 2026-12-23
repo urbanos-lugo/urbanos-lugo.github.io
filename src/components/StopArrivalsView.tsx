@@ -417,7 +417,7 @@ export function StopArrivalsView({ selectedStop, onSelectLine, onViewOnMap, onSe
   const minUnit = (a: StopArrival) => a.etaMinutes > 0 && <span className="shrink-0 self-end pb-1 text-label text-ink-2">{t.common.min}</span>;
 
   return (
-    <div className="page-column px-cap-3.5 pb-8 pt-4">
+    <div className="page-column px-cap-3.5 pb-8 pt-4 lg:px-0">
       <BackButton label={backTo === 'plan' ? t.planner.backToAnswer : backTo === 'map' ? t.map.backToMap : t.arrivals.back} onClick={onBack} className="mb-1" />
 
       {/* The actions under the name at every width: captioned, beside it they took the name's room. */}

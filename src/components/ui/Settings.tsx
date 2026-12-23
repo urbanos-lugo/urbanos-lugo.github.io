@@ -4,7 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import { LANGS, LANG_CODE, LANG_NAME, useLang, useT, type Lang } from '../../i18n';
 import type { ThemeChoice } from '../../hooks/useTheme';
 
-const pressed = (on: boolean) => `h-tap flex-1 rounded-inset border text-label font-semibold ${on ? 'border-ink bg-ink text-bg' : 'border-edge text-ink-2'}`;
+const pressed = (on: boolean) => `h-tap flex-1 rounded-inset border text-label font-semibold ${on ? 'border-ink bg-ink text-bg' : 'border-edge text-ink-2 hover:border-ink-3 hover:text-ink'}`;
 
 export interface Choice<T> {
   id: T;

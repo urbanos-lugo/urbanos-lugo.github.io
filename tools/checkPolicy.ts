@@ -1140,7 +1140,7 @@ ok('every repeated pattern is drawn by its one component or class', () => {
     { file: 'src/components/LinesView.tsx', once: /title=\{t\.lines\.enRouteHint\}/g, use: 'RunningBuses' },
     { file: 'src/components/AlertsView.tsx', once: /t\.fares\.readInFull\b/g, use: 'NoticeBody' },
     { file: 'src/components/Map/MapControls.tsx', once: /\boverflow-y-auto pr-1\b/g, use: 'the list constant' },
-    { file: 'src/components/AlertsView.tsx', once: /\bmd:grid-cols-3\b/g, use: 'NOTICE_GRID' },
+    { file: 'src/components/AlertsView.tsx', once: /\bmd:max-lg:grid-cols-2\b/g, use: 'NOTICE_GRID' },
   ];
   const off: string[] = [];
   for (const { file, once, use } of LOCAL) {

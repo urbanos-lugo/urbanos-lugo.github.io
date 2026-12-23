@@ -249,9 +249,9 @@ export const gl = {
     recentCleared: 'Borráronse as rutas recentes.',
     shareTrip: 'Compartir esta ruta',
     copyTrip: 'Copiar a ligazón desta ruta',
-    chooseOrigin: 'Escribe de onde saes, ou usa a túa localización, e preme «Calcular ruta».',
+    chooseOrigin: 'Escribe de onde saes, usa a túa localización ou fai clic no mapa',
     /** Beside the form from lg up, before anything is asked. */
-    askFirst: 'Escolle de onde saes e a onde vas, e preme «Calcular ruta».',
+    askFirst: 'Escribe de onde saes e a onde vas, ou fai clic no mapa',
     departureLabel: 'Saída',
     arrivalLabel: 'Chegada',
     board: 'Sube en',

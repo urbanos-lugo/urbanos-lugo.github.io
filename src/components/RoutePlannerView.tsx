@@ -36,7 +36,7 @@ import { Itinerary } from './planner/Itinerary';
 import { answers, correctionFor, formatKm, measuredWalkFor, rankMeasured, shiftClock, withMeasuredWalk, type Endpoints } from './planner/walkCorrection';
 // The map renderer loads with this screen, not with the app; the map is built once it is on screen.
 const RouteMap = later(() => import('./Map/RouteMap').then((m) => m.RouteMap));
-// Lugo behind the form on a phone, and the map a point is picked on; MapLibre is the same chunk as the trip's map.
+// Lugo behind the form on a phone and beside it from lg up, and the map a point is picked on; MapLibre is the same chunk as the trip's map.
 const PickMap = later(() => import('./Map/PickMap').then((m) => m.PickMap));
 
 /** How far one press of the answer's «−15 min» / «+15 min» moves the time asked for. */
@@ -150,7 +150,12 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
    * asked for opens under the fields, on its own button. From lg up the form is beside the answer.
    */
   const [timeOpen, setTimeOpen] = useState(false);
-  /** The stop tapped on the map behind the form, offered as either end. */
+  // Every viable way of making the trip, quickest first.
+  const [planOptions, setPlanOptions] = useState<RoutePlanResult[] | null>(null);
+  const [calculating, setCalculating] = useState(false);
+  /** From lg up, until the first question: Lugo's map in the answer's column, and a point or a stop picked there, in place. */
+  const city = wide && planOptions === null && !calculating && !answerShown;
+  /** The stop tapped on the map, offered as either end. */
   const [stopCard, setStopCard] = useState<BusStop | null>(null);
   /** The answer's sheet over its map raised whole, or at half the screen with the map above it. */
   const [sheetUp, setSheetUp] = useState(false);
@@ -167,18 +172,31 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
   const [touched, setTouched] = useState(false);
   const touch = () => setTouched(true);
   useEffect(() => {
-    if (wide || mapWanted || activeInput || !visible || answerShown) return;
+    if ((wide && !city) || mapWanted || activeInput || !visible || answerShown) return;
     void PickMap.preload().catch(() => undefined);
     let here = true;
     afterPaint(() => here && setMapWanted(true));
     return () => {
       here = false;
     };
-  }, [wide, mapWanted, activeInput, visible, !!answerShown]);
+  }, [wide, city, mapWanted, activeInput, visible, !!answerShown]);
   // A point is named by its nearest door: the doors come once a field, a trip kept or the pin is on one.
   const centreQuery = centre ? pointQuery(centre.lat, centre.lng) : '';
   const doorsKnown = useAddresses(originQuery, destQuery, centreQuery, ...recentRoutes.flatMap((route) => [route.from, route.to]));
   const centreName = useMemo(() => (centre ? pointName(centre, doorFor(centreQuery), lang) : ''), [centreQuery, doorsKnown, lang]);
+
+  // The ends marked on the map beside the form: what «Calcular ruta» would take each field for, once the reader is
+  // done with it. Letter by letter the marks and the map jumped from place to place; emptied, its mark goes at once.
+  const [settled, setSettled] = useState({ from: originQuery, to: destQuery });
+  useEffect(() => {
+    if (!activeInput) setSettled({ from: originQuery, to: destQuery });
+  }, [activeInput, originQuery, destQuery]);
+  const markFrom = city && originQuery.trim() ? settled.from : '';
+  const markTo = city && destQuery.trim() ? settled.to : '';
+  const marks = useMemo(() => {
+    const at = (query: string) => (query.trim() ? toPoint(resolveLocationQuery(query, userLocation, lang)) : undefined);
+    return { origin: at(markFrom), destination: at(markTo) };
+  }, [markFrom, markTo, userLocation, lang, doorsKnown]);
 
   // Close the autocomplete when a click lands anywhere outside the two fields: on the click,
   // when the finger lifts, rather than on mousedown and touchstart (WCAG 2.5.2), and every
@@ -203,8 +221,6 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
     };
   }, [activeInput]);
 
-  // Every viable way of making the trip, quickest first, plus which one is on screen.
-  const [planOptions, setPlanOptions] = useState<RoutePlanResult[] | null>(null);
   /** The option the reader opened; null until they open one, and then the first row is the answer. */
   const [chosenOption, setChosenOption] = useState<number | null>(null);
   const [endpoints, setEndpoints] = useState<Endpoints>({});
@@ -340,7 +356,6 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
   };
 
   const [questions, setQuestions] = useState(0);
-  const [calculating, setCalculating] = useState(false);
   /** The question being worked out, so the same one asked again is dropped and another replaces it. */
   const calculatingRef = useRef<string | null>(null);
   /** `fold`: the answer takes the focus and the screen; not for the answer's own «±15 min», pressed again and again under one finger. */
@@ -546,6 +561,19 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
     setPicking(false);
     setStopCard(null);
   }, [visible]);
+  // In the column the form is in sight beside the map: a click on it, or anywhere else, puts the pin or the card
+  // away, or the keyboard stayed held in the map while the reader typed. The button that starts it is not outside.
+  useEffect(() => {
+    if (!city || !(picking || stopCard)) return;
+    const onOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (!target.isConnected || pickRef.current?.contains(target) || pickButtonRef.current?.contains(target)) return;
+      setPicking(false);
+      setStopCard(null);
+    };
+    document.addEventListener('click', onOutside);
+    return () => document.removeEventListener('click', onOutside);
+  }, [city, picking, !!stopCard]);
 
   const closeStopCard = () => {
     flushSync(() => setStopCard(null));
@@ -698,28 +726,83 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
       </div>
     </div>
   );
+  const cityMap = (
+    <>
+      {mapWanted && (
+        <PickMap picking={picking} roam={city} region={t.planner.pickTitle} onCentre={(lat, lng) => setCentre({ lat, lng })} onWake={startPicking} onStop={showStop} selected={stopCard ?? undefined} {...marks} className="absolute inset-0" />
+      )}
+      {(picking || (city && !stopCard && !(marks.origin && marks.destination))) && (
+        <p className="pointer-events-none absolute inset-x-0 top-3 z-map-float flex justify-center px-3">
+          <span className="map-glass px-3 py-1.5 text-center text-label font-semibold text-ink shadow-raised">{picking ? t.planner.pickHint : waitingForOrigin ? t.planner.chooseOrigin : t.planner.askFirst}</span>
+        </p>
+      )}
+    </>
+  );
+  /** The point under the pin, named as it will be in the field, and where it goes. */
+  const pointPanel = picking && (
+    <div className={`rounded-t-sheet border-t border-edge bg-bg px-3.5 pt-3 shadow-overlay relative z-map-float ${wide ? 'pb-sheet-foot' : 'pb-4'}`}>
+      <div className="mx-auto max-w-dialog">
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <SectionLabel>{t.planner.pickHere}</SectionLabel>
+            <p role="status" className="mt-1 break-words text-body font-bold text-ink">
+              {centreName}
+            </p>
+          </div>
+          <CloseButton label={t.planner.cancel} onClick={stopPicking} className="-mr-1 -mt-1" />
+        </div>
+        <p className="text-note text-ink-2">{t.planner.pickKeys}</p>
+        {/* The two ends side by side and alike, under the thumb: the origin was a lighter line under the destination, easy to miss. */}
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" disabled={!centre} onClick={() => takePoint('dest')} className="btn btn-primary btn-lg flex-1">
+            {t.planner.useAsDestination}
+          </button>
+          <button type="button" disabled={!centre} onClick={() => takePoint('origin')} className="btn btn-secondary btn-lg flex-1">
+            {t.planner.useAsOrigin}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+  /** A stop tapped on the map: either end of the trip, in one tap. */
+  const stopPanel = stopCard && !picking && (
+    <div ref={stopCardRef} role="dialog" aria-modal="true" aria-label={stopCard.name} className="relative z-map-float shrink-0 rounded-t-sheet border-t border-edge bg-bg px-3.5 pb-4 pt-3 shadow-overlay">
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-center gap-x-2 break-words text-body font-bold text-ink">
+            <PoleCode code={poleCode(stopCard)} />
+            {stopCard.name}
+          </p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {/* Each number once: two of the 11's branches start here, and two «11» side by side read as a slip. */}
+            {linesByNumber(stopCard.lines).map((line) => (
+              <LineBadge key={line.number} number={line.number} color={line.color} size="sm" />
+            ))}
+          </div>
+        </div>
+        <CloseButton label={t.planner.cancel} onClick={closeStopCard} className="-mr-1 -mt-1" />
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" onClick={() => takeStop('dest')} className="btn btn-primary btn-lg flex-1">
+          {t.planner.useAsDestination}
+        </button>
+        <button type="button" onClick={() => takeStop('origin')} className="btn btn-secondary btn-lg flex-1">
+          {t.planner.useAsOrigin}
+        </button>
+      </div>
+    </div>
+  );
+  const pickDialog = { ref: pickRef, role: picking ? 'dialog' : undefined, 'aria-modal': picking || undefined, 'aria-label': picking ? t.planner.pickTitle : undefined };
 
   return (
     <div
-      ref={pickRef}
-      role={picking ? 'dialog' : undefined}
-      aria-modal={picking || undefined}
-      aria-label={picking ? t.planner.pickTitle : undefined}
-      className={`page transition-none ${(picking || !!stopCard) && wide ? 'fixed inset-0 z-dialog flex flex-col bg-bg' : overMap || answerOverMap ? 'relative flex h-full flex-col' : 'page-gutter py-4'}`}
+      {...(city ? {} : pickDialog)}
+      className={`page transition-none ${city ? 'page-gutter h-full py-4' : (picking || !!stopCard) && wide ? 'fixed inset-0 z-dialog flex flex-col bg-bg' : overMap || answerOverMap ? 'relative flex h-full flex-col' : 'page-gutter py-4'}`}
     >
       {/* First, so the focus lands on the map when a point is picked: the arrow keys move it at once. Kept once built, hidden under an answer.
           The box is there before the map is, so the sheet sits at the foot from the first frame. */}
-      {(!wide || picking || !!stopCard) && (
-        <div className={answerOverMap && !picking && !stopCard ? 'hidden' : 'relative min-h-0 flex-1'}>
-          {mapWanted && (
-            <PickMap picking={picking} region={t.planner.pickTitle} onCentre={(lat, lng) => setCentre({ lat, lng })} onWake={startPicking} onStop={showStop} selected={stopCard ?? undefined} className="absolute inset-0" />
-          )}
-          {picking && (
-            <p className="pointer-events-none absolute inset-x-0 top-3 z-map-float flex justify-center px-3">
-              <span className="map-glass px-3 py-1.5 text-center text-label font-semibold text-ink shadow-raised">{t.planner.pickHint}</span>
-            </p>
-          )}
-        </div>
+      {!city && (!wide || picking || !!stopCard) && (
+        <div className={answerOverMap && !picking && !stopCard ? 'hidden' : 'relative min-h-0 flex-1'}>{cityMap}</div>
       )}
       {/* The answer's own map, the whole screen above its sheet. */}
       {answerOverMap && (
@@ -732,13 +815,13 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
       <div
         ref={sheetRef}
         className={`transition-none ${
-          picking || stopCard
+          !city && (picking || stopCard)
             ? 'hidden'
             : overMap
               ? 'relative z-map-float flex shrink-0 flex-col'
               : answerOverMap
                 ? `relative z-map-float shrink-0 overflow-y-auto overscroll-contain rounded-t-sheet border-t border-edge bg-bg px-3.5 shadow-overlay ${sheetUp ? 'max-h-sheet-up' : 'max-h-sheet-peek'}`
-                : 'lg:grid lg:grid-cols-12 lg:gap-6'
+                : `lg:grid lg:grid-cols-12 lg:gap-6 ${city ? 'h-full grid-rows-1' : ''}`
         }`}
       >
         {/* A place with no name to type, for the keys and a screen reader: moving the map with a finger is the shortcut. */}
@@ -981,7 +1064,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
           </div>
         </div>
 
-        <div ref={answerRef} tabIndex={-1} className={`anim-rise space-y-4 lg:animate-none lg:col-span-7 lg:block ${folded ? '' : 'hidden'}`}>
+        <div ref={answerRef} tabIndex={-1} className={`anim-rise space-y-4 lg:animate-none lg:col-span-7 lg:block ${folded ? '' : 'hidden'} ${city ? 'min-h-map-tablet-min' : ''}`}>
           {/* The time asked for, moved from the answer, which changes with it: before, it was back
               to the form, another time and «Calcular ruta» again. Over a trip found or none. */}
           {planOptions !== null && timeMode !== 'now' && (
@@ -1008,17 +1091,15 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
               </span>
             </div>
           )}
-          {/* Beside the form from lg up: what to do, until something has been asked. */}
-          {waitingForOrigin ? (
-            <EmptyState icon={MapPin}>
-              <p className="text-body text-ink-2">{t.planner.chooseOrigin}</p>
-            </EmptyState>
-          ) : planOptions === null && !calculating && !answerShown ? (
-            <EmptyState icon={Navigation}>
-              <p className="text-body text-ink-2">{t.planner.askFirst}</p>
-            </EmptyState>
+          {/* Beside the form from lg up: Lugo and its stops, until something has been asked. */}
+          {city ? (
+            <div {...pickDialog} className="flex h-full flex-col overflow-hidden rounded-card border border-edge bg-surface shadow-raised">
+              <div className="relative min-h-0 flex-1">{cityMap}</div>
+              {pointPanel}
+              {stopPanel}
+            </div>
           ) : planOptions === null ? (
-            <div className="card h-map-card animate-waiting" aria-busy="true" />
+            (calculating || answerShown) && <div className="card h-map-card animate-waiting" aria-busy="true" />
           ) : planResult && shown ? (
             /* The column owns the rhythm; the blocks say nothing about spacing. */
             <div className={wide ? 'card space-y-4 py-4 px-cap-4 sm:p-6' : 'space-y-4'}>
@@ -1272,61 +1353,8 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
         </div>
       )}
 
-      {/* The point under the pin, named as it will be in the field, and where it goes. */}
-      {picking && (
-        <div className={`rounded-t-sheet border-t border-edge bg-bg px-3.5 pt-3 shadow-overlay relative z-map-float ${wide ? 'pb-sheet-foot' : 'pb-4'}`}>
-          <div className="mx-auto max-w-dialog">
-            <div className="flex items-start gap-2">
-              <div className="min-w-0 flex-1">
-                <SectionLabel>{t.planner.pickHere}</SectionLabel>
-                <p role="status" className="mt-1 break-words text-body font-bold text-ink">
-                  {centreName}
-                </p>
-              </div>
-              <CloseButton label={t.planner.cancel} onClick={stopPicking} className="-mr-1 -mt-1" />
-            </div>
-            <p className="text-note text-ink-2">{t.planner.pickKeys}</p>
-            {/* The two ends side by side and alike, under the thumb: the origin was a lighter line under the destination, easy to miss. */}
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" disabled={!centre} onClick={() => takePoint('dest')} className="btn btn-primary btn-lg flex-1">
-                {t.planner.useAsDestination}
-              </button>
-              <button type="button" disabled={!centre} onClick={() => takePoint('origin')} className="btn btn-secondary btn-lg flex-1">
-                {t.planner.useAsOrigin}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* A stop tapped on the map behind the form: either end of the trip, in one tap. */}
-      {stopCard && !picking && (
-        <div ref={stopCardRef} role="dialog" aria-modal="true" aria-label={stopCard.name} className="relative z-map-float shrink-0 rounded-t-sheet border-t border-edge bg-bg px-3.5 pb-4 pt-3 shadow-overlay">
-          <div className="flex items-start gap-2">
-            <div className="min-w-0 flex-1">
-              <p className="flex flex-wrap items-center gap-x-2 break-words text-body font-bold text-ink">
-                <PoleCode code={poleCode(stopCard)} />
-                {stopCard.name}
-              </p>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {/* Each number once: two of the 11's branches start here, and two «11» side by side read as a slip. */}
-                {linesByNumber(stopCard.lines).map((line) => (
-                  <LineBadge key={line.number} number={line.number} color={line.color} size="sm" />
-                ))}
-              </div>
-            </div>
-            <CloseButton label={t.planner.cancel} onClick={closeStopCard} className="-mr-1 -mt-1" />
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" onClick={() => takeStop('dest')} className="btn btn-primary btn-lg flex-1">
-              {t.planner.useAsDestination}
-            </button>
-            <button type="button" onClick={() => takeStop('origin')} className="btn btn-secondary btn-lg flex-1">
-              {t.planner.useAsOrigin}
-            </button>
-          </div>
-        </div>
-      )}
+      {!city && pointPanel}
+      {!city && stopPanel}
     </div>
   );
 }

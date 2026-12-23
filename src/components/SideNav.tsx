@@ -18,7 +18,7 @@ interface SideNavProps extends Pick<SettingsProps, 'start'> {
   tripActive?: boolean;
 }
 
-const row = (on: boolean) => `flex h-tap items-center gap-3 rounded-control px-3 text-left text-body ${on ? 'bg-ink font-semibold text-bg' : 'font-medium text-ink-2'}`;
+const row = (on: boolean) => `flex h-tap items-center gap-3 rounded-control px-3 text-left text-body ${on ? 'bg-ink font-semibold text-bg' : 'font-medium text-ink-2 hover:bg-surface hover:text-ink'}`;
 
 /**
  * The desktop shell's left rail: the same four destinations as the phone's bottom bar,

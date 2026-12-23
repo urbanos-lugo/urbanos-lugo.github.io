@@ -56,7 +56,7 @@ function StopRow({ stop, onSelect, trailing, rank }: { stop: BusStop; onSelect: 
     <li>
       {/* The name keeps its floor and the walk wraps under it: at 200 % text the number beside
           it left "14 liñas" 5 px past the row's edge. */}
-      <button onClick={() => onSelect(stop)} className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-control border border-edge px-cap-3.5 py-3 text-left">
+      <button onClick={() => onSelect(stop)} className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-control border border-edge hover:border-ink-3 px-cap-3.5 py-3 text-left">
         {rank !== undefined && <StopRank n={rank} />}
         <NameStack
           floor
@@ -147,7 +147,7 @@ export function StopHome({ favoriteStopIds, favoriteLineIds, onSelectLine, recen
     });
 
   return (
-    <div className="page-column px-cap-3.5 pb-8 pt-4">
+    <div className="page-column px-cap-3.5 pb-8 pt-4 lg:px-0">
       <h2 className="screen-title flex items-center gap-2">
         <Star className="h-5 w-5 shrink-0 text-warn-ink stroke-filled" fill="currentColor" aria-hidden="true" />
         {t.stopHome.saved}
@@ -167,7 +167,7 @@ export function StopHome({ favoriteStopIds, favoriteLineIds, onSelectLine, recen
         <ul className="mt-3 flex flex-col gap-2">
           {saved.map(({ stop, arrivals, next, here }) => (
             <li key={stop.id}>
-              <button onClick={() => onSelectStop(stop)} className="w-full rounded-card border border-edge bg-surface py-3.5 px-cap-3.5 text-left">
+              <button onClick={() => onSelectStop(stop)} className="w-full rounded-card border border-edge bg-surface hover:border-ink-3 py-3.5 px-cap-3.5 text-left">
                 {/* The name whole, on as many lines as it takes: it is what the reader matches
                     against the pole. The zone shared its line and cut it -- "Rda. Muralla 56 (Si…"
                     on a phone, "Rda. Muralla …" at 320 px, and nothing at all at 200% text. */}

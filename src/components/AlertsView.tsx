@@ -23,8 +23,8 @@ interface AlertsViewProps {
   onSelectStop?: (stop: BusStop) => void;
 }
 
-/** The notices, three abreast from md up: the incidents and the structural ones. */
-const NOTICE_GRID = 'grid grid-cols-1 md:grid-cols-3 gap-4';
+/** The notices, two abreast on a tablet and one under another in each of a computer's two columns: in thirds, the one or two there are left the rest of the row blank. */
+const NOTICE_GRID = 'grid grid-cols-1 md:max-lg:grid-cols-2 gap-4';
 
 /** An instant from the feed (ISO, because one scrape serves every language), or the raw value rather than "Invalid Date". */
 function formatInstant(value: string | undefined, locale: string): string {
@@ -218,6 +218,8 @@ export function AlertsView({ alerts, changes = null, favoriteStopIds = [], onSel
           </Notice>
         )}
 
+        {/* On a computer the operator's notices and the standing ones side by side. */}
+        <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
         {liveAlerts.length > 0 ? (
           <div className={NOTICE_GRID}>
             {/* The operator's bell dates nothing, so its `date` is the moment this app read the page, and says so. */}
@@ -226,7 +228,7 @@ export function AlertsView({ alerts, changes = null, favoriteStopIds = [], onSel
             ))}
           </div>
         ) : (
-          <div className="py-5 px-cap-5 rounded-card bg-surface border border-edge flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="py-5 px-cap-5 rounded-card bg-surface border border-edge flex flex-col sm:max-lg:flex-row sm:max-lg:items-center justify-between gap-4">
             {/* The words under the tick when both do not fit, rather than "comprobació-n". */}
             <div className="flex min-w-0 flex-wrap items-start gap-3.5">
               {/* A green tick is a claim, and it stood over a screen still waiting for its first answer and over a copy days old. */}
@@ -258,7 +260,7 @@ export function AlertsView({ alerts, changes = null, favoriteStopIds = [], onSel
           </div>
         )}
 
-        <div className="pt-2">
+        <div className="max-lg:pt-2">
           <SectionLabel as="h3">{t.fares.structuralTitle}</SectionLabel>
           <p className="mt-1 text-note text-ink-3">{t.fares.structuralSource}</p>
           {/* They are reviewed monthly; two months means a review was missed, and the reader is told. */}
@@ -269,6 +271,7 @@ export function AlertsView({ alerts, changes = null, favoriteStopIds = [], onSel
               <AlertCard key={alert.id} alert={alert} when={t.fares.reviewedOn(new Date(alert.date).toLocaleDateString(locale))} />
             ))}
           </div>
+        </div>
         </div>
       </div>
 

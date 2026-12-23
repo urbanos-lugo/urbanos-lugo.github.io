@@ -97,7 +97,7 @@ export function MapControls(p: MapControlsProps) {
       role={p.sheetOpen ? 'dialog' : undefined}
       aria-modal={p.sheetOpen ? true : undefined}
       aria-label={p.sheetOpen ? t.map.controls : undefined}
-      className={`order-2 flex flex-col gap-3.5 lg:order-none lg:col-span-4 fixed inset-x-0 bottom-0 z-sheet max-h-sheet-max overflow-y-auto rounded-t-sheet border-t border-edge bg-surface p-3.5 shadow-overlay transition-transform duration-move motion-reduce:transition-none lg:static lg:z-auto lg:max-h-none lg:overflow-y-auto lg:visible lg:translate-y-0 lg:rounded-none lg:border-0 lg:bg-transparent lg:-mx-1 lg:px-1 lg:py-0 lg:shadow-none ${
+      className={`order-2 flex flex-col gap-3.5 lg:order-none lg:col-span-4 fixed inset-x-0 bottom-0 z-sheet max-h-sheet-max overflow-y-auto rounded-t-sheet border-t border-edge bg-surface p-3.5 shadow-overlay transition-transform duration-move motion-reduce:transition-none lg:static lg:z-auto lg:max-h-none lg:overflow-y-auto lg:visible lg:translate-y-0 lg:rounded-none lg:border-0 lg:bg-transparent lg:-ml-1 lg:py-0 lg:pl-1 lg:pr-2 lg:shadow-none ${
         p.sheetOpen ? 'translate-y-0' : 'invisible translate-y-full'
       }`}
     >
@@ -109,15 +109,16 @@ export function MapControls(p: MapControlsProps) {
       {quickFilters('lg:hidden')}
 
       <div className="card p-4">
-        <div className="flex items-center justify-between gap-2 mb-2 pb-2 border-b border-line">
+        {/* The counts under the title on a computer: beside it, in the sidebar's width, both broke into four short lines. */}
+        <div className="mb-2 flex items-center justify-between gap-2 border-b border-line pb-2 lg:flex-col lg:items-start">
           <div>
             <SectionTitle icon={Navigation} small subtitle={t.map.subtitle}>
               {t.map.mapTitle}
             </SectionTitle>
           </div>
-          <div className="text-right">
+          <div className="max-lg:text-right">
             <span className="flex items-center gap-1 text-label font-black text-estimated">
-              <Bus className="w-3.5 h-3.5 text-estimated" aria-hidden="true" />
+              <Bus className="w-3.5 h-3.5 shrink-0 text-estimated" aria-hidden="true" />
               {p.busCount} {t.map.scheduledBusesCount}
             </span>
             <span className="text-label text-ink-3">{t.map.stopsCount(p.stopCount, p.stopsWithQr)}</span>
@@ -170,9 +171,9 @@ export function MapControls(p: MapControlsProps) {
               key={id}
               onClick={() => p.onToggleLayer(id)}
               aria-pressed={p.layers[id]}
-              className={`h-tap rounded-inset font-semibold flex items-center justify-center gap-1 transition-colors ${p.layers[id] ? 'bg-bg text-ink shadow-hair' : 'text-ink-3'}`}
+              className={`h-tap rounded-inset font-semibold flex items-center justify-center gap-1 transition-colors lg:max-xl:flex-col lg:max-xl:gap-0 ${p.layers[id] ? 'bg-bg text-ink shadow-hair' : 'text-ink-3'}`}
             >
-              <Icon className={`w-3 h-3 ${tint}`} />
+              <Icon className={`w-3 h-3 shrink-0 ${tint}`} aria-hidden="true" />
               <span>{label}</span>
             </button>
           ))}
@@ -200,7 +201,7 @@ export function MapControls(p: MapControlsProps) {
           {p.listedLines.map((line) => {
             const isSelected = p.pickedLineIds.includes(line.id);
             return (
-              <div key={line.id} className={`flex items-stretch gap-1 rounded-control text-label transition-colors border bg-surface ${isSelected ? 'border-accent font-bold shadow-hair' : 'border-line text-ink-2'}`}>
+              <div key={line.id} className={`flex items-stretch gap-1 rounded-control text-label transition-colors border bg-surface ${isSelected ? 'border-accent font-bold shadow-hair' : 'border-line text-ink-2 hover:border-ink-3 hover:text-ink'}`}>
                 <button onClick={() => p.onSelectLine(line)} aria-pressed={isSelected} className="flex min-h-tap min-w-0 flex-1 items-center gap-2 p-2.5 text-left">
                   <LineBadge number={line.number} color={line.color} size="sm" />
                   {/* Whole: cut, it kept the origin and lost where the line goes, "Opuesto Piscina

@@ -1039,6 +1039,7 @@ non chama ningunha.
 │   │   │   ├── reader.ts           ti no mapa: o punto, o círculo da precisión e cara a onde miras
 │   │   │   ├── RouteLayer.tsx      polilinas de percorrido
 │   │   │   ├── RouteMap.tsx        mapa dun traxecto planificado
+│   │   │   ├── trip.ts             os alfinetes A e B e o encadre, para ese mapa e o de escoller en Ruta
 │   │   │   ├── StopLayer.tsx       marcadores de parada
 │   │   │   ├── VehicleLayer.tsx    marcadores de vehículo
 │   │   │   ├── NearbyMiniMap.tsx   as poucas paradas arredor de ti, debuxadas
@@ -2024,8 +2025,8 @@ Na **ruta**, o resumo —minutos,
 saída, chegada— vai antes das alternativas e do mapa; ao responder, o formulario prégase
 a unha liña co traxecto e os destinos rápidos retíranse, porque son para escoller, non
 para ler unha resposta. A pantalla abre coa última ruta de quen le, ou baleira, e non
-calcula nada ata que se preme «Calcular ruta»; en escritorio, a columna da resposta di iso
-mentres tanto.
+calcula nada ata que se preme «Calcular ruta»; en escritorio, a columna da resposta leva
+mentres tanto o mapa da cidade.
 
 Nun teléfono, a resposta ábrese coma unha folla sobre o mapa do traxecto co resumo e as opcións á vista, e sóbese para ler o itinerario paso a paso enteiro.
 
@@ -2033,10 +2034,16 @@ Nun teléfono, a resposta ábrese coma unha folla sobre o mapa do traxecto co re
 ao pé, avisos, tarifas, axustes e o idioma.
 Paradas e Liñas son dous paneis con **scroll
 independente**: escoller unha parada non che fai perder o sitio na lista. No planificador
-o formulario queda fixo mentres o itinerario baixa ao lado. A barra inferior desaparece.
+o formulario queda fixo mentres o itinerario baixa ao lado; ata a primeira pregunta, ao lado está o
+mapa da cidade: un clic nunha parada ou nun punto ofréceo como orixe ou destino, e arrastralo só o move. A orixe e o destino márcanse nel, A e B, en canto
+quedan escollidos, e o mapa axústase para que se vexan os dous; a ruta segue sen calcularse ata «Calcular ruta». A barra inferior desaparece.
 No **mapa** a páxina non baixa: o mapa enche o alto que queda, e os controis do lado
 baixan sós, coas liñas nunha soa lista. Nunha xanela
 máis baixa ca o chan do mapa, 380 px, volve baixar a páxina.
+En **Liñas**, o buscador e os filtros van enriba da lista, á vista: «Todas / Hoxe / Agora» nun só
+control, e os tipos, «Preto de min» e «Con avisos» préndense e apáganse cada un por si. En
+**Avisos**, os do operador e os permanentes van un ao carón do outro, e **Axustes** vai en dúas
+columnas. Baixo o rato, o que se pode premer cambia de bordo ou de ton.
 
 ---
 
