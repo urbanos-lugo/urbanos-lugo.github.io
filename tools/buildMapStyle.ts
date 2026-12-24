@@ -270,6 +270,9 @@ const DARK: readonly Edit[] = [
   ['landcover_wood', 'fill-pattern', null],
   ['landcover_wood', 'fill-color', '#1e2a1b'],
   ['landuse_park', 'fill-color', '#1e2a1b'],
+  // Published in pure black: a 100 m strip north of the city was a black mark on every view of it.
+  ['aeroway-runway', 'line-color', '#2b3038'],
+  ['aeroway-area', 'fill-color', '#2b3038'],
   ['highway_name_other', 'text-color', '#9098a5'],
   ['highway_name_motorway', 'text-color', '#9098a5'],
   ['place_other', 'text-color', '#a7aeb9'],

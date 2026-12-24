@@ -398,7 +398,7 @@ Compara a liña directa contra os transbordos posibles e devolve **o que chega a
 Considera varias paradas de saída e chegada próximas, porque camiñar dous minutos ata
 unha parada mellor comunicada adoita compensar.
 
-Tres modos: **agora**, **saír ás** e **chegar antes das**. O terceiro devolve a saída
+Tres modos: **saír agora**, **saír ás** e **chegar antes das**. O terceiro devolve a saída
 máis tardía que aínda chega a tempo, que é a pregunta real antes dunha cita no HULA ou
 dunha clase no Campus. Cos paseos xa medidos: un paseo máis longo ata a parada é saír antes
 e non un bus perdido, coa mesma marxe no poste ca en calquera outra resposta, e un paseo
@@ -435,11 +435,11 @@ non fai «en servizo» o primeiro bus do día seguinte.
 paradas se nega a inventar unha posición que o móbil non deu.
 
 **Nun teléfono, Ruta é unha folla sobre o mapa da cidade, e a folla é o formulario enteiro**:
-non hai outro detrás. Os destinos rápidos, «Desde» coa hora ao final da fila, «A onde vas?» e
+non hai outro detrás. A hora («Saír agora», cun reloxo) e os destinos rápidos nunha fila, «Desde», «A onde vas?» e
 as dúas últimas rutas (o resto, a un toque), ao alcance do polgar; con algo de destino, tamén «Calcular ruta». As
 suxestións saen enriba do campo, a mellor a carón del, porque debaixo está o teclado. A hora
-cámbiase sen que a folla medre nin o mapa encolla: o botón do final de «Desde» troca a fila
-dos destinos rápidos por «Agora», «Saír ás» e «Chegar antes», e a hora abre o reloxo do
+cámbiase sen que a folla medre nin o mapa encolla: o seu botón, o primeiro da fila, troca os
+destinos rápidos por «Saír agora», «Saír ás» e «Chegar antes», e a hora abre o reloxo do
 propio teléfono. Ruta non leva lupa: o campo do destino xa busca rúas, sitios e paradas. O
 mapa constrúese en canto se pinta a pestana, unha vez, e queda como estaba ao ir a outra pestana ou
 tras unha resposta; nunca se constrúe mentres se escribe nun campo. O LCP da carga en frío de `/ruta/`,
@@ -716,6 +716,12 @@ cadro abre no tipo de día de hoxe e os outros dous están a un toque: un venres
 pregunta adoita ser o luns. Noutro día, as paradas levan a hora sen «en X
 min» nin o bus que o horario pon agora. O dato «Horario hoxe» é sempre o de **hoxe**, lido
 das expedicións de hoxe.
+
+**Nun teléfono, a ficha vai por partes**: o nome e o sentido enriba, e debaixo «Paradas»,
+«Saídas» ou «Información», que abre nas paradas coas súas horas. Nunha soa columna, a primeira
+parada quedaba entre 1.140 e 1.560 px, dúas pantallas abaixo; agora, entre 625 e 673 nun móbil de
+390 × 844 (medido en cinco liñas). Tocar unha saída leva ás paradas desa expedición. O aviso do
+operador segue á vista en calquera das tres. Nun ordenador vai todo seguido, coma sempre.
 
 **A lista fíltrase por cando circula a liña, polo tipo, por preto e por avisos.** «Hoxe» deixa
 as que teñen servizo no día (16 das 24 un domingo); «Agora», as que teñen un bus na rúa

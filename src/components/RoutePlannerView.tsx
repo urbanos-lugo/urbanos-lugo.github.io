@@ -667,7 +667,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
       clock?.focus();
     }
   };
-  /** Over the map, when is chosen in the quick destinations' row, which gives it back after: the sheet keeps its
+  /** Over the map, when is chosen in the quick destinations' row, which its button gives back after: the sheet keeps its
       height and the map its size. Opened in place under the fields, it grew the sheet and left a strip of map. */
   const whenRail = (
     <div id="plan-when" role="group" aria-label={t.planner.whenLabel} className="chip-rail -mx-1 items-center px-1 pb-1">
@@ -883,7 +883,33 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
           {/* On a phone the sheet is the card: a card inside it was a box in a box. */}
           <div className={overMap ? 'space-y-3' : 'card py-4 px-cap-4 sm:p-6'}>
             <h2 className="sr-only">{t.planner.title}</h2>
-            {overMap && (timeOpen ? whenRail : quickDestinations)}
+            {overMap && (
+              <div className="flex items-start gap-1.5">
+                {/* When, first in the row it opens: «Ahora», small and grey at the end of the origin's, read as part of the place.
+                    Open, the row says the time chosen, and the button only closes it. */}
+                <button
+                  id="btn-plan-when"
+                  type="button"
+                  aria-expanded={timeOpen}
+                  aria-controls={timeOpen ? 'plan-when' : undefined}
+                  onClick={() => {
+                    const open = !timeOpen;
+                    flushSync(() => setTimeOpen(open));
+                    // The focus goes to the choice made.
+                    if (open) document.querySelector<HTMLElement>('#plan-when [aria-pressed="true"]')?.focus();
+                  }}
+                  className="flex min-h-tap max-w-1/2 shrink-0 items-center gap-1.5 rounded-control border border-edge bg-surface px-2.5 text-left text-label font-semibold text-ink"
+                >
+                  <Clock className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+                  <span className="sr-only">{t.planner.whenLabel}</span>
+                  <span className={timeOpen ? 'sr-only' : undefined}>
+                    {t.planner.timeModes[timeMode]} {timeMode !== 'now' && <span className="tnum">{timeValue}</span>}
+                  </span>
+                  {timeOpen ? <ChevronUp className="h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" /> : <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" />}
+                </button>
+                <div className="min-w-0 flex-1">{timeOpen ? whenRail : quickDestinations}</div>
+              </div>
+            )}
             <div className="relative">
               <div className="relative rounded-card border border-edge bg-surface">
                 {/* Over the map the rows rise from the field, the best next to it, as the app's search does: the keyboard is below. */}
@@ -896,34 +922,6 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
                   label={t.planner.origin}
                   trailing={{ kind: 'gps', locating: isLocating, onClick: () => useGps() }}
                   above={overMap}
-                  // When, at the end of where from, over the map: one box says the whole question.
-                  aside={
-                    overMap && (
-                      <button
-                        id="btn-plan-when"
-                        type="button"
-                        aria-expanded={timeOpen}
-                        aria-controls={timeOpen ? 'plan-when' : undefined}
-                        onClick={() => {
-                          const open = !timeOpen;
-                          flushSync(() => setTimeOpen(open));
-                          // The row it opens sits above the fields: the focus goes there, the choice made.
-                          if (open) document.querySelector<HTMLElement>('#plan-when [aria-pressed="true"]')?.focus();
-                        }}
-                        className="flex min-h-tap shrink-0 items-center gap-1 px-1 text-label font-semibold text-ink-2"
-                      >
-                        <span className="sr-only">{t.planner.whenLabel}</span>
-                        {timeMode === 'now' ? (
-                          t.planner.timeModes.now
-                        ) : (
-                          <span>
-                            {t.planner.timeModes[timeMode]} <span className="tnum">{timeValue}</span>
-                          </span>
-                        )}
-                        {timeOpen ? <ChevronUp className="h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" /> : <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" />}
-                      </button>
-                    )
-                  }
                 />
                 {/* How many rows opened, for the ear; one line for both fields so the count is announced when it changes. */}
                 <span role="status" className="sr-only">

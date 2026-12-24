@@ -1211,6 +1211,13 @@ export const STATES: State[] = [
     name: 'linha aberta',
     setup: `const c = document.querySelector('main [id^="line-card-"]'); if (!c) return 'no line card'; c.click(); await pause(1000); return true;`,
   },
+  // A line's page on a phone shows its stops first, and these two on their tabs.
+  ...(['departures', 'info'] as const).map((view, i) => ({
+    screen: 'linhas' as const,
+    name: ['saídas', 'información'][i],
+    phoneOnly: true,
+    setup: `document.getElementById('line-card-1.1').click(); await pause(900); const tab = document.querySelectorAll('#line-views button')[${i + 1}]; if (!tab) return 'no tabs on the line'; tab.click(); await pause(500); return tab.getAttribute('aria-pressed') === 'true' ? true : 'the ${view} tab did not open';`,
+  })),
   { screen: 'linhas', name: 'hula', setup: `const a = document.querySelector('main a[href$="/hula/"]'); if (!a) return 'no link to the hospital'; a.click(); await pause(1000); return document.querySelector('main ol') ? true : 'no times'; ` },
   {
     screen: 'linhas',

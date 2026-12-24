@@ -246,7 +246,7 @@ export const es: Dict = {
     shrinkMap: 'Reducir el mapa',
     showMap: 'Mostrar mapa',
     hideMap: 'Ocultar mapa',
-    timeModes: { now: 'Ahora', depart: 'Salir a las', arrive: 'Llegar antes' },
+    timeModes: { now: 'Salir ahora', depart: 'Salir a las', arrive: 'Llegar antes' },
     departAtLabel: 'Salir a las',
     arriveByLabel: 'Estar allí antes de las',
     noArriveOption: 'No hay ninguna salida que llegue a tiempo. Prueba una hora más tarde.',
@@ -554,6 +554,8 @@ export const es: Dict = {
     viewOnMap: 'Ver recorrido en el mapa',
     routeLength: 'Longitud',
     routeStops: 'Paradas',
+    viewsLabel: 'Qué ver de la línea',
+    views: { stops: 'Paradas', departures: 'Salidas', info: 'Información' },
     routeDuration: 'Recorrido',
     routeDurationHint:
       'Cuánto tarda un viaje entero de este sentido según el cuadro horario del operador, de la primera parada a la última. No contempla retrasos.',

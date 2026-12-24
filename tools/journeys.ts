@@ -640,7 +640,7 @@ export const JOURNEYS: Journey[] = [
     // The time moves from the answer, which changes with it: before, it was back to the form, another time and «Calcular ruta» again.
     steps: [
       tab('T.nav.plan'),
-      // The time at the end of the origin's row turns the quick destinations' row into when's.
+      // The time, first in the quick destinations' row, turns it into when's.
       { tap: `css('#btn-plan-when')`, wait: `css('#plan-when')`, stack: 'none' },
       { tap: `all().filter(shown).find((b) => b.getAttribute('aria-pressed') !== null && b.textContent.trim() === T.planner.timeModes.depart)`, wait: `[...document.querySelectorAll('#plan-when input[type=time]')].find(shown)`, stack: 'none' },
       calculate,

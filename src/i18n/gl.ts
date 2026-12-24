@@ -297,7 +297,7 @@ export const gl = {
     shrinkMap: 'Reducir o mapa',
     showMap: 'Amosar mapa',
     hideMap: 'Ocultar mapa',
-    timeModes: { now: 'Agora', depart: 'Saír ás', arrive: 'Chegar antes' },
+    timeModes: { now: 'Saír agora', depart: 'Saír ás', arrive: 'Chegar antes' },
     departAtLabel: 'Saír ás',
     arriveByLabel: 'Estar alí antes das',
     noArriveOption: 'Non hai ningunha saída que chegue a tempo. Proba unha hora máis tarde.',
@@ -631,6 +631,8 @@ export const gl = {
     viewOnMap: 'Ver percorrido no mapa',
     routeLength: 'Lonxitude',
     routeStops: 'Paradas',
+    viewsLabel: 'Que ver da liña',
+    views: { stops: 'Paradas', departures: 'Saídas', info: 'Información' },
     routeDuration: 'Percorrido',
     routeDurationHint:
       'Canto tarda unha viaxe enteira deste sentido segundo o cadro horario do operador, da primeira parada á última. Non contempla atrasos.',

@@ -25,6 +25,7 @@ import { Approx } from './ui/Provenance';
 import { NotHere } from './ui/NoticeHere';
 import { LineBadge, lineTint } from './ui/LineBadge';
 import { useClock } from '../hooks/useClock';
+import { useWide } from '../hooks/useWide';
 import { useShareLink } from '../hooks/useShareLink';
 import { lineHref, lineLink } from '../hooks/useTabRoute';
 import { HULA, type Tab } from '../routes';
@@ -33,6 +34,8 @@ import { HospitalView } from './HospitalView';
 /** The categories the dataset actually uses, in the order the lines declare them. */
 const CATEGORIES = [...new Set(BUS_LINES.map((l) => l.category))];
 const WHENS = ['all', 'today', 'now'] as const;
+/** A line's page on a phone, one at a time: in one column its first stop was at 1,140 to 1,560 px, two screens down. */
+const VIEWS = ['stops', 'departures', 'info'] as const;
 /** How often the drawn positions are recomputed. They come from the timetable, not GPS. */
 const TICK_MS = 3000;
 
@@ -176,6 +179,13 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
   const [chosenDirection, setChosenDirection] = useState<{ opening: string; index: number } | null>(null);
   const directionIndex = chosenDirection?.opening === opening ? chosenDirection.index : fromStopId ? directionBoardingAt(currentLine, fromStopId) : 0;
   const setDirectionIndex = (index: number) => setChosenDirection({ opening, index });
+  const wide = useWide();
+  /** Below lg, which part of the line is on show; like the direction, it holds while that line is open. */
+  const [chosenView, setChosenView] = useState<{ opening: string; view: (typeof VIEWS)[number] } | null>(null);
+  const view = chosenView?.opening === opening ? chosenView.view : 'stops';
+  const setView = (next: (typeof VIEWS)[number]) => setChosenView({ opening, view: next });
+  // Hidden, not left out: a search engine reads the page as a phone draws it.
+  const inView = (part: (typeof VIEWS)[number]) => (view === part ? '' : 'max-lg:hidden');
 
   const deferredQuery = useDeferredValue(searchQuery.trim());
   const searched = useMemo(
@@ -322,6 +332,85 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
   const link = useShareLink();
   const shareLine = () => link.share(`${window.location.origin}${lineHref(currentLine.id, lang)}`, t.lines.lineLabel(currentLine.number));
   const duration = scheduledDuration(currentLine, directionIdx, BUS_STOPS);
+  /** A departure's run is read stop by stop: on a phone that is the other view, and the focus goes to its tab, not to a hidden chip. */
+  const showRun = (index: number) => {
+    if (wide) return setPickedRunIndex(index);
+    flushSync(() => {
+      setPickedRunIndex(index);
+      setView('stops');
+    });
+    document.querySelector<HTMLElement>('#line-views [aria-pressed="true"]')?.focus();
+  };
+  const wayChoice = currentLine.directions.length > 1 && (
+    <Segmented
+      stack
+      options={currentLine.directions.map((dir, idx) => ({ id: String(idx), label: directionLabel(dir, lang) }))}
+      value={String(directionIndex)}
+      onChange={(idx) => setDirectionIndex(Number(idx))}
+    />
+  );
+  const factPanels = (
+    <>
+      {/* Six facts about one line; the last three belong to the direction and change with the selector. */}
+      {/* Columns of at least 6rem, so they follow the text: two on a phone at the default size,
+          one from 125% up. In two fixed columns at 200% the frequency's label ran 64 px
+          into the next one. */}
+      <div className="inset-panel grid grid-cols-facts gap-x-4 gap-y-3 bg-surface/quiet sm:grid-cols-3">
+        <Fact icon={Clock} label={t.lines.frequency}>
+          <span className="font-sans font-semibold">{frequencyLabel(currentLine, lang)}</span>
+        </Fact>
+        <Fact icon={Calendar} label={t.lines.days}>
+          <span className="font-sans font-semibold">{daysLabel(currentLine, lang)}</span>
+        </Fact>
+        {/* Today's, read from today's runs of this direction. It printed the line's first and
+            last departure of any day: "07:15 - 22:00" for the 7 on a Tuesday, whose first
+            bus is 07:30 -- the 07:15 runs at weekends. */}
+        <Fact icon={Bus} label={t.lines.serviceHoursToday}>
+          {runsToday.length ? (
+            <>
+              <Approx on={derived(runsToday[0], 0)} />
+              {formatMinutes(runsToday[0].minutesByStopIndex[0])}–<Approx on={derived(runsToday[runsToday.length - 1], 0)} />
+              {formatMinutes(runsToday[runsToday.length - 1].minutesByStopIndex[0])}
+            </>
+          ) : (
+            <span className="font-sans font-semibold">{t.lines.notToday}</span>
+          )}
+        </Fact>
+        <Fact icon={Route} label={t.lines.routeLength}>
+          {t.lines.kilometres((direction.totalMeters / 1000).toFixed(1))}
+        </Fact>
+        <Fact icon={MapPin} label={t.lines.routeStops}>
+          {direction.stops.length}
+        </Fact>
+        <Fact icon={Clock} label={t.lines.routeDuration} title={t.lines.routeDurationHint}>
+          {duration === undefined ? t.lines.routeDurationUnknown : `${duration} ${t.common.min}`}
+        </Fact>
+      </div>
+      <dl aria-label={t.lines.serviceByDay} className="inset-panel grid grid-cols-facts gap-x-4 gap-y-2 bg-surface/quiet sm:grid-cols-3">
+        {dayWindows.map((w) => (
+          <div key={w.kind}>
+            <dt className="text-label font-bold text-ink-3">{t.lines.dayKinds[w.kind]}</dt>
+            <dd className="tnum font-mono text-body font-bold text-ink">
+              {w.first && w.last ? (
+                <>
+                  <Approx on={w.firstDerived} />
+                  {w.first}–<Approx on={w.lastDerived} />
+                  {w.last}
+                </>
+              ) : (
+                <span className="font-sans font-semibold text-ink-2">{t.lines.noServiceShort}</span>
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </>
+  );
+  const roughPath = direction.geometrySource && direction.geometrySource !== 'osm' && (
+    <Notice icon={TriangleAlert}>
+      <span className="font-semibold text-ink">{t.lines.approximatePathTitle}.</span> {t.lines.approximatePath}
+    </Notice>
+  );
 
   return (
     <div className="page page-gutter h-full py-4 lg:pb-0">
@@ -647,60 +736,7 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
                   </Notice>
                 )}
 
-                {/* Six facts about one line; the last three belong to the direction and change with the selector. */}
-                {/* Columns of at least 6rem, so they follow the text: two on a phone at the default size,
-                    one from 125% up. In two fixed columns at 200% the frequency's label ran 64 px
-                    into the next one. */}
-                <div className="inset-panel grid grid-cols-facts gap-x-4 gap-y-3 bg-surface/quiet sm:grid-cols-3">
-                  <Fact icon={Clock} label={t.lines.frequency}>
-                    <span className="font-sans font-semibold">{frequencyLabel(currentLine, lang)}</span>
-                  </Fact>
-                  <Fact icon={Calendar} label={t.lines.days}>
-                    <span className="font-sans font-semibold">{daysLabel(currentLine, lang)}</span>
-                  </Fact>
-                  {/* Today's, read from today's runs of this direction. It printed the line's first and
-                      last departure of any day: "07:15 - 22:00" for the 7 on a Tuesday, whose first
-                      bus is 07:30 -- the 07:15 runs at weekends. */}
-                  <Fact icon={Bus} label={t.lines.serviceHoursToday}>
-                    {runsToday.length ? (
-                      <>
-                        <Approx on={derived(runsToday[0], 0)} />
-                        {formatMinutes(runsToday[0].minutesByStopIndex[0])}–<Approx on={derived(runsToday[runsToday.length - 1], 0)} />
-                        {formatMinutes(runsToday[runsToday.length - 1].minutesByStopIndex[0])}
-                      </>
-                    ) : (
-                      <span className="font-sans font-semibold">{t.lines.notToday}</span>
-                    )}
-                  </Fact>
-                  <Fact icon={Route} label={t.lines.routeLength}>
-                    {t.lines.kilometres((direction.totalMeters / 1000).toFixed(1))}
-                  </Fact>
-                  <Fact icon={MapPin} label={t.lines.routeStops}>
-                    {direction.stops.length}
-                  </Fact>
-                  <Fact icon={Clock} label={t.lines.routeDuration} title={t.lines.routeDurationHint}>
-                    {duration === undefined ? t.lines.routeDurationUnknown : `${duration} ${t.common.min}`}
-                  </Fact>
-                </div>
-
-                <dl aria-label={t.lines.serviceByDay} className="inset-panel grid grid-cols-facts gap-x-4 gap-y-2 bg-surface/quiet sm:grid-cols-3">
-                  {dayWindows.map((w) => (
-                    <div key={w.kind}>
-                      <dt className="text-label font-bold text-ink-3">{t.lines.dayKinds[w.kind]}</dt>
-                      <dd className="tnum font-mono text-body font-bold text-ink">
-                        {w.first && w.last ? (
-                          <>
-                            <Approx on={w.firstDerived} />
-                            {w.first}–<Approx on={w.lastDerived} />
-                            {w.last}
-                          </>
-                        ) : (
-                          <span className="font-sans font-semibold text-ink-2">{t.lines.noServiceShort}</span>
-                        )}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
+                {wide && factPanels}
 
                 {/* What that notice changes for this line today, read out of its words: until when it runs, which stops it skips or moves. */}
                 {(() => {
@@ -758,14 +794,27 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
                   )),
                 )}
 
-                {direction.geometrySource && direction.geometrySource !== 'osm' && (
-                  <Notice icon={TriangleAlert}>
-                    <span className="font-semibold text-ink">{t.lines.approximatePathTitle}.</span> {t.lines.approximatePath}
-                  </Notice>
+                {wide ? (
+                  roughPath
+                ) : (
+                  <>
+                    {wayChoice}
+                    <div id="line-views">
+                      <Segmented dense label={t.lines.viewsLabel} options={VIEWS.map((id) => ({ id, label: t.lines.views[id] }))} value={view} onChange={setView} />
+                    </div>
+                  </>
                 )}
               </div>
 
-              <div className="card py-6 px-cap-6">
+              {!wide && (
+                <div className={`card space-y-4 py-6 px-cap-6 ${inView('info')}`}>
+                  <h3 className="sr-only">{t.lines.views.info}</h3>
+                  {factPanels}
+                  {roughPath}
+                </div>
+              )}
+
+              <div className={`card py-6 px-cap-6 ${inView('departures')}`}>
                 <SectionTitle icon={Clock} small as="h3" className="mb-2">
                   {yourStop ? t.lines.timesAt(yourStop.name) : t.lines.departuresFrom(direction.origin)} ({departures.length})
                 </SectionTitle>
@@ -789,7 +838,7 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
                     <ChoiceChip
                       key={idx}
                       on={idx === runIndex}
-                      onClick={() => setPickedRunIndex(idx)}
+                      onClick={() => showRun(idx)}
                       title={t.lines.viewRunAt(time)}
                       aria-label={guessed ? `${t.lines.viewRunAt(time)}, ${t.lines.estimatedSr}` : t.lines.viewRunAt(time)}
                       dense
@@ -803,31 +852,31 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
                 {departures.some((d) => d.derived) && <p className="mt-2 text-note text-ink-3">{yourStop ? t.lines.derivedAtYourStop : t.lines.derivedDepartures}</p>}
               </div>
 
-              <div className="card @container space-y-4 py-6 px-cap-6">
-                <div className="flex flex-col gap-3">
-                  <div>
-                    <SectionTitle
-                      icon={Route}
-                      small
-                      as="h3"
-                      subtitle={
-                        <>
-                          {direction.origin} &rarr; {direction.destination}
-                        </>
-                      }
-                    >
-                      {t.lines.stopsInDirection} ({direction.stops.length})
-                    </SectionTitle>
+              <div className={`card @container space-y-4 py-6 px-cap-6 ${inView('stops')}`}>
+                {wide ? (
+                  <div className="flex flex-col gap-3">
+                    <div>
+                      <SectionTitle
+                        icon={Route}
+                        small
+                        as="h3"
+                        subtitle={
+                          <>
+                            {direction.origin} &rarr; {direction.destination}
+                          </>
+                        }
+                      >
+                        {t.lines.stopsInDirection} ({direction.stops.length})
+                      </SectionTitle>
+                    </div>
+                    {wayChoice}
                   </div>
-                  {currentLine.directions.length > 1 && (
-                    <Segmented
-                      stack
-                      options={currentLine.directions.map((dir, idx) => ({ id: String(idx), label: directionLabel(dir, lang) }))}
-                      value={String(directionIndex)}
-                      onChange={(idx) => setDirectionIndex(Number(idx))}
-                    />
-                  )}
-                </div>
+                ) : (
+                  // The tab over it, and the way chosen, say this to the eye.
+                  <h3 className="sr-only">
+                    {t.lines.stopsInDirection} ({direction.stops.length})
+                  </h3>
+                )}
 
                 {shownRun ? (
                   // Narrower than 16rem, the times go on top and the arrows under them: squeezed between

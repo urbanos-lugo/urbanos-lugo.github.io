@@ -257,7 +257,7 @@ export const en: Dict = {
     shrinkMap: 'Shrink the map',
     showMap: 'Show map',
     hideMap: 'Hide map',
-    timeModes: { now: 'Now', depart: 'Leave at', arrive: 'Arrive by' },
+    timeModes: { now: 'Leave now', depart: 'Leave at', arrive: 'Arrive by' },
     departAtLabel: 'Leave at',
     arriveByLabel: 'Be there before',
     noArriveOption: 'No departure gets you there in time. Try a later hour.',
@@ -565,6 +565,8 @@ export const en: Dict = {
     viewOnMap: 'Show the route on the map',
     routeLength: 'Length',
     routeStops: 'Stops',
+    viewsLabel: 'What to see of the line',
+    views: { stops: 'Stops', departures: 'Departures', info: 'Details' },
     routeDuration: 'Trip time',
     routeDurationHint:
       'How long a whole trip in this direction takes according to the operator\u2019s timetable, first stop to last. It does not allow for delays.',

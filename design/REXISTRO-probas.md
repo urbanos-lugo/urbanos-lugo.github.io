@@ -8787,3 +8787,21 @@ principais a 1.024.
   premidos un a un cun rato en 1.440 px. Co mapa de Ruta posto, outra vez os estados de Ruta, as viaxes e as secuencias, cunha nova
   que o usa cun rato de principio a fin. As viaxes pillaron un fallo do propio cambio: no teléfono, a columna oculta da resposta quedaba
   marcada como cargando antes de preguntar nada.
+
+## Rolda 138: a hora de Ruta e a ficha dunha liña no teléfono — 23 de decembro de 2026
+
+Tres cousas vistas na 1.16.0: a hora de Ruta non se entendía de primeiras, as paradas dunha liña quedaban moi abaixo no
+teléfono, e o mapa escuro tiña unha mancha negra.
+
+- **A hora.** «Agora», pequeno e gris ao final de «Desde», lía coma parte do sitio. Agora é un botón cun reloxo, «Saír agora»,
+  o primeiro da fila dos destinos rápidos, que é a fila que abre. Probáronse antes unha fila fixa cos tres modos baixo os campos,
+  que deixaba 95 px de mapa nun móbil de 360 × 640 (con esta quedan 151, os de antes), e o botón dentro de «Desde», que lle deixaba
+  65 px ao nome do sitio. No escritorio tamén di «Saír agora».
+- **A ficha dunha liña**, por debaixo de `lg`: o sentido enriba e tres vistas, «Paradas», «Saídas» e «Información». A primeira parada
+  pasa de 1.140–1.560 px a 625–673 en cinco liñas. As que non se ven quedan na páxina (`max-lg:hidden`): un buscador le a páxina como a debuxa un
+  teléfono. Tocar unha saída abre as paradas desa expedición e leva o foco á súa vista.
+- **A mancha** é unha pista (`runway`) duns 100 m que as teselas traen ao norte da cidade; o estilo escuro publicado píntaa en `#000`
+  cun trazo de ancho fixo. Vai no gris das rúas.
+- **A auditoría** ten dous estados novos, as dúas vistas que xa non se ven ao abrir a liña.
+- **Comprobado:** as cinco portas (224 comprobacións, 26 de política); a man, en 390 × 844, 360 × 640 e 1.440 × 900. A auditoría
+  coma en CI: 134 medidas en 91 estados de Ruta e Liñas, viaxes e secuencias, 0 achados. WebKit, só en CI. Sen probar nun teléfono de verdade.

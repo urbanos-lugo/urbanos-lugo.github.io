@@ -1,5 +1,5 @@
 import { History, LocateFixed, MapPin, X } from 'lucide-react';
-import { useRef, type ReactNode } from 'react';
+import { useRef } from 'react';
 import { useT } from '../../i18n';
 import { MAX_QUERY_LENGTH, normalizeText } from '../../utils/searchUtils';
 import { asPoint, NOTHING_USED, rankLandmarks, rankPlaces, rankStops, usedEnds, usedFirst, usedName, usedStop, type Used } from '../../utils/places';
@@ -66,8 +66,6 @@ interface PlaceFieldProps {
   trailing: { kind: 'gps'; locating: boolean; onClick: () => void } | { kind: 'clear'; onClick: () => void } | null;
   /** The rows rise from the field, the best next to it: a field at the foot of the screen, the keyboard under it. */
   above?: boolean;
-  /** A control in the row, between what is typed and the trailing button: the planner's time, beside where from. */
-  aside?: ReactNode;
 }
 
 /**
@@ -75,7 +73,7 @@ interface PlaceFieldProps {
  * control that fills or empties it, and the rows that open under it. The label is for a
  * screen reader; the placeholder already carries "street, place or stop".
  */
-export function PlaceField({ id, role, value, display, placeholder, label, suggestions, open, onChange, onFocus, onPick, onLeave, onEnter, trailing, above = false, aside }: PlaceFieldProps) {
+export function PlaceField({ id, role, value, display, placeholder, label, suggestions, open, onChange, onFocus, onPick, onLeave, onEnter, trailing, above = false }: PlaceFieldProps) {
   const t = useT();
   const first = role === 'origin';
   /** The focus has just come in: the tap that brought it would put the caret down and undo the selection. */
@@ -86,7 +84,7 @@ export function PlaceField({ id, role, value, display, placeholder, label, sugge
     // time and the calculate button, and the focus went on behind them (WCAG 2.4.11). Only a
     // focus that went somewhere: a tap on a row in Safari takes it nowhere, and the row stays.
     <div
-      className={aside ? 'relative flex items-center pr-12' : 'relative'}
+      className="relative"
       onBlur={(event) => {
         if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) onLeave();
       }}
@@ -123,9 +121,8 @@ export function PlaceField({ id, role, value, display, placeholder, label, sugge
           onEnter();
         }}
         placeholder={placeholder}
-        className={`anim-fade h-12 bg-transparent pl-11 ${aside ? 'min-w-0 flex-1 pr-2' : 'w-full pr-12'} text-body font-semibold text-ink placeholder:text-ink-3 focus:outline-hidden focus:ring-strong focus:ring-accent ${first ? 'focus:rounded-t-card' : 'focus:rounded-b-card'}`}
+        className={`anim-fade h-12 w-full bg-transparent pl-11 pr-12 text-body font-semibold text-ink placeholder:text-ink-3 focus:outline-hidden focus:ring-strong focus:ring-accent ${first ? 'focus:rounded-t-card' : 'focus:rounded-b-card'}`}
       />
-      {aside}
       {trailing?.kind === 'gps' && (
         <button
           onClick={trailing.onClick}
