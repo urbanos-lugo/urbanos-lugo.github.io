@@ -152,6 +152,8 @@ const goToBus = `[...document.querySelectorAll('main button')].find((b) => shown
 const atTheBus = `(() => { const a = document.activeElement; return a && a.id.startsWith('line-stop-') && a.textContent.includes(T.lines.busScheduledHere) ? a : null; })()`;
 /** The same row at the end: a few seconds on, the bus may have moved on to the next stop. */
 const stopRowFocused = `(() => { const a = document.activeElement; return a && a.id.startsWith('line-stop-') ? a : null; })()`;
+/** On a phone, the run a line's stops are timed by: a button to the departures. */
+const shownRun = `[...document.querySelectorAll('main button')].find((b) => shown(b) && b.textContent.startsWith(T.lines.showingRun))`;
 const answerFigure = `[...document.querySelectorAll('main .figure')].find(shown)`;
 /** «Calcular ruta»: nothing else asks the planner; a pick, a chip, a recent route, the position or a searched place only fills a field. */
 const calculate: Step = { tap: `all().filter(shown).find((b) => b.textContent.trim() === T.planner.calculate)`, wait: answerFigure };
@@ -458,6 +460,20 @@ export const JOURNEYS: Journey[] = [
       { tap: goToBus, stack: 'none', wait: atTheBus },
     ],
     answer: stopRowFocused,
+  },
+  {
+    // The run shown over the stops opens the day's departures at its own chip, and a chip goes back to the stops.
+    task: 'a line’s departures',
+    entry: 'the run shown over its stops',
+    start: {},
+    steps: [
+      tab('T.nav.lines'),
+      { tap: `document.getElementById('line-card-1.2')`, wait: lineHeading },
+      { tap: shownRun, stack: 'none', wait: `css('#line-departures [aria-pressed="true"]:focus')` },
+      { tap: `[...document.querySelectorAll('#line-departures button')].at(-1)`, stack: 'none', wait: shownRun },
+      { tap: shownRun, stack: 'none', wait: `document.activeElement === [...document.querySelectorAll('#line-departures button')].at(-1)` },
+    ],
+    answer: `css('#line-departures [aria-pressed="true"]')`,
   },
   {
     task: 'a line',

@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { Bus, Calendar, Check, ChevronRight, Clock, Ellipsis, Funnel, MapPin, Route, Search, Share2, Star, TriangleAlert, X } from 'lucide-react';
+import { Bus, Calendar, Check, ChevronDown, ChevronRight, Clock, Ellipsis, Funnel, MapPin, Route, Search, Share2, Star, TriangleAlert, X } from 'lucide-react';
 import { useLang, useT } from '../i18n';
 import { BusLine, BusStop, DayKind, ServiceAlert } from '../types';
 import { lineZones, mainZones } from '../utils/places';
@@ -298,11 +298,13 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
   }, [currentLine.id, direction.id, day, fromStopId]);
 
   const busesOn = (way: (typeof currentLine.directions)[number]) => buses.filter((b) => b.lineId === currentLine.id && (b.direction === way.id || currentLine.directions.length === 1));
-  const busesOnLine = busesOn(direction);
+  const busesThisWay = busesOn(direction);
+  // Both ways', as the list's row counts them: this way's alone said «1» over a selector with a bus on each.
+  const busesOnLine = buses.filter((b) => b.lineId === currentLine.id).length;
   // The rows the list marks "the bus would be arriving here", in the order the button visits them.
   const busStopsOn = (way: typeof direction, from: number) => (isToday ? busStopsInOrder(way.stops, new Set(busesOn(way).map((b) => b.nextStopId)), from) : []);
   // This way's, or, with none on it, the other's: the button was there only for who had picked the way the bus was going.
-  const busWay = busesOnLine.length ? directionIdx : Math.max(0, currentLine.directions.findIndex((way) => busesOn(way).length > 0));
+  const busWay = busesThisWay.length ? directionIdx : Math.max(0, currentLine.directions.findIndex((way) => busesOn(way).length > 0));
   const busStops = busStopsOn(currentLine.directions[busWay], busWay === directionIdx ? fromIndex : -1);
   const busNumber = busStops.length ? (busTurn % busStops.length) + 1 : 0;
   // To the row, and the focus with it: a screen reader hears the stop and that the bus is there by the timetable.
@@ -341,13 +343,47 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
     });
     document.querySelector<HTMLElement>('#line-views [aria-pressed="true"]')?.focus();
   };
+  /** And back, from the run shown to the day's departures, at its own chip. */
+  const showDepartures = () => {
+    flushSync(() => setView('departures'));
+    document.querySelector<HTMLElement>('#line-departures [aria-pressed="true"]')?.focus();
+  };
   const wayChoice = currentLine.directions.length > 1 && (
     <Segmented
       stack
-      options={currentLine.directions.map((dir, idx) => ({ id: String(idx), label: directionLabel(dir, lang) }))}
+      options={currentLine.directions.map((dir, idx) => {
+        // The ways with a bus on the road now, seen before choosing one. In the button's own ink: the blue does not read on the pressed one.
+        const running = isToday ? busesOn(dir).length : 0;
+        return {
+          id: String(idx),
+          title: running ? `${t.lines.enRoute(running)}. ${t.lines.enRouteHint}` : undefined,
+          label: (
+            <>
+              {running > 0 && <Bus className="mr-1.5 inline h-3.5 w-3.5 align-[-0.125em]" aria-hidden="true" />}
+              {directionLabel(dir, lang)}
+              {running > 0 && <span className="sr-only">, {t.lines.enRoute(running)}</span>}
+            </>
+          ),
+        };
+      })}
       value={String(directionIndex)}
       onChange={(idx) => setDirectionIndex(Number(idx))}
     />
+  );
+  /** The run on show. On a phone it opens the departures, and the chevron says it can be pressed; on a computer they are beside it. */
+  const shownTimes = shownRun && (
+    <>
+      <span className="caps-label block text-accent">{t.lines.showingRun}</span>
+      <span className="block text-body font-black text-accent font-mono">
+        {/* From the stop the timetable is read at, as the chip that picked it says. */}
+        <Approx on={derived(shownRun, timedAt)} inherit />
+        {formatMinutes(shownRun.minutesByStopIndex[timedAt])}
+        <span className="text-accent font-bold text-label ml-1.5" title={t.lines.estimatedHint}>
+          &rarr; ~{formatMinutes(shownRun.minutesByStopIndex[shownRun.minutesByStopIndex.length - 1])}
+        </span>
+        {!wide && <ChevronDown className="ml-1 inline h-3 w-3 align-[-0.125em]" aria-hidden="true" />}
+      </span>
+    </>
   );
   const factPanels = (
     <>
@@ -669,10 +705,10 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
                     <LineBadge number={currentLine.number} color={currentLine.color} size="xl" className="shadow-raised" />
                     <div className="min-w-floor-heading flex-1">
                       {/* No «Liña N» tag: the badge beside the name already says it. */}
-                      {(currentLine.category === 'hospital' || busesOnLine.length > 0) && (
+                      {(currentLine.category === 'hospital' || busesOnLine > 0) && (
                         <div className="mb-1 flex flex-wrap items-center gap-2">
                           {currentLine.category === 'hospital' && <span className="tag bg-warn text-warn-ink">{t.lines.categories.hospital}</span>}
-                          {busesOnLine.length > 0 && <RunningBuses count={busesOnLine.length} />}
+                          {busesOnLine > 0 && <RunningBuses count={busesOnLine} />}
                         </div>
                       )}
                       <h2 className="text-emph font-bold text-ink break-words">{currentLine.name}</h2>
@@ -832,7 +868,7 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
                   className="mb-3"
                 />
                 {/* All of them: two rows of 30 in a box that scrolled on its own hid the rest from a thumb. */}
-                <div className="flex flex-wrap gap-1.5">
+                <div id="line-departures" className="flex flex-wrap gap-1.5">
                   {departures.map(({ time, derived: guessed }, idx) => (
                     // The run on show is the one filled in: said as well as drawn.
                     <ChoiceChip
@@ -886,20 +922,20 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
                     <IconButton onSurface onClick={() => setPickedRunIndex(Math.max(0, runIndex - 1))} disabled={runIndex === 0} label={t.lines.previousRun} title={t.lines.previousRun} className="order-2 shrink-0 text-body font-semibold @min-stepper:order-none">
                       &larr;
                     </IconButton>
-                    <div className="order-1 basis-full text-center leading-name @min-stepper:order-none @min-stepper:basis-0 @min-stepper:flex-1">
-                      <div className="caps-label text-accent">{t.lines.showingRun}</div>
-                      <div className="text-body font-black text-accent font-mono">
-                        {/* From the stop the timetable is read at, as the chip that picked it says. */}
-                        <Approx on={derived(shownRun, timedAt)} inherit />
-                        {formatMinutes(shownRun.minutesByStopIndex[timedAt])}
-                        <span className="text-accent font-bold text-label ml-1.5" title={t.lines.estimatedHint}>
-                          &rarr; ~{formatMinutes(shownRun.minutesByStopIndex[shownRun.minutesByStopIndex.length - 1])}
-                        </span>
-                      </div>
+                    <div className="relative order-1 basis-full text-center leading-name @min-stepper:order-none @min-stepper:basis-0 @min-stepper:flex-1">
+                      {wide ? (
+                        shownTimes
+                      ) : (
+                        // Its area covers the count under it too (after:), with "now", later and positioned, on top.
+                        <button type="button" onClick={showDepartures} className="min-h-tap w-full after:absolute after:inset-0 after:rounded-control">
+                          {shownTimes}
+                          <span className="sr-only">, {t.lines.views.departures}</span>
+                        </button>
+                      )}
                       <div className="text-label text-accent font-semibold">
                         {t.lines.runOf(runIndex + 1, runs.length)}
                         {isToday && runIndex !== nowRunIndex && (
-                          <button onClick={() => setPickedRunIndex(null)} className="ml-1.5 underline underline-offset-link font-bold">
+                          <button onClick={() => setPickedRunIndex(null)} className="relative ml-1.5 underline underline-offset-link font-bold">
                             {t.lines.backToNow}
                           </button>
                         )}
@@ -937,7 +973,7 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
                     const isFirst = idx === 0;
                     const isLast = idx === direction.stops.length - 1;
                     // Where the timetable puts a bus now, which another day's timetable does not show.
-                    const busHere = isToday && busesOnLine.some((b) => b.nextStopId === stop.id);
+                    const busHere = isToday && busesThisWay.some((b) => b.nextStopId === stop.id);
                     // The stop the page was opened from, so a route of up to 47 stops is read from where the reader is.
                     const isFrom = stop.id === fromStopId;
                     const passingMinutes = shownRun?.minutesByStopIndex[idx];

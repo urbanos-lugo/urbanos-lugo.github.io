@@ -8805,3 +8805,20 @@ teléfono, e o mapa escuro tiña unha mancha negra.
 - **A auditoría** ten dous estados novos, as dúas vistas que xa non se ven ao abrir a liña.
 - **Comprobado:** as cinco portas (224 comprobacións, 26 de política); a man, en 390 × 844, 360 × 640 e 1.440 × 900. A auditoría
   coma en CI: 134 medidas en 91 estados de Ruta e Liñas, viaxes e secuencias, 0 achados. WebKit, só en CI. Sen probar nun teléfono de verdade.
+
+## Rolda 139: o bus no seu sentido, e da expedición ás saídas — 24 de decembro de 2026
+
+Dúas cousas pedidas coa 1.17.0 xa probada nun teléfono.
+
+- **Un bus pequeno no selector de sentido**, no que leva un agora segundo o horario; se vai un en cada un, nos dous. Só co cadro de
+  hoxe, coma o botón «Ver onde está o bus». Vai na cor do texto e non no azul dese botón, porque o sentido escollido é claro sobre
+  escuro. Un lector de pantalla oe «1 en ruta» despois do nome, e co rato sae que non é unha posición medida.
+- **«En ruta», na cabeceira da ficha, conta a liña enteira**, coma a súa fila na lista. Contaba só o sentido escollido: na 2, cun bus en
+  cada sentido, dicía «1 en ruta» enriba dun selector con dous.
+- **A expedición amosada abre «Saídas»** nun teléfono, co foco na súa hora; unha saída xa facía o camiño de volta. Préstase todo o
+  centro, conta incluída, e «agora» segue sendo un botón á parte. A frecha vai xunto ás horas: xunto ao título, a 360 px quedaba solta á dereita
+  das súas dúas liñas. Nun ordenador as saídas están á vista enriba, e queda como estaba.
+- **A auditoría** ten unha viaxe nova: da expedición ás saídas, á derradeira, e volta.
+- **Comprobado:** as cinco portas (224 comprobacións, 26 de política); cun navegador sen fiestra, en 360 × 640, 390 × 844 e 1.440 × 900,
+  liñas cun bus só nun sentido, nos dous e en ningún. A auditoría coma en CI: 44 medidas en 31 estados de Liñas e as 62 viaxes nos dous
+  teléfonos, 0 achados; despois do cambio da cabeceira, só as viaxes que a usan. A lista, a cabeceira e os iconos, iguais nas 24 liñas. WebKit, só en CI. Sen probar nun teléfono de verdade.

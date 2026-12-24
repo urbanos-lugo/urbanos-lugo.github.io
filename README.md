@@ -720,8 +720,9 @@ das expedicións de hoxe.
 **Nun teléfono, a ficha vai por partes**: o nome e o sentido enriba, e debaixo «Paradas»,
 «Saídas» ou «Información», que abre nas paradas coas súas horas. Nunha soa columna, a primeira
 parada quedaba entre 1.140 e 1.560 px, dúas pantallas abaixo; agora, entre 625 e 673 nun móbil de
-390 × 844 (medido en cinco liñas). Tocar unha saída leva ás paradas desa expedición. O aviso do
-operador segue á vista en calquera das tres. Nun ordenador vai todo seguido, coma sempre.
+390 × 844 (medido en cinco liñas). Tocar unha saída leva ás paradas desa expedición, e tocar a
+expedición amosada, entre as súas frechas, volve ás saídas, na súa. O aviso do operador
+segue á vista en calquera das tres. Nun ordenador vai todo seguido, coma sempre.
 
 **A lista fíltrase por cando circula a liña, polo tipo, por preto e por avisos.** «Hoxe» deixa
 as que teñen servizo no día (16 das 24 un domingo); «Agora», as que teñen un bus na rúa
@@ -751,7 +752,8 @@ e no outro si, o botón dío e cambia de sentido no mesmo toque. Nun laborable, 
 minutos, das 3237 veces que unha liña de dous sentidos ten un bus na estrada, en 2924 vai só
 nun, e en 1404 non vai no que se abre. Con varios
 buses, cada toque vai ao seguinte («1 de 2»). Aberta desde unha parada, o primeiro é o que
-vén cara a ela, e despois os de máis atrás; os que xa a pasaron, ao final. Non é unha
+vén cara a ela, e despois os de máis atrás; os que xa a pasaron, ao final. No selector de
+sentido, un bus pequeno marca os que levan un agora, tamén segundo o horario. Non é unha
 posición medida: é a mesma marca que a lista xa levaba, calculada do cadro.
 
 Baixo o nome, que o operador forma coas dúas cabeceiras, vai **por onde pasa**: as catro
