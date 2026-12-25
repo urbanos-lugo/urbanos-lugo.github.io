@@ -97,19 +97,23 @@ const sameScreen = (a: Screen, b: Screen): boolean =>
 /**
  * The screen, how it was last reached (`popped` when by back or forward), and the way to
  * another. `scroller` is the box the screens scroll in, whose scroll is each entry's too.
+ * `riding`, read once: the app was opened again with a ride in progress, and an address that
+ * names nothing opens on it.
  */
-export function useTabRoute(initial: Tab, lang: PathLang, scroller: RefObject<HTMLElement | null>): [Screen, (next: Screen, replace?: boolean) => void, boolean] {
+export function useTabRoute(initial: Tab, lang: PathLang, scroller: RefObject<HTMLElement | null>, riding: boolean): [Screen, (next: Screen, replace?: boolean) => void, boolean] {
   // The entry's own screen, when it has one: a reload, and a tab the phone threw away and gave
   // back, land where the reader was. They landed on the tab's first screen, a board on the
   // saved stops and a line on the list. Otherwise what the link names, or the tab.
-  const [{ screen, popped }, setRoute] = useState<{ screen: Screen; popped: boolean }>(() =>
-    isScreen(window.history.state) ? { screen: window.history.state, popped: true } : { screen: screenFromLink(window.location.search) ?? screenFromPath() ?? { tab: initial }, popped: false },
-  );
+  const [{ screen, popped }, setRoute] = useState<{ screen: Screen; popped: boolean }>(() => {
+    const kept = isScreen(window.history.state) ? window.history.state : null;
+    const opened = kept ?? screenFromLink(window.location.search) ?? screenFromPath() ?? { tab: riding ? 'plan' : initial };
+    return { screen: riding && opened.tab === 'plan' ? { ...opened, ride: true } : opened, popped: kept !== null };
+  });
   // Written into the entry it was read from, so a reload of a link's entry is a reload too. A
   // reload with a drawer's step on top leaves the drawer shut, and its step is taken back, or
   // the next back press would land on the same screen again.
   useEffect(() => {
-    if (!isScreen(window.history.state)) window.history.replaceState({ ...screen }, '');
+    if (!isScreen(window.history.state) || !!window.history.state.ride !== !!screen.ride) window.history.replaceState({ ...window.history.state, ...screen }, '');
     else if ((window.history.state as { layer?: string }).layer) window.history.back();
   }, []);
 

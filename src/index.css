@@ -497,7 +497,10 @@
    content. The one loop, `.calc-dots`, lasts as long as the planner is working and no
    longer. Five waits in the components pulse or spin with Tailwind's own
    classes, and stop when the wait does. `prefers-reduced-motion` at the foot of this file
-   stops every one of them. */
+   stops every one of them.
+
+   Two are not here, being answers to a hand and not to a class: a list that meets its end and
+   a control pressed (hooks/useTouchMotion.ts, which asks for the preference itself). */
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 @keyframes drop { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes fade { from { opacity: 0.25; } }

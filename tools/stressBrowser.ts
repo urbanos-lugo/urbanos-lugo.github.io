@@ -700,7 +700,7 @@ async function plannedRide(): Promise<{ packed: string; path: [number, number][]
     for (let k = 0; k < 10; k++) path.push([poles[i].lat + ((poles[i + 1].lat - poles[i].lat) * k) / 10, poles[i].lng + ((poles[i + 1].lng - poles[i].lng) * k) / 10]);
   }
   const place = (s: { name: string; lat: number; lng: number }) => ({ name: s.name, lat: s.lat, lng: s.lng });
-  return { packed: packTrip(startTrip(plan, place(from), place(to))), path };
+  return { packed: packTrip(startTrip(plan, place(from), place(to), PINNED_AT)), path };
 }
 
 async function ride(browser: Browser): Promise<void> {
@@ -708,7 +708,7 @@ async function ride(browser: Browser): Promise<void> {
   console.log(`\na ride in "Vou nesta" -- ${CPU_THROTTLE}x CPU, a Wednesday at 13:30, a GPS fix a second, ${seconds} s measured`);
   const trip = await plannedRide();
   if (!trip) return console.log('  could not plan the ride this round takes; nothing measured.');
-  const seed = `(() => { try { if (!sessionStorage.getItem('urbanos-lugo-trip')) sessionStorage.setItem('urbanos-lugo-trip', ${JSON.stringify(trip.packed)}); } catch (e) {} })();`;
+  const seed = `(() => { try { if (!localStorage.getItem('urbanos-lugo-trip')) localStorage.setItem('urbanos-lugo-trip', ${JSON.stringify(trip.packed)}); } catch (e) {} })();`;
   await browser.grant(new URL(BASE).origin, ['geolocation']);
 
   for (const lookedAtMap of [false, true]) {

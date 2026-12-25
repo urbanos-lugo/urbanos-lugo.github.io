@@ -156,10 +156,15 @@ de afirmar. Cada decisión de abaixo se tomou contra unha cifra, non contra un g
 - **Unha soa alarma.** `stopAlarm.ts` ten unha soa vixilancia de posición para toda a app,
   con subscritores; o taboleiro e a viaxe son dous deles. Un check impide un segundo
   radio ou un `watchPosition` propio.
-- **A viaxe sobrevive en `sessionStorage`**, non en `localStorage`: sobrevive a unha
-  recarga e morre coa lapela, que é a vida dunha viaxe, e non queda no aparello un
-  rexistro de que alguén foi de X a Y. Gárdase o plan escollido, non o seu índice.
-  Declarado en PRIVACY.md igual.
+- **A viaxe gárdase en `localStorage` e caduca.** Ata o 25 de decembro de 2026 ía en
+  `sessionStorage` e morría coa lapela; nun bus de verdade, saír do navegador perdíaa, e
+  non había como volver: o planificador non ofrece un bus que xa saíu. Para que non quede no
+  aparello un rexistro de que alguén foi de X a Y, acaba soa unha hora despois da chegada
+  do cadro (`TRIP_KEPT_MIN`). Mentres dura, a app ábrese nela. Gárdase o plan
+  escollido, non o seu índice. Declarado en PRIVACY.md igual.
+- **O mapa da viaxe pode ir centrado no lector**, pedíndoo: un toque no seu punto ou o botón.
+  Un arrastre, as frechas ou un toque noutro sitio sóltano, e entón ningunha posición o move. No
+  mapa da rede non: alí segue valendo que o mapa queda onde o deixan.
 - **Só se afirma o que se contou.** Vaise no bus cando se dixo ou cando o GPS viu pasar a
   segunda parada do tramo; o aviso soa unha vez por tramo, a 300 m ou no propio poste. O
   cursor sobre as paradas vai **en orde** desde a última alcanzada e colle a primeira a
@@ -274,6 +279,20 @@ descrición. Catro regras, e o que quedou fóra:
   (Ruta e «Vou nesta») latexan mentres carga o seu código, a icona da localización
   mentres busca, e a de actualizar xira en Avisos mentres sincroniza. Rematan coa espera,
   como «Calculando»; quitalos deixaría o oco e a icona sen nada que diga que traballan.
+
+## O que devolve o dedo — 25 de decembro de 2026
+
+Pedido expreso: pequenas animacións coma o rebote dunha lista ao chegar ao final. Son dúas, e valen para toda a app.
+
+- **Unha lista que chega con forza ao seu final estírase ata un 2 % e volve**, en 240 ms. O bordo que tocou queda quieto. Movela
+  enteira foi o primeiro que se probou e non vale: a altura da lista cambia con ela, e Firefox corrixía o
+  desprazamento detrás, ata deixala 3 px antes do final. Só responde á roda e ao dedo, non cando despraza a app.
+- **O que se preme afúndese 6 px e volve**, en 160 ms, sexa unha icona ou unha fila enteira. Vai no toque xa feito, non
+  ao baixar o dedo: encollido debaixo del, un toque no bordo caería fóra.
+- A regra «só de entrada» (O movemento, 20 de setembro) segue para o que aparece e desaparece; estas dúas responden a un xesto.
+- **Fóra**: Safari, que xa estira as listas; os mapas, e as filas dunha en unha, polo dito alí.
+
+E na app publicada **non hai botóns de probar** nin nomes de navegadores: o que un navegador concreto non fai vai na documentación.
 
 ## Overpass e o feed do Concello — 6 de outubro de 2026
 
@@ -647,7 +666,7 @@ no proxecto e o que mellor lle senta á app. As fotos de antes e despois están 
 - **Unha parada tocada no mapa do traxecto abre o seu taboleiro**, como no paso a paso, e a
   capa péchase antes: as pestanas quedan montadas, e o mapa quedaría tapando o taboleiro.
 - **«A miña localización» tamén no mapa do traxecto**, co mesmo `useFollowMe` do mapa da
-  rede; no acompañante non, que xa debuxa a posición.
+  rede. No acompañante, que xa debuxa a posición, desde o 25 de decembro: centra o mapa no lector (`useHold`).
 - **Volver de onde viñeches.** Un taboleiro ou unha liña abertos desde Ruta ou desde o
   mapa gardan de onde veñen (`from` en `useTabRoute`): o seu botón de volver é o da
   historia e di «Volver ao resultado» ou «Volver ao mapa». Levaba ás paradas gardadas, e a

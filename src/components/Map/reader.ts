@@ -27,7 +27,8 @@ const element = (className: string, inner = '') => {
  * the fix's accuracy, and, on a phone with a compass, a fan the way the phone faces. The fan
  * is laid on the map, not the screen, so on a turned map it still points where the phone does.
  * It waits for the first reading: a device with no compass shows the dot alone. The dot and
- * the fan take no tap (index.css): the reader is information, not a button.
+ * the fan take no tap (index.css), which goes to the stop under them; with none there, a trip's
+ * map reads it as a tap on the reader (useHold).
  * Made once the style has loaded, and made again for each new one (useMapLibre's `styled`):
  * the circle is a layer of the style, and a new palette is a new style.
  */

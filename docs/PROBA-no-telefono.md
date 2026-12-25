@@ -31,6 +31,12 @@ botón, se o teléfono o ten).
    quedaran. Atrás: a pantalla de antes.
 6. Na resposta, «Vou nesta». Atrás: sae da ruta á pantalla de antes do planificador, e a
    pestana Ruta segue co punto de viaxe en curso. «Saír da viaxe» remata a viaxe.
+7. Outra vez «Vou nesta», e pechar o navegador de todo (tamén desde as apps recentes). Abrir a
+   app: sae na viaxe, coas paradas que xa pasaran. «Saír da viaxe», pechar e abrir: sae na portada.
+8. Na viaxe, co volume multimedia subido, ao chegar a 300 m da parada de baixada: óense tres pares de
+   pitidos. En Chrome para Android vibra tamén; en Firefox e no iPhone, non.
+9. No bus, tocar o punto azul: o mapa queda contigo no medio a cada posición. Arrastralo: queda
+   onde se deixou. «Parada actual»: vai á seguinte parada, no mapa e na lista, e non volve só.
 
 ## 2. A app instalada, sen o botón do navegador
 

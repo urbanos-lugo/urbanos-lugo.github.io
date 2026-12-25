@@ -304,6 +304,7 @@ export const es: Dict = {
     keepAwake: 'Mantener la pantalla encendida durante el viaje',
     keepAwakeCost: 'Gasta más batería.',
     onTrip: 'Viaje en curso',
+    currentStop: 'Parada actual',
   },
 
   faresContent: {

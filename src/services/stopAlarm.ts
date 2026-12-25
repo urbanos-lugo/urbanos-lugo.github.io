@@ -101,8 +101,9 @@ export function watchForStop(target: { lat: number; lng: number }, onApproach: (
   return { stop };
 }
 
-/** Ask once for system notifications. Declining is fine: the in-page banner, vibration and sound still fire. */
+/** Ask once for system notifications, and wake the sound, in the tap that sets an alert. Declining is fine: the in-page banner, vibration and sound still fire. */
 export async function requestNotificationPermission(): Promise<boolean> {
+  primeAlarm();
   if (typeof Notification === 'undefined') return false;
   if (Notification.permission === 'granted') return true;
   if (Notification.permission === 'denied') return false;
@@ -117,7 +118,8 @@ export async function requestNotificationPermission(): Promise<boolean> {
 export function notify(title: string, body: string): void {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
   const icon = `${import.meta.env?.BASE_URL ?? '/'}icon-192.png`;
-  const options = { body, tag: 'urbanos-lugo', badge: icon, icon };
+  // renotify: under the same tag, the second alert took the first one's place without a sound.
+  const options = { body, tag: 'urbanos-lugo', renotify: true, badge: icon, icon };
   try {
     new Notification(title, options);
   } catch {
@@ -126,31 +128,62 @@ export function notify(title: string, body: string): void {
   }
 }
 
-/** Vibrate and beep. Both best-effort: silent failure is fine, a missed stop is not. */
+/** One for the page, asleep between alarms: an awake one keeps the phone's audio running for nothing. */
+let audio: AudioContext | null = null;
+let ringing = 0;
+const audioContext = (): AudioContext | null => {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  return (audio ??= Ctx ? new Ctx() : null);
+};
+const sleep = () => {
+  if (!ringing) void audio?.suspend();
+};
+
+/** Called inside a tap, so the alarm can sound later without one: Safari never starts a context no tap has woken. */
+export function primeAlarm(): void {
+  try {
+    audioContext()?.resume().then(sleep, () => {});
+  } catch {
+    // no sound to be had; the banner and vibration still fire
+  }
+}
+
+/** When each beep starts, in seconds: three pairs, heard over a bus where one soft second was not, and
+    done before the three seconds past which a sound owes a way to stop it (WCAG 1.4.2). */
+const BEEPS = [0, 0.24, 0.95, 1.19, 1.9, 2.14];
+const BEEP_S = 0.18;
+
+/** Vibrate and beep. Both best-effort: silent failure is fine, a missed stop is not. Firefox and iPhones do not let a page vibrate. */
 export function ringAlarm(): void {
   try {
-    navigator.vibrate?.([300, 120, 300, 120, 500]);
+    navigator.vibrate?.([300, 120, 500, 200, 300, 120, 500, 200, 300, 120, 500]);
   } catch {
     // no vibration hardware
   }
   try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
+    const ctx = audioContext();
+    if (!ctx) return;
+    void ctx.resume().catch(() => {});
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + 0.05);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.1);
+    gain.gain.value = 0;
     gain.connect(ctx.destination);
     const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(880, ctx.currentTime);
-    osc.frequency.setValueAtTime(660, ctx.currentTime + 0.35);
-    osc.frequency.setValueAtTime(880, ctx.currentTime + 0.7);
+    // Square, not sine: its overtones are what a phone's small speaker plays loudest.
+    osc.type = 'square';
     osc.connect(gain);
-    osc.start();
-    osc.stop(ctx.currentTime + 1.2);
-    osc.onended = () => ctx.close();
+    const start = ctx.currentTime + 0.05;
+    BEEPS.forEach((after, i) => {
+      osc.frequency.setValueAtTime(i % 2 ? 1319 : 988, start + after);
+      gain.gain.setTargetAtTime(0.6, start + after, 0.005);
+      gain.gain.setTargetAtTime(0, start + after + BEEP_S, 0.01);
+    });
+    ringing++;
+    osc.onended = () => {
+      ringing--;
+      sleep();
+    };
+    osc.start(start);
+    osc.stop(start + BEEPS[BEEPS.length - 1] + BEEP_S + 0.1);
   } catch {
     // audio blocked until a user gesture; the banner and vibration still fire
   }

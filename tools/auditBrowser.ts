@@ -208,7 +208,7 @@ export interface Prepared {
 const PROMISED_KEYS = (() => {
   const privacy = readFileSync(new URL('../PRIVACY.md', import.meta.url), 'utf8');
   const table = (from: string, to: string) => [...privacy.slice(privacy.indexOf(from), privacy.indexOf(to)).matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1]);
-  const keys = { local: table('## Kept on your device', 'Two more are kept'), session: table('Two more are kept', '## Your location') };
+  const keys = { local: table('## Kept on your device', 'One more is kept'), session: table('One more is kept', '## Your location') };
   if (!keys.local.length || !keys.session.length) throw new Error('PRIVACY.md no longer has the two tables of keys this audit holds the page to');
   return keys;
 })();
@@ -2229,6 +2229,68 @@ export async function cityMap(browser: Browser, shot: (page: Session, name: stri
 }
 
 /**
+ * What the hand gets back (useTouchMotion.ts): a list thrown to its end stretches against it and is
+ * left at that very end, and what is pressed sinks. Not a list the page scrolls, nor the one under
+ * an open sheet, which its parts hold; and nothing at all with less motion asked for.
+ */
+export async function handAnswers(browser: Browser): Promise<Finding[]> {
+  const where = 'liñas, ata o final da lista';
+  const findings: Finding[] = [];
+  const say = (detail: string) => findings.push({ kind: 'motion', where, detail });
+  const page = await browser.newPage(true);
+  try {
+    await guard(page, () => 'quiet', () => {}, true);
+    // The animations a script makes, written down as they start: gone in a quarter of a second.
+    await page.onNewDocument(`(() => {
+      localStorage.setItem('urbanos-lugo-lang', 'gl');
+      window.__made = [];
+      const { animate } = Element.prototype;
+      Element.prototype.animate = function (frames, how) { window.__made.push({ press: 'scale' in frames, main: this.closest('main') === this.parentElement?.closest('main') && !this.closest('nav, [role=dialog]') }); return animate.call(this, frames, how); };
+    })()`);
+    await page.send('Emulation.setDeviceMetricsOverride', PHONE);
+    const made = async (doing: () => Promise<unknown>) => {
+      await page.evaluate('window.__made = []; 0');
+      await doing();
+      await sleep(900);
+      const all = await page.evaluate<{ press: boolean; main: boolean }[]>('window.__made');
+      return { stretched: all.filter((a) => !a.press && a.main).length, pressed: all.filter((a) => a.press).length };
+    };
+    const wheel = (deltaY: number) => async () => {
+      for (let i = 0; i < 12; i++) {
+        await page.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 195, y: 420, deltaX: 0, deltaY });
+        await sleep(20);
+      }
+    };
+    const short = () => page.evaluate<number>(`(() => { const m = document.querySelector('main'); return m.scrollHeight - m.clientHeight - m.scrollTop; })()`);
+    const press = (find: string) => page.evaluate(`${find}.click()`);
+    const filter = `[...document.querySelectorAll('button[aria-haspopup=dialog]')].find((b) => b.getClientRects().length && !b.closest('nav'))`;
+    for (const reduce of [false, true]) {
+      await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: reduce ? 'reduce' : 'no-preference' }] });
+      await page.goto(`${BASE}/linhas/`);
+      await page.waitFor(`document.querySelector('main').scrollHeight > document.querySelector('main').clientHeight + 200`, 15000);
+      await sleep(500);
+      const end = await made(wheel(400));
+      if (reduce) {
+        const tab = await made(() => press(filter));
+        if (end.stretched || tab.pressed) say('with less motion asked for, the list still stretches or a press still sinks');
+        continue;
+      }
+      if (!end.stretched) say('thrown to its end, the list did not stretch');
+      if ((await short()) > 1) say(`the list was left ${await short()} px short of its end`);
+      if (!(await made(wheel(-400))).stretched) say('thrown back to its start, the list did not stretch');
+      if ((await made(() => page.evaluate(`document.querySelector('main').scrollTo({ top: 1e6, behavior: 'smooth' })`))).stretched) say('a list the page scrolled by itself stretched too');
+      await page.evaluate(`document.querySelector('main').scrollTo(0, 200)`);
+      if (!(await made(() => press(filter))).pressed) say('a button pressed did not sink');
+      if (!(await page.evaluate<boolean>(`!!document.querySelector('[aria-modal=true]')`))) say('the filter’s sheet did not open, so the list under it was not tried');
+      else if ((await made(wheel(400))).stretched) say('the list under an open sheet stretched, and took the sheet along');
+    }
+    return findings;
+  } finally {
+    await page.close();
+  }
+}
+
+/**
  * A map behind another tab left as it was. Hidden, its box measures nothing, and the renderer took
  * that for 400×300: the picture was wiped and drawn again in front of the reader on every way back
  * to Ruta or Mapa. The canvas keeps its size while hidden, nothing wipes it, and it is the same one.
@@ -2342,6 +2404,107 @@ async function heldBoard(browser: Browser): Promise<Finding[]> {
     if (held !== before) return [{ kind: 'flow', where, detail: `with a finger on the board, the rows changed under it when the board was read again: "${before.slice(0, 80)}" became "${held.slice(0, 80)}"` }];
     if (after === before) return [{ kind: 'reach', where, detail: 'twenty minutes on, the finger lifted, the board had not changed, so the hold was not tested' }];
     return [];
+  } finally {
+    await page.close();
+  }
+}
+
+/**
+ * A ride opened again: the browser closed on the bus and the app opened from its icon, a new tab
+ * at the bare address. It has to open on the ride, and on the home once the ride is long over.
+ * And on its map, with a GPS that moves: the button and a tap on the reader's own dot hold the
+ * map on them at every fix, and «Parada actual» goes to the stop and is not pulled back by the
+ * next fix, as any look away from the reader was.
+ */
+export async function rideTakenUp(browser: Browser, shot: (page: Session, name: string) => Promise<void> = async () => {}): Promise<Finding[]> {
+  const where = 'a viaxe, aberta outra vez';
+  const findings: Finding[] = [];
+  const say = (detail: string) => findings.push({ kind: 'flow', where, detail });
+  const [{ planTrips }, { packTrip, startTrip, confirmBoarded }] = await Promise.all([import('../src/utils/planner'), import('../src/utils/tripProgress')]);
+  const now = new Date(DAY);
+  const [from, to] = ['Rda. Muralla 56', 'HULA'].map((name) => BUS_STOPS.find((s) => s.name.startsWith(name))!);
+  const plan = planTrips(from.name, to.name, { now }).find((p) => p.segments.some((s) => s.type === 'bus'));
+  const leg = plan?.segments.find((s) => s.type === 'bus');
+  const ids = leg?.line?.directions.find((d) => d.id === leg.directionId)?.stops ?? [];
+  const [first, second, third] = ids.slice(ids.indexOf(leg?.fromStop?.id ?? ''), -1).map((id) => BUS_STOPS.find((s) => s.id === id)!);
+  if (!plan || !leg || !third) return [{ kind: 'reach', where, detail: 'no ride of three stops to follow' }];
+  const packed = packTrip(confirmBoarded(startTrip(plan, from, to, now), null));
+
+  const { page } = await worker(browser);
+  const until = (what: string, ms = 5000) => page.waitFor(what, ms).then(() => true, () => false);
+  const open = (clock: number) => page.goto(`${BASE}/#audit=${encodeURIComponent(JSON.stringify({ clock, stored: { 'urbanos-lugo-lang': 'gl', 'urbanos-lugo-trip': packed }, geo: 'granted', at: [first.lat, first.lng] } satisfies Prepared))}`);
+  const button = (label: string) => `[...document.querySelectorAll('main button')].find((b) => b.getClientRects().length && !b.disabled && (b.getAttribute('aria-label') ?? b.textContent).trim() === ${JSON.stringify(label)})`;
+  const map = `[...document.querySelectorAll('main .maplibregl-map')].find((m) => m.getClientRects().length)`;
+  type At = { lat: number; lng: number };
+  /** Metres from the middle of the map to a point. */
+  const away = async ({ lat, lng }: At) => {
+    const [x, y] = (await page.evaluate<string>(`${map}.dataset.view`)).split(',').map(Number);
+    return Math.hypot((x - lng) * 111_320 * Math.cos((lat * Math.PI) / 180), (y - lat) * 111_320);
+  };
+  const fix = async ({ lat, lng }: At) => {
+    await page.evaluate(`window.__fix(${lat}, ${lng})`);
+    await sleep(700);
+  };
+  const between = (a: At, b: At, k: number): At => ({ lat: a.lat + (b.lat - a.lat) * k, lng: a.lng + (b.lng - a.lng) * k });
+  const tap = async (x: number, y: number) => {
+    await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await sleep(900);
+  };
+  const press = async (label: string) => {
+    const at = await page.evaluate<{ x: number; y: number } | null>(`(() => { const b = ${button(label)}; if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    if (!at) return false;
+    await tap(at.x, at.y);
+    return true;
+  };
+  try {
+    // A GPS the sequence moves, in place of the one fix the states give.
+    await page.onNewDocument(`navigator.geolocation.watchPosition = (ok) => { window.__auditGeo++; window.__fix = (latitude, longitude) => ok({ coords: { latitude, longitude, accuracy: 10 }, timestamp: Date.now() }); return 1; };`);
+    await page.send('Emulation.setDeviceMetricsOverride', PHONE);
+    await page.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    await open(DAY);
+    if (!(await until(`document.querySelector('main ol') && location.pathname.endsWith('/ruta/')`, 15000))) return [{ kind: 'flow', where, detail: 'the app opened again during a ride did not open on it' }];
+    if (!(await until(`(${map})?.dataset.idle && window.__fix`, 20000))) return [{ kind: 'reach', where, detail: 'the ride’s map never drew' }];
+    await fix(between(first, second, 0.2));
+    await shot(page, 'opened');
+
+    if (!(await press(gl.map.myLocation))) return [{ kind: 'reach', where, detail: 'no button on the ride’s map to go to the rider' }];
+    for (const k of [0.4, 0.6]) {
+      const at = between(first, second, k);
+      await fix(at);
+      if ((await away(at)) > 5) say(`held on the rider, the map is ${Math.round(await away(at))} m from the last fix`);
+    }
+    await shot(page, 'held');
+
+    // Past the second stop, the third is the one to go to.
+    await fix(second);
+    if (!(await press(gl.companion.currentStop))) say('no «Parada actual» on the bus');
+    else {
+      if ((await away(third)) > 5) say(`«Parada actual» left the map ${Math.round(await away(third))} m from the next stop`);
+      // Back where the ride began, far enough off the map for the reader's dot to have pulled it back.
+      await fix(first);
+      if ((await away(third)) > 5) say('the next fix took the map back from the stop the reader had gone to');
+      const seen = await page.evaluate<boolean>(`(() => { const row = document.querySelector('main ol [aria-current=step]').getBoundingClientRect(), bar = document.querySelector('.trip-bar').getBoundingClientRect(); return row.bottom <= bar.top + 1 && row.top >= 0; })()`);
+      if (!seen) say('«Parada actual» did not bring the stop’s row into sight');
+      await shot(page, 'stop');
+    }
+
+    // On the dot itself, near enough the middle to be on the screen.
+    const near = between(second, third, 0.95);
+    await fix(near);
+    const dot = await page.evaluate<{ x: number; y: number }>(`(() => { const r = (${map}).querySelector('.map-reader-dot').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    await tap(dot.x, dot.y);
+    if (!(await page.evaluate<boolean>(`!!${button(gl.map.stopFollowing)}`))) say('a tap on the reader’s own dot did not take hold of the map');
+    const past = between(second, third, 0.6);
+    await fix(past);
+    if ((await away(past)) > 5) say(`held by a tap on the dot, the map is ${Math.round(await away(past))} m from the last fix`);
+
+    // The same tab store, six hours on: over, and off the device.
+    await page.goto('about:blank');
+    await open(DAY + 6 * 3_600_000);
+    if (!(await until(`document.querySelector('nav') && localStorage.getItem('urbanos-lugo-trip') === null`, 15000))) say('a ride six hours over was still kept on the device');
+    else if (await page.evaluate<boolean>(`location.pathname.endsWith('/ruta/')`)) say('the app opened on a ride six hours over');
+    return findings;
   } finally {
     await page.close();
   }
@@ -2552,7 +2715,9 @@ if (process.argv[1] && /auditBrowser\.ts$/.test(process.argv[1])) {
       await sequence('site data refused', () => siteDataRefused());
       await sequence('the bottom bar where the screen ends, with the page itself scrolled', () => pinnedBar(browser));
       await sequence('a stop’s rows held still under a finger while the board is read again', () => heldBoard(browser));
+      await sequence('the ride: taken up again in a new tab, its map held on the rider, and gone once it is over', () => rideTakenUp(browser));
       await sequence('map: none built behind the planner while a field is in use', () => fieldBeforeMap(browser));
+      await sequence('motion: a list thrown to its end, a button pressed, and neither with less motion', () => handAnswers(browser));
       await sequence('map: left as it was behind another tab', () => hiddenMapKept(browser));
       await sequence('map: beside the planner’s form, with a mouse', () => cityMap(browser));
       await sequence('map: there on a second visit', () => mapOnReturn(browser));

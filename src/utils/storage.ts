@@ -15,8 +15,7 @@ type Store = 'local' | 'session';
 /**
  * Every key this app keeps in the browser, and the store that keeps it. PRIVACY.md has a
  * row for each under that store, and tools/test.ts holds the two to each other. A key that
- * is not here does not compile, and the store is read from here rather than passed: the
- * trip lives in sessionStorage, and dies with the tab, because this table says so.
+ * is not here does not compile, and the store is read from here rather than passed.
  */
 export const STORAGE_KEYS = {
   urbanos_lugo_fav_stops: 'local',
@@ -30,7 +29,7 @@ export const STORAGE_KEYS = {
   'urbanos-lugo-feedback-seen': 'local',
   'urbanos-lugo-night-banner-off': 'local',
   'urbanos-lugo-watch-lead': 'local',
-  'urbanos-lugo-trip': 'session',
+  'urbanos-lugo-trip': 'local',
   'urbanos-lugo-reloaded-for': 'session',
 } as const satisfies Record<string, Store>;
 

@@ -18,6 +18,7 @@ import { useKeyboardFit } from './hooks/useKeyboardFit';
 import { AppBars } from './components/AppBars';
 import { SideNav } from './components/SideNav';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { useTouchMotion } from './hooks/useTouchMotion';
 import { useTripCompanion } from './hooks/useTripCompanion';
 import { useFavourites, useRecentRoutes, useRecentStops } from './hooks/useStoredList';
 import type { Used } from './utils/places';
@@ -76,7 +77,10 @@ export default function App() {
     setStartTab(tab);
     writeString(START_KEY, tab === 'stops' ? null : tab);
   };
-  const [screen, go, popped] = useTabRoute(start, lang, mainRef);
+  /** The ride in progress, above the tabs: it goes on whatever screen the reader looks at, and the app opens on it. */
+  const companion = useTripCompanion(lang);
+  useTouchMotion();
+  const [screen, go, popped] = useTabRoute(start, lang, mainRef, companion.trip !== null);
   const activeTab = screen.tab;
   /** What was last open on each tab, so the bar goes back to it, as the stops tab always did with its board. */
   const lastOn = useRef<Partial<Record<Tab, Screen>>>({});
@@ -211,8 +215,6 @@ export default function App() {
   const noticeChanges = useMemo(() => readNoticeChanges(operatorNotices, now), [alerts.data, alerts.snapshotAt, now]);
   // A festival night the notice extends: the timetable says nothing runs, and the banner must not.
   const runningTonight = isOutOfService ? (changesNow(noticeChanges, now)?.lines ?? []).filter((change) => runsAt(change, now)) : [];
-  /** The ride in progress, above the tabs: it goes on whatever screen the reader looks at. */
-  const companion = useTripCompanion(lang);
 
   // Each copy of index.html ships its language's head; once the app knows who is reading, the
   // page and the tab title say so, from the same table, because a search engine takes the
@@ -313,8 +315,11 @@ export default function App() {
 
   // The ride is above the tabs, and the planner's entries under it are no screens any more: back
   // from the ride goes to wherever the reader was before the planner, not onto the ride again.
+  // Gone to by the tab, the planner is the ride, and its entry says so: a way back to it is one.
   useEffect(() => {
-    if (popped && companion.trip && activeTab === 'plan' && !screen.ride) window.history.back();
+    if (!companion.trip || activeTab !== 'plan' || screen.ride) return;
+    if (popped) window.history.back();
+    else go({ ...screen, ride: true }, true);
   }, [screen, popped]);
 
   // A board puts its own controls beside a round 🔍; the lines' list, its own field in the dock

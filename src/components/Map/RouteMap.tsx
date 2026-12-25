@@ -5,6 +5,7 @@ import { useT } from '../../i18n';
 import { useDialog } from '../../hooks/useDialog';
 import { CloseButton, Notice } from '../ui/controls';
 import { useFollowMe } from './useFollowMe';
+import { STREET_ZOOM, useHold } from './useHold';
 import { escapeHtml } from '../../utils/html';
 import { BusStop, RoutePlanResult, TripSegment } from '../../types';
 import { LUGO_CENTER, stopById } from '../../data/transitData';
@@ -14,7 +15,7 @@ import { useIsDark } from '../../hooks/useIsDark';
 import { useMapLibre } from '../../hooks/useMapLibre';
 import { DRAW, mapColors, stopDotPaint } from './palette';
 import { readerMark, type ReaderMark } from './reader';
-import { claim, dropLayers, fingerReach, hoverLabels, isClaimed, placeLayer, setSource } from './mapLayers';
+import { claim, drawnSize, dropLayers, fingerReach, hoverLabels, isClaimed, placeLayer, setSource } from './mapLayers';
 import { MapUnavailable } from './MapUnavailable';
 import { stopNamesLayer } from './StopNames';
 import { giveWay } from './nameLayout';
@@ -33,8 +34,10 @@ interface RouteMapProps {
   destination?: Place;
   /** Index of the leg being made right now (trip companion): drawn in full and framed, the rest faint. */
   focusSegment?: number;
-  /** The reader's own position, drawn and kept in view (trip companion). Left out, the map has a button that finds the reader instead. */
+  /** The reader's own position, drawn and kept in view (trip companion). Left out, the map finds the reader itself, when asked. */
   position?: { lat: number; lng: number } | null;
+  /** A point to go to and stay on (trip companion): a new object each time it is asked for. */
+  goTo?: { lat: number; lng: number } | null;
   /** A stop tapped on the map, its dot, its name or its boarding pin. */
   onSelectStop?: (stop: BusStop) => void;
   className?: string;
@@ -65,7 +68,7 @@ const collection = <T extends GeoJSON.Feature>(features: T[]): GeoJSON.FeatureCo
  * a straight dashed hint where it did not), each bus leg in its line colour sliced from that
  * direction's real road geometry between the two stops it rides.
  */
-export function RouteMap({ plan, origin, destination, walkPaths = {}, focusSegment, position, onSelectStop, className }: RouteMapProps) {
+export function RouteMap({ plan, origin, destination, walkPaths = {}, focusSegment, position, goTo, onSelectStop, className }: RouteMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const t = useT();
   const colors = mapColors(useIsDark());
@@ -90,18 +93,22 @@ export function RouteMap({ plan, origin, destination, walkPaths = {}, focusSegme
     onSelectStop?.(stop);
   };
   // Where the reader is, found as the network map finds it; the companion passes its own fix.
-  const follow = useFollowMe(map, styled, colors, () => {});
+  const hold = useHold(map);
+  const follow = useFollowMe(map, styled, colors, () => {}, hold);
 
   // A new size is a new frame for the trip: grown, it stayed the size of the card in the middle of the screen.
   useEffect(() => {
     if (!map) return;
     map.resize();
-    if (shownRef.current) fitTrip(map, shownRef.current, FIT_NOW);
+    if (shownRef.current && hold.mode() !== 'held') fitTrip(map, shownRef.current, FIT_NOW);
   }, [map, full]);
 
   useEffect(() => {
     if (!map) return;
     const refit = () => {
+      // On board the map changes size with every line the answer under it gains: held on the
+      // reader, or left somewhere by them, it stays there.
+      if (hold.mode() !== 'view') return;
       // Only when the trip has actually fallen off the map: a reader who zoomed in keeps their view.
       const want = shownRef.current;
       const view = map.getBounds();
@@ -329,7 +336,11 @@ export function RouteMap({ plan, origin, destination, walkPaths = {}, focusSegme
 
     if (!bounds.isEmpty()) {
       shownRef.current = bounds;
-      fitTrip(map, bounds, framed.current === map ? FIT : FIT_NOW);
+      // The next leg of a ride leaves a map held on the reader with them.
+      if (position === undefined || hold.mode() !== 'held') {
+        fitTrip(map, bounds, framed.current === map ? FIT : FIT_NOW);
+        hold.set('view');
+      }
       framed.current = map;
     }
     return () => {
@@ -362,21 +373,38 @@ export function RouteMap({ plan, origin, destination, walkPaths = {}, focusSegme
   }, [map, styled, colors]);
   useEffect(() => {
     const reader = readerRef.current;
-    if (!map || !reader) return;
-    if (!position) return reader.hide();
+    // Left out, the dot and its hold are useFollowMe's.
+    if (!map || !reader || position === undefined) return;
+    if (!position) {
+      hold.moved(null);
+      return reader.hide();
+    }
+    const at: [number, number] = [position.lng, position.lat];
     reader.place([position.lat, position.lng], 0);
+    if (!hold.moved(at)) return;
     // Leaflet's panInside: the least move that brings the dot inside the margin.
-    const p = map.project([position.lng, position.lat]);
-    const { clientWidth: w, clientHeight: h } = map.getContainer();
+    const p = map.project(at);
+    const { w, h } = drawnSize(map);
     const pad = DRAW.fit.follow;
     const dx = p.x < pad ? p.x - pad : p.x > w - pad ? p.x - (w - pad) : 0;
     const dy = p.y < pad ? p.y - pad : p.y > h - pad ? p.y - (h - pad) : 0;
     if (dx || dy) map.panBy([dx, dy]);
   }, [map, styled, colors, position?.lat, position?.lng]);
+  // Let go of first, or the next fix, a second later, took the map back to the reader.
+  useEffect(() => {
+    if (!map || !goTo) return;
+    hold.set('free');
+    map.easeTo({ center: [goTo.lng, goTo.lat], zoom: Math.max(map.getZoom(), STREET_ZOOM) });
+  }, [map, goTo]);
 
   if (unavailable) return <MapUnavailable className={className} />;
   const sizeLabel = full ? t.planner.shrinkMap : t.planner.enlargeMap;
   const LocateIcon = follow.isTurning ? Navigation2 : LocateFixed;
+  // On board the position is already there: the button only holds the map on it, or lets it be.
+  const locate =
+    position === undefined
+      ? { press: follow.toggle, waiting: follow.isLocating, on: follow.isFollowing && hold.held, label: follow.label }
+      : { press: () => (hold.held ? hold.set('view') : hold.take()), waiting: !position, on: hold.held, label: hold.held ? t.map.stopFollowing : t.map.myLocation };
   return (
     <div
       ref={frameRef}
@@ -388,33 +416,29 @@ export function RouteMap({ plan, origin, destination, walkPaths = {}, focusSegme
       {/* First, so the focus lands on it when the map takes the screen. Below lg low on the left, over the
           locate button: the map sits at the top of the phone above the answer's sheet and the ride's, and
           its top corner was a stretch for the thumb. */}
-      <button type="button" onClick={() => setFull(!full)} aria-label={sizeLabel} title={sizeLabel} className={`absolute left-3 z-map-float flex size-12 items-center justify-center map-glass text-ink-2 shadow-float lg:left-auto lg:right-3 lg:top-3 ${position === undefined ? 'bottom-20' : 'bottom-5'} lg:bottom-auto`}>
+      <button type="button" onClick={() => setFull(!full)} aria-label={sizeLabel} title={sizeLabel} className="absolute bottom-20 left-3 z-map-float flex size-12 items-center justify-center map-glass text-ink-2 shadow-float lg:bottom-auto lg:left-auto lg:right-3 lg:top-3">
         {full ? <Minimize2 className="h-5 w-5" aria-hidden="true" /> : <Maximize2 className="h-5 w-5" aria-hidden="true" />}
       </button>
       <div ref={containerRef} className="size-full" />
-      {position === undefined && (
-        <>
-          {follow.error && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-20 z-map-alert px-3">
-              <Notice role="alert" className="pointer-events-auto flex items-center gap-1 py-1 pr-1 shadow-raised">
-                <span className="min-w-0 flex-1">{follow.error}</span>
-                <CloseButton label={t.map.closePopup} onClick={() => follow.setError(null)} />
-              </Notice>
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={follow.toggle}
-            disabled={follow.isLocating}
-            aria-pressed={follow.isFollowing}
-            aria-label={follow.label}
-            title={follow.label}
-            className={`absolute bottom-5 left-3 z-map-float flex size-12 items-center justify-center map-glass shadow-float disabled:opacity-disabled ${follow.isFollowing ? 'border-accent text-accent' : 'text-ink-2'}`}
-          >
-            <LocateIcon className="h-5 w-5" aria-hidden="true" />
-          </button>
-        </>
+      {follow.error && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-20 z-map-alert px-3">
+          <Notice role="alert" className="pointer-events-auto flex items-center gap-1 py-1 pr-1 shadow-raised">
+            <span className="min-w-0 flex-1">{follow.error}</span>
+            <CloseButton label={t.map.closePopup} onClick={() => follow.setError(null)} />
+          </Notice>
+        </div>
       )}
+      <button
+        type="button"
+        onClick={locate.press}
+        disabled={locate.waiting}
+        aria-pressed={locate.on}
+        aria-label={locate.label}
+        title={locate.label}
+        className={`absolute bottom-5 left-3 z-map-float flex size-12 items-center justify-center map-glass shadow-float disabled:opacity-disabled ${locate.on ? 'border-accent text-accent' : 'text-ink-2'}`}
+      >
+        <LocateIcon className="h-5 w-5" aria-hidden="true" />
+      </button>
     </div>
   );
 }

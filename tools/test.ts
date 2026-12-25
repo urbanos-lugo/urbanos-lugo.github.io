@@ -37,7 +37,7 @@ import { asAddress, findDoor, type AddressStreet } from '../src/utils/addresses'
 import { parishOf, sameStreet, tidyName as tidyStreet } from './importAddresses';
 import { LANGS, translations } from '../src/i18n';
 import type { RoutePlanResult, ServiceAlert, TripSegment } from '../src/types';
-import { tripProgress, rememberPassed, AT_STOP_RADIUS_M, MISSED_AFTER_MIN, BOARDING_SOON_MIN, boardingIsNow, startTrip, advanceTrip, tripPhase, currentLeg, legTimes, shouldAskIfMissed, confirmBoarded, missedBus, packTrip, unpackTrip } from '../src/utils/tripProgress';
+import { tripProgress, rememberPassed, AT_STOP_RADIUS_M, MISSED_AFTER_MIN, BOARDING_SOON_MIN, boardingIsNow, startTrip, advanceTrip, tripPhase, currentLeg, legTimes, shouldAskIfMissed, confirmBoarded, missedBus, packTrip, unpackTrip, TRIP_KEPT_MIN } from '../src/utils/tripProgress';
 import { ALARM_RADIUS_M, notify, subscribePosition, watchForStop } from '../src/services/stopAlarm';
 import { poleCode, FARES, linesByNumber } from '../src/data/transitData';
 import { STALE_AFTER_MS, isSnapshotStale } from '../src/utils/snapshotAge';
@@ -1691,24 +1691,49 @@ ok('"Vou nesta" rises to the top in the ten minutes before the bus, and a fix ca
 });
 
 ok('a trip survives a reload with its lines put back by id, and refuses one it cannot rebuild', () => {
-  // The trip lives in sessionStorage so a locked phone does not end it; lines travel as ids
+  // The trip is kept on the device so a locked phone does not end it; lines travel as ids
   // and a copy naming a line the dataset no longer has is dropped, not half-rebuilt.
   const now = new Date(2026, 8, 8, 9, 0, 0);
   const plan = planTrips('Fonte dos Ranchos', 'Hospital Lucus Augusti (HULA)', { now })[0];
   assert(plan, 'no plan to follow');
-  const state = { ...startTrip(plan, { name: 'A', lat: 43, lng: -7.5 }, null), seen: ['s1'], boardedLeg: 1 };
+  const state = { ...startTrip(plan, { name: 'A', lat: 43, lng: -7.5 }, null, now), seen: ['s1'], boardedLeg: 1 };
 
   const text = packTrip(state);
   assert(!/"directions"/.test(text), 'the copy carries whole lines, not ids');
-  const back = unpackTrip(text);
+  const back = unpackTrip(text, now);
   assert(back, 'the copy could not be read back');
   assert(back.plan.segments.every((seg, i) => (seg.line?.id ?? null) === (plan.segments[i].line?.id ?? null)), 'lines did not come back by id');
   assert(back.plan.arrivalTime === plan.arrivalTime && back.seen[0] === 's1' && back.boardedLeg === 1, 'state lost on the way back');
   assert(back.origin?.name === 'A', 'the origin was lost');
 
-  assert(unpackTrip('not json') === null, 'garbage came back as a trip');
-  assert(unpackTrip(null) === null, 'nothing came back as a trip');
-  assert(unpackTrip(text.replace(/"lineId":"[^"]+"/, '"lineId":"gone"')) === null, 'a line the dataset lacks was rebuilt');
+  assert(unpackTrip('not json', now) === null, 'garbage came back as a trip');
+  assert(unpackTrip(null, now) === null, 'nothing came back as a trip');
+  assert(unpackTrip(text.replace(/"lineId":"[^"]+"/, '"lineId":"gone"'), now) === null, 'a line the dataset lacks was rebuilt');
+});
+
+ok('a ride is taken up again after the browser was closed, and is gone once it is over', () => {
+  // Kept with the tab, closing the browser on the bus lost the ride, and the planner offers no
+  // bus that has already left. Kept on the device, a ride nobody left would open the app that
+  // evening and stay as a record of where somebody went, so it ends by itself.
+  const now = new Date(2026, 8, 8, 9, 0, 0);
+  const plan = planTrips('Fonte dos Ranchos', 'Hospital Lucus Augusti (HULA)', { now })[0];
+  assert(plan, 'no plan to follow');
+  const at = (minutes: number) => new Date(2026, 8, 8, 0, Math.round(minutes), 0);
+  const arrives = parseTimeToMinutes(plan.arrivalTime);
+  const kept = packTrip(startTrip(plan, null, null, now));
+  assert(unpackTrip(kept, at(arrives)), 'the ride was gone when its bus was due to arrive');
+  assert(unpackTrip(kept, at(arrives + TRIP_KEPT_MIN - 2)), 'a bus running late lost its rider the ride');
+  assert(unpackTrip(kept, at(arrives + TRIP_KEPT_MIN + 2)) === null, 'the ride came back after it was over');
+
+  // "Vou nesta" on a bus the timetable says has left, which is running late, starts now.
+  const late = at(arrives + 90);
+  assert(unpackTrip(packTrip(startTrip(plan, null, null, late)), new Date(late.getTime() + plan.durationMinutes * 60_000)), 'a ride started late was over before it began');
+
+  // The next bus, after a missed one, takes the end with it.
+  const leg = plan.segments.findIndex((seg) => seg.type === 'bus');
+  const missedAt = at(legTimes(startTrip(plan, null, null, now), leg).departureMinutes + MISSED_AFTER_MIN);
+  const next = missedBus(startTrip(plan, null, null, now), null, missedAt, 'gl');
+  assert(!next.replacement!.none && unpackTrip(packTrip(next), at(next.replacement!.departureMinutes + plan.durationMinutes)), 'the ride on the next bus ended by the time of the missed one');
 });
 
 await okAsync('the one position watch serves every listener, and a late one gets the last fix', async () => {
@@ -2828,7 +2853,7 @@ ok('the first screen shows only where the app is about to draw it', () => {
   // words the app swaps a second and a half later. So the script has to agree with pickLang.
   const loaded: ((event: { fontfaces: { family: string }[] }) => void)[] = [];
   const attributes = new Map<string, string>();
-  const run = (page: { lang: string; search?: string; local?: Record<string, string>; session?: Record<string, string>; browser?: string }) => {
+  const run = (page: { lang: string; search?: string; local?: Record<string, string>; browser?: string }) => {
     attributes.clear();
     loaded.length = 0;
     const store = (held: Record<string, string> = {}) => ({ getItem: (key: string) => held[key] ?? null });
@@ -2836,7 +2861,7 @@ ok('the first screen shows only where the app is about to draw it', () => {
     const fonts = { addEventListener: (type: string, handler: (typeof loaded)[number]) => type === 'loadingdone' && loaded.push(handler) };
     runInContext(
       THEME_INIT_SOURCE,
-      createContext({ document: { documentElement: root, fonts }, localStorage: store(page.local), sessionStorage: store(page.session), location: { search: page.search ?? '' }, navigator: { language: page.browser ?? '' }, window: { matchMedia: () => ({ matches: true }) } }),
+      createContext({ document: { documentElement: root, fonts }, localStorage: store(page.local), location: { search: page.search ?? '' }, navigator: { language: page.browser ?? '' }, window: { matchMedia: () => ({ matches: true }) } }),
     );
     return attributes.has('data-first-screen');
   };
@@ -2854,7 +2879,7 @@ ok('the first screen shows only where the app is about to draw it', () => {
     assert(run({ lang: 'es', local: { [key]: '[]' } }), `an empty ${key} hides the first screen`);
   }
   assert(!run({ lang: 'es', local: { 'urbanos-lugo-start': 'lines' } }), 'a reader who starts on another tab gets the stops home');
-  assert(!run({ lang: 'es', session: { 'urbanos-lugo-trip': '{}' } }), 'a reader on a trip gets the stops home');
+  assert(!run({ lang: 'es', local: { 'urbanos-lugo-trip': '{}' } }), 'a reader on a trip gets the stops home');
   assert(!run({ lang: 'es', search: '?parada=1' }), 'a QR link, which opens a board, gets the stops home');
   // Painted in the fallback face, its paragraph came out a hair smaller than React's, and React's
   // became a new, later LCP: it is shown when the text face has loaded, and not for another face.

@@ -53,6 +53,15 @@ export const claim = (e: MapMouseEvent | MouseEvent): void => {
 };
 export const isClaimed = (e: MapMouseEvent): boolean => !!(e.originalEvent as ClaimedEvent)._stopClaimed;
 
+/**
+ * The view as last drawn. Its box measures nothing behind another tab, where every fix was past an
+ * edge: the map travelled to each one, drawing without pause through a ride nobody saw it in.
+ */
+export function drawnSize(map: MapLibre): { w: number; h: number } {
+  const { width, height } = map.getCanvas().style;
+  return { w: parseFloat(width), h: parseFloat(height) };
+}
+
 /** How far past its edge a dot or a line answers: a finger's reach on a touch screen, none for a mouse. */
 export const fingerReach = (): number => (window.matchMedia('(pointer: coarse)').matches ? DRAW.touchReach : 0);
 

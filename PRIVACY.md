@@ -11,7 +11,7 @@ form one from.
 
 ## Kept on your device, and only there
 
-Eleven things are saved in your browser's `localStorage`. They never leave it: nothing in
+Twelve things are saved in your browser's `localStorage`. They never leave it: nothing in
 this project reads them and sends them anywhere.
 
 | Key | What it holds |
@@ -27,6 +27,7 @@ this project reads them and sends them anywhere.
 | `urbanos-lugo-feedback-seen` | whether you dismissed or used the home screen feedback prompt |
 | `urbanos-lugo-night-banner-off` | that you closed the night-time "no service" banner, so it does not come back until you show it again in "Axustes" |
 | `urbanos-lugo-watch-lead` | how many minutes before a bus its bell rings, if you chose 3 or 10 rather than 5 |
+| `urbanos-lugo-trip` | the trip you are on, if you pressed "Vou nesta": its stops, lines and times, where it starts and ends, and which stops you have passed |
 
 One of those is not like the others. A stop id means nothing without the dataset it
 indexes into, but `urbanos-lugo-recent-routes` holds the words you typed — and if you
@@ -47,18 +48,20 @@ removes all four at once: the stars, the recent stops and the trips. The button 
 (language, theme, text size, the screen it opens on, the bell, the banner) stay, and each
 is changed on the same screen.
 
-Two more are kept in `sessionStorage`, which is different: it survives a reload and is
+The trip is the one thing here that says where you are going and when, so it is not kept as
+a record. It is written when you press "Vou nesta", so that locking the phone on the bus or
+closing the browser does not lose the ride: open the app again and it is still on. It is
+removed when you press "Saír da viaxe" or "Cheguei", and a ride you never left counts as
+over an hour after its timetable says you arrive: the next time the app opens, it is erased.
+Until the app opens again it stays on the device. It used to go when the tab closed; since
+December 2026 it does not, because that is exactly when a rider wants it back.
+
+One more is kept in `sessionStorage`, which is different: it survives a reload and is
 gone when the tab closes.
 
 | Key | What it holds |
 | :--- | :--- |
-| `urbanos-lugo-trip` | the trip you are on, if you pressed "Vou nesta": its stops, lines and times, and which stops you have passed |
 | `urbanos-lugo-reloaded-for` | the address of the page, written only when the page reloaded itself once because a deploy had renamed a file it needed, so it does not do so twice |
-
-The first is there so that locking your phone on the bus does not end the mode. It is written
-when you start a trip, removed when you press "Saír da viaxe", and — because it is
-`sessionStorage` and not `localStorage` — not left on the device afterwards as a record
-of where you went and when.
 
 Clearing your browser's site data removes all of it. There is no copy anywhere else.
 
@@ -79,7 +82,8 @@ sound. The difference is how long it runs — the map until you press the button
 alarm until it rings or you turn it off (it carries on while other stops are read, and is not set at all if you are already within its radius), the ride until you
 say you have finished — and in every
 case it runs only while the page is open, because a web page cannot wake itself in the
-background.
+background. Open the app again during a ride and the ride goes on, position included,
+without asking you to press "Vou nesta" a second time.
 
 Your position is used in the browser to sort stops by distance and to draw a marker. It
 is **not** sent to this project's server, because there is nothing to send it to: the

@@ -370,6 +370,7 @@ export const gl = {
     keepAwake: 'Manter a pantalla acesa durante a viaxe',
     keepAwakeCost: 'Gasta máis batería.',
     onTrip: 'Viaxe en curso',
+    currentStop: 'Parada actual',
   },
 
   faresContent: {

@@ -315,6 +315,7 @@ export const en: Dict = {
     keepAwake: 'Keep the screen on during the trip',
     keepAwakeCost: 'Uses more battery.',
     onTrip: 'Trip in progress',
+    currentStop: 'Current stop',
   },
 
   faresContent: {

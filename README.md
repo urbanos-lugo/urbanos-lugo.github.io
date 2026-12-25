@@ -181,7 +181,9 @@ Antes, os dous se apagaban sen dicilo ao abrir outra parada, e ese aviso posto n
 poste soaba ao momento co «Prepárate para baixar».
 
 Ambos usan vibración, son e notificación do sistema se a concedes; nun teléfono, onde a
-páxina non pode facela, amósaa o *service worker*, e tocala abre a app. Funcionan só coa
+páxina non pode facela, amósaa o *service worker*, e tocala abre a app. O son son tres pares de
+pitidos en menos de tres segundos, co volume multimedia. A vibración depende do navegador: Chrome en
+Android vibra; Firefox ten esa función apagada e o iPhone non a ten, e alí quedan o son e a notificación. Funcionan só coa
 pantalla aberta: unha páxina web non pode espertarse en segundo plano, e a interface dío
 en lugar de dar a entender o contrario. O segundo é tamén o que soa na pantalla
 [«Vou nesta»](#vou-nesta-a-pantalla-para-a-viaxe) do planificador: a mesma alarma, chamada
@@ -325,7 +327,8 @@ só afirma «estás aquí» coa mesma seguridade viñese do GPS na rúa ou do wi
 edificio, onde pode errar centos de metros: a mesma clase de afirmación que esta app se
 nega a facer coas horas. E o mapa centra no primeiro arreglo e despois queda onde o
 deixes —un que se recentra cada poucos segundos non se pode mover, e movelo é como miras
-a parada á que vas—, agás cando o punto se ía saír da vista.
+a parada á que vas—, agás cando o punto se ía saír da vista. O mapa do traxecto é a excepción:
+segue contigo no medio ata que o moves ([«Vou nesta»](#vou-nesta-a-pantalla-para-a-viaxe)).
 
 **E cara a onde miras.** Nun teléfono con compás, o punto leva un abano que xira coa
 brúxula: di que lado da rúa tes diante antes de dar un paso, que o punto só non dicía. O
@@ -564,8 +567,9 @@ o mapa» báixaa, e ao pé van «Vou nesta» e, pequena, a ligazón para compart
 pregunta respondida e «Cambiar orixe ou destino», que volve á folla dos campos; para volver á
 resposta están «Calcular ruta» e o atrás. Nun ordenador o mapa é unha tarxeta, e o
 botón da esquina dálle toda a pantalla, co traxecto encadrado de novo; o xesto de volver
-ou Escape devolven a tarxeta antes de saír da resposta. Leva **«A miña localización»**, o
-mesmo do mapa da rede, para saber onde estás respecto do traxecto. **Tocar unha parada**
+ou Escape devolven a tarxeta antes de saír da resposta. Leva **«A miña localización»**, para
+saber onde estás respecto do traxecto: o mapa queda centrado en ti ata que o moves, e premer outra
+vez, ou tocar o teu punto, vólveo centrar. **Tocar unha parada**
 —o seu punto, o seu nome ou o pin onde se sube— abre o seu taboleiro, e no paso a paso
 tamén se abren as paradas polas que pasa o bus, non só a de subida e a de baixada. Desde
 ese taboleiro, ou desde a páxina dunha liña aberta no traxecto, **o botón de volver di
@@ -695,9 +699,17 @@ posición para toda a app, un só radio de 300 m, un só permiso. Cos transbordo
 pantalla pasa á seguinte liña ao chegar á parada de cambio e remata co tramo a pé ata a
 porta. O mapa encadra o tramo que estás a facer —o resto do plan queda tenue— e leva a
 túa posición enriba, que é a única medición que hai; ao baixar, encadra o paseo final
-polas rúas reais. A viaxe gárdase en `sessionStorage` para sobrevivir a que o móbil se bloquee, e
-desaparece ao pechar a pestana ou premer «Saír da viaxe» — non queda no aparello un rexistro de
-onde fuches.
+polas rúas reais.
+
+**O mapa pode ir contigo.** Tocar o teu punto, ou o botón de localizarse, deixa o mapa centrado en ti a cada
+posición nova, máis ou menos unha por segundo: a que dá o móbil, que unha páxina web non pode pedir máis
+a miúdo. Movelo coa man sóltao, e queda onde o deixes. **«Parada actual»**, na barra de abaixo, leva o
+mapa e a lista á parada que toca: a de subir mentres agardas, a seguinte cando xa vas no bus.
+
+**Pechar o navegador non remata a viaxe.** Gárdase no aparello, e a app ábrese nela mentres dure. Bórrase ao
+premer «Saír da viaxe» e, se ninguén a preme, a primeira vez que se abra a app pasada unha hora da
+chegada que di o cadro: que non quede un rexistro de onde fuches. Antes ía coa pestana, e pechar o navegador no
+bus perdíaa sen volta, porque o planificador non ofrece un bus que xa saíu.
 
 Un móbil bloqueado deixa de recibir posicións, así que a pantalla ten un interruptor,
 **apagado por defecto**, para manterse acesa durante a viaxe; di debaixo que gasta máis
@@ -1044,6 +1056,7 @@ non chama ningunha.
 │   │   │   ├── TransitMap.tsx      o mapa da rede: estado e capas
 │   │   │   ├── MapControls.tsx     o panel lateral / a folla de controis, un só marcado
 │   │   │   ├── useFollowMe.ts      seguir o móbil no mapa: o punto, o círculo, o reloxo
+│   │   │   ├── useHold.ts          o mapa do traxecto centrado no lector ata que o move
 │   │   │   ├── reader.ts           ti no mapa: o punto, o círculo da precisión e cara a onde miras
 │   │   │   ├── RouteLayer.tsx      polilinas de percorrido
 │   │   │   ├── RouteMap.tsx        mapa dun traxecto planificado
@@ -1145,6 +1158,7 @@ non chama ningunha.
 │   │   ├── useOperatorTimes.ts     os minutos do operador, se hai servidor
 │   │   ├── useTheme.ts             clara / escura / automática
 │   │   ├── useStoredList.ts        gardadas, últimas paradas e últimas rutas: unha lista no dispositivo
+│   │   ├── useTouchMotion.ts       o rebote ao final dunha lista e o afundido do que se preme
 │   │   ├── useTripCompanion.ts     a viaxe en curso, por riba das pestanas
 │   │   ├── useDialog.ts            Escape e o atrás pechan, foco atrapado e foco devolto
 │   │   ├── useBackLayer.ts         o que se pon enriba é un paso no historial: o atrás pécha o primeiro
@@ -1824,6 +1838,10 @@ JavaScript. A escala tipográfica está en `rem` (12·15·19·23·29 px sobre un
 base de 16), así que o axuste de tamaño de letra do sistema operativo funciona en toda
 a aplicación en lugar de quedar conxelado en píxeles. `prefers-reduced-motion` desactiva
 transicións e animacións.
+
+**O que devolve o dedo.** Unha lista que chega con forza ao seu final estírase un pouco contra el e volve,
+coma as de Android, e o que se preme afúndese un instante. Safari xa estira as listas pola súa conta, e alí non se
+engade nada. Vai nun só sitio para toda a app (`useTouchMotion.ts`).
 
 **Tamaño do texto.** Axustes ten «Tamaño do texto»: Normal ou
 Grande. Grande pon a raíz da páxina ao 125 % (`--root-text-large`, un paso da escala), e
@@ -2525,7 +2543,9 @@ dous segundos, así que a páxina pide 192 cadros por minuto e o fío queda ocup
 s por minuto. Segue por riba dos 5 s do orzamento, e o perfil di de que: o mapa
 debuxándose no SwiftShader do navegador da medida, uns cinco cadros por segundo, que nun
 teléfono fai a GPU. Con movemento reducido (medido o 31 de outubro) baixa a 4,4–5,2 s,
-pero alí cambian máis cousas ca o punto. `audit:browser` mide a app contra as WCAG 2.2 nos
+pero alí cambian máis cousas ca o punto. Quen abrira antes a pestana Mapa levaba ese mapa
+detrás, agochado, viaxando a cada posición: 2.976 cadros por minuto na 1.17.1, e 488 desde
+o 25 de decembro (rolda 140). `audit:browser` mide a app contra as WCAG 2.2 nos
 niveis A e AA, estado por estado. Son cincuenta e oito estados —a portada baleira e a dunha
 persoa con paradas gardadas, a busca con e sen resultados, o taboleiro (por hora, por
 liña, a outra hora e aberto desde o QR), a súa folla de ⋯, «preto de min» con permiso e sen el, «Máis», os

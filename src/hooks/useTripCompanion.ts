@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Lang, translations } from '../i18n';
-import { AlarmFailure, notify, requestNotificationPermission, ringAlarm, subscribePosition } from '../services/stopAlarm';
+import { AlarmFailure, notify, primeAlarm, requestNotificationPermission, ringAlarm, subscribePosition } from '../services/stopAlarm';
 import { RoutePlanResult } from '../types';
 import { readString, writeString } from '../utils/storage';
 import { TripFix, TripPlace, TripState, advanceTrip, confirmBoarded, missedBus, packTrip, startTrip, tripProgress, unpackTrip } from '../utils/tripProgress';
 
-/** In `sessionStorage`: survives a reload and dies with the tab, the exact life of a bus ride. PRIVACY.md lists the key. */
+/**
+ * In `localStorage`, so a ride goes on after the browser is closed and opened again: kept with the
+ * tab, it was gone, and the planner offers no bus that has already left. PRIVACY.md lists the key
+ * and how long it is kept (TRIP_KEPT_MIN).
+ */
 const KEY = 'urbanos-lugo-trip';
 
 export interface TripCompanion {
@@ -46,7 +50,7 @@ export const useTripPosition = (): PositionSnapshot => useSyncExternalStore(subs
 
 /**
  * The "vou no bus" mode, held above the tabs so a look at the map does not end the ride:
- * the position watch, the alert, the remembered stops, and the copy in sessionStorage.
+ * the position watch, the alert, the remembered stops, and the copy kept on the device.
  */
 export function useTripCompanion(lang: Lang): TripCompanion {
   const [trip, setTrip] = useState<TripState | null>(() => unpackTrip(readString(KEY)));
@@ -60,10 +64,22 @@ export function useTripCompanion(lang: Lang): TripCompanion {
     writeString(KEY, trip ? packTrip(trip) : null);
   }, [trip]);
 
+  // Opened again, the app is often a second tab beside the old one, and both are on the ride: what
+  // one does the other hears, or the old tab put back a ride the new one had left.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === KEY) setTrip(unpackTrip(e.newValue));
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   // The watch runs for exactly as long as there is a trip; most fixes end in the store above.
   const active = trip !== null;
   useEffect(() => {
     if (!active) return;
+    // A ride taken up again had no tap to wake the sound with: the first one on the page does.
+    document.addEventListener('click', primeAlarm, { once: true });
     publish({ fix: null, gpsError: null });
     const unsubscribe = subscribePosition(
       (fix) => {
@@ -83,6 +99,7 @@ export function useTripCompanion(lang: Lang): TripCompanion {
       (gpsError) => publish({ ...snapshot, gpsError }),
     );
     return () => {
+      document.removeEventListener('click', primeAlarm);
       unsubscribe();
       publish({ fix: null, gpsError: null });
     };

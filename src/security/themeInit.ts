@@ -13,8 +13,7 @@ export const TEXT_FACE = 'Atkinson Hyperlegible Next';
 /** What a returning reader keeps that makes the home screen something other than its first-visit one. */
 const LANG_KEY: StorageKey = 'urbanos-lugo-lang';
 const KEPT_LISTS: StorageKey[] = ['urbanos_lugo_fav_stops', 'urbanos_lugo_fav_lines', 'urbanos-lugo-recent-stops'];
-const KEPT_CHOICES: StorageKey[] = ['urbanos-lugo-start'];
-const KEPT_IN_SESSION: StorageKey[] = ['urbanos-lugo-trip'];
+const KEPT_CHOICES: StorageKey[] = ['urbanos-lugo-start', 'urbanos-lugo-trip'];
 
 /**
  * The script that runs before the first paint, and the page's only inline script.
@@ -64,8 +63,6 @@ export const THEME_INIT_SOURCE = `(function () {
     for (var i = 0; i < lists.length; i++) if ((JSON.parse(localStorage.getItem(lists[i]) || '[]') || []).length) return;
     var choices = ${JSON.stringify(KEPT_CHOICES)};
     for (var j = 0; j < choices.length; j++) if (localStorage.getItem(choices[j]) !== null) return;
-    var session = ${JSON.stringify(KEPT_IN_SESSION)};
-    for (var k = 0; k < session.length; k++) if (sessionStorage.getItem(session[k]) !== null) return;
     if (root.lang === 'gl') {
       var langs = ${JSON.stringify(Object.keys(LANG_PREFIX))};
       var chosen = localStorage.getItem('${LANG_KEY}');

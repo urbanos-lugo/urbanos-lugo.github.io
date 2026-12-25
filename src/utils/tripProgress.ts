@@ -150,6 +150,8 @@ export interface TripState {
   /** The leg whose alighting alert already rang. Once per leg. */
   alertedLeg: number;
   replacement: LegReplacement | null;
+  /** When the copy on the device stops being a trip to go back to, in epoch ms (TRIP_KEPT_MIN). */
+  until: number;
 }
 
 /** `walking` is the stretch after the last bus. There is no `done`: done is the trip being gone. */
@@ -174,7 +176,17 @@ export function boardingIsNow(plan: RoutePlanResult, now: Date, position?: { lat
   return !position || getDistanceMeters(position.lat, position.lng, first.fromStop.lat, first.fromStop.lng) <= AT_STOP_RADIUS_M;
 }
 
-export const startTrip = (plan: RoutePlanResult, origin: TripPlace | null, destination: TripPlace | null): TripState => ({
+/**
+ * How long past the timetable's arrival a trip is still taken up again: a late bus and a walk, and
+ * not the evening after. A trip nobody left is where somebody went and when, and it goes.
+ */
+export const TRIP_KEPT_MIN = 60;
+
+/** The end of a trip that starts at `departure` (minutes of the day) or, if that has gone by, now. */
+const keptUntil = (plan: RoutePlanResult, departure: number, now: Date): number =>
+  now.getTime() + (Math.max(0, departure - minutesNow(now)) + plan.durationMinutes + TRIP_KEPT_MIN) * 60_000;
+
+export const startTrip = (plan: RoutePlanResult, origin: TripPlace | null, destination: TripPlace | null, now = new Date()): TripState => ({
   plan,
   origin,
   destination,
@@ -182,6 +194,7 @@ export const startTrip = (plan: RoutePlanResult, origin: TripPlace | null, desti
   boardedLeg: -1,
   alertedLeg: -1,
   replacement: null,
+  until: keptUntil(plan, parseTimeToMinutes(plan.departureTime), now),
 });
 
 /** The bus leg on screen: the one being ridden, or the one being waited for. */
@@ -247,6 +260,7 @@ export function missedBus(state: TripState, progress: TripProgress | null, now: 
       arrivalPrecision: next.arrivalPrecision ?? 'estimated',
       none: !next.isServiceActive,
     },
+    until: next.isServiceActive ? Math.max(state.until, keptUntil(state.plan, next.departureMinutes, now)) : state.until,
   };
 }
 
@@ -268,7 +282,7 @@ export function advanceTrip(state: TripState, progress: TripProgress): { state: 
   return { state: next, ring };
 }
 
-/** The trip as text for sessionStorage, each line reduced to its id (a BusLine carries its whole timetable). */
+/** The trip as text for localStorage, each line reduced to its id (a BusLine carries its whole timetable). */
 export function packTrip(state: TripState): string {
   return JSON.stringify({
     ...state,
@@ -276,11 +290,12 @@ export function packTrip(state: TripState): string {
   });
 }
 
-export function unpackTrip(text: string | null): TripState | null {
+/** The trip put back, or null: nothing kept, unreadable, or over (`until`). */
+export function unpackTrip(text: string | null, now = new Date()): TripState | null {
   if (!text) return null;
   try {
     const raw = JSON.parse(text);
-    if (!raw?.plan?.segments || !Array.isArray(raw.seen)) return null;
+    if (!raw?.plan?.segments || !Array.isArray(raw.seen) || !(raw.until > now.getTime())) return null;
     const segments = raw.plan.segments.map(({ lineId, ...rest }: { lineId?: string }) => ({ ...rest, line: lineId ? lineById(lineId) : undefined }));
     // A line that no longer exists means the dataset changed under the trip: drop it.
     if (segments.some((s: TripSegment) => s.type === 'bus' && !s.line)) return null;
@@ -292,6 +307,7 @@ export function unpackTrip(text: string | null): TripState | null {
       boardedLeg: typeof raw.boardedLeg === 'number' ? raw.boardedLeg : -1,
       alertedLeg: typeof raw.alertedLeg === 'number' ? raw.alertedLeg : -1,
       replacement: raw.replacement ?? null,
+      until: raw.until,
     };
   } catch {
     return null;

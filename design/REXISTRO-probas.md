@@ -8822,3 +8822,37 @@ Dúas cousas pedidas coa 1.17.0 xa probada nun teléfono.
 - **Comprobado:** as cinco portas (224 comprobacións, 26 de política); cun navegador sen fiestra, en 360 × 640, 390 × 844 e 1.440 × 900,
   liñas cun bus só nun sentido, nos dous e en ningún. A auditoría coma en CI: 44 medidas en 31 estados de Liñas e as 62 viaxes nos dous
   teléfonos, 0 achados; despois do cambio da cabeceira, só as viaxes que a usan. A lista, a cabeceira e os iconos, iguais nas 24 liñas. WebKit, só en CI. Sen probar nun teléfono de verdade.
+
+## Rolda 140: a viaxe, desde dentro dun bus — 25 de decembro de 2026
+
+Catro cousas pedidas indo nun bus coa 1.17.1.
+
+- **Saír do navegador perdía a viaxe**, e non había como volver a ela: ía en `sessionStorage`, coa lapela, e o planificador non
+  ofrece un bus que xa saíu. Agora vai en `localStorage` e a app ábrese nela. Acaba soa unha hora despois da chegada do cadro, para que
+  non quede un rexistro de onde se foi; contra a decisión anterior, a petición de quen a usa (DECIDIDO, «O modo»). Con dúas
+  lapelas abertas, saír nunha sae nas dúas.
+- **O mapa vai centrado no lector** se toca o seu punto ou o botón de localizarse, que na viaxe non había; tamén no mapa da resposta.
+  Un arrastre sóltao. Antes, na viaxe, a posición seguinte volvía traer o mapa cando se miraba lonxe. A parada debaixo do punto segue
+  gañando o toque. O mapa da rede queda como estaba.
+- **«Parada actual»**, a carón de «Saír da viaxe»: o mapa e a lista, á parada que toca.
+- **Máis a miúdo, non se pode**: `watchPosition` non ten intervalo, o navegador dá cada posición que lle dá o GPS. O que cambia é que o
+  mapa se move con todas.
+- **O aviso xa soaba e vibraba, pero** era un pitido suave de 1,2 s, e Firefox para Android ten `navigator.vibrate` apagado (di que si e non
+  vibra; datos de compatibilidade de MDN). Agora son tres pares de pitidos, medidos no navegador: 2,2 s de principio a fin. O segundo
+  aviso seguido xa non substitúe o primeiro en silencio (`renotify`). Un interruptor de son ou vibración, non: manda o volume multimedia.
+- **A lista desprazada tapaba o aviso de baixada**, que é a tarxeta de arriba: ao saltar, vólvese a ela.
+- **De paso, un fallo de antes: un mapa agochado debuxaba sen parar.** Aberta a pestana Mapa e de volta na viaxe, aquel mapa medía a súa
+  caixa, que agochada dá cero, tiña o punto sempre por fóra do bordo e viaxaba animado a cada posición. Agora mide a vista tal como se
+  debuxou por última vez (`drawnSize`), tamén no mapa da viaxe. `measure:browser ride`, a 1.17.1 (20 s) e esta (15 s) na mesma máquina e a mesma tarde: de 2.976 a 488 cadros por
+  minuto e de 17,8 a 5,6 s de fío principal. Centrado no lector, o mapa da viaxe debuxa 80 veces en 8 s.
+- **Segunda pasada, vista no ordenador.** «Saír da viaxe» á esquerda e «Parada actual» á dereita. Un botón «Probar o aviso», coa nota de que
+  Firefox e o iPhone non vibran, foise: na app publicada non hai probas nin nomes de navegadores.
+- **Dúas animacións para toda a app** (`useTouchMotion.ts`; DECIDIDO, «O que devolve o dedo»): a lista que se estira ao chegar ao final e o que se
+  preme, que se afunde. O rebote saíu á terceira, mirando cadro a cadro en Chrome e nun Firefox 162 de escritorio sen fiestra: movida cara a fóra,
+  Firefox deixaba a lista 3 px antes do final; movida cara a dentro, a inercia ía detrás; estirada co bordo quieto, nin a altura nin o
+  desprazamento cambian, catro de catro en Firefox. Unha páxina acabada de cargar atendeu a roda 233 ms tarde: a marxe pasou de 200 a 500.
+- **Comprobado:** as cinco portas (225 comprobacións, 26 de política). Dúas secuencias novas da auditoría: `handAnswers` leva a lista de liñas aos seus dous
+  extremos coa roda, e mira que non rebote cando a despraza a app, nin debaixo dunha folla aberta, nin con menos movemento; `rideTakenUp` pecha a páxina no medio da viaxe,
+  volve abrila, toca o punto, arrastra e preme «Parada actual». A auditoría coma en CI, enteira: secuencias, viaxes por tarefa e 350 medidas en
+  236 estados, 0 achados. Despois só cambiou a forma de preguntar se é Safari, e repetíronse a suite, as dúas secuencias e Firefox. WebKit, só en CI, e o
+  rebote de Safari, sen ver. Sen probar nun teléfono de verdade: o son, a vibración, volver á viaxe e o GPS dun bus van na lista de `docs/PROBA-no-telefono.md`.

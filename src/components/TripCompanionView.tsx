@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Bus, Check, Footprints, MapPin } from 'lucide-react';
 import { Provenance } from './ui/Provenance';
 import { LineBadge } from './ui/LineBadge';
@@ -9,6 +9,8 @@ import { later } from './ui/later';
 import { useT } from '../i18n';
 import { TripCompanion, useTripPosition } from '../hooks/useTripCompanion';
 import { ALARM_RADIUS_M } from '../services/stopAlarm';
+import { stopById } from '../data/transitData';
+import { BusStop } from '../types';
 import { walkHopsOf } from '../services/walkingPath';
 import { useWalkPaths } from '../hooks/useWalkPaths';
 import { useClock } from '../hooks/useClock';
@@ -23,6 +25,9 @@ const MAP_HEIGHT = 'h-map-ride min-h-map-ride-min max-h-map-ride-max lg:min-h-ma
 const TICK_MS = 15_000;
 const label = 'caps-label text-ink-2';
 const headline = 'mt-1 break-words text-title font-bold leading-name text-ink';
+/** Into sight with the least scroll, and at once for a reader who asked for less motion. */
+const reveal = (el: HTMLElement | null) =>
+  el?.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 
 /**
  * "Vou no bus": the screen for the ride itself, glanced at one-handed on a moving bus. One
@@ -52,9 +57,18 @@ export function TripCompanionView({ companion }: { companion: TripCompanion }) {
     headingRef.current?.closest('main')?.scrollTo({ top: 0 });
   }, [active]);
 
+  const phase = trip && tripPhase(trip, progress);
+  // The alert is the answer's card: with the list scrolled over it, it sounded and was nowhere on the screen.
+  const answerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (phase === 'alighting') reveal(answerRef.current);
+  }, [phase]);
+  /** Where «Parada actual» sends the map; a new object at each press. */
+  const [goTo, setGoTo] = useState<{ lat: number; lng: number } | null>(null);
+  const rowRef = useRef<HTMLLIElement>(null);
+
   if (!trip) return null;
 
-  const phase = tripPhase(trip, progress);
   const leg = currentLeg(trip, progress);
   const segment = trip.plan.segments[leg];
   const times = legTimes(trip, leg);
@@ -68,6 +82,8 @@ export function TripCompanionView({ companion }: { companion: TripCompanion }) {
   // Ticks mean "the bus took you past this"; while waiting the list is plain.
   const riding = phase === 'riding' || phase === 'alighting';
   const nextStop = riding ? progress?.stops.find((s) => !s.passed) : undefined;
+  /** The stop to be at now: the one to board at while waiting, then the one the list's arrow is on. None on the last walk. */
+  const here: BusStop | undefined = phase === 'waiting' ? segment?.fromStop : nextStop && stopById(nextStop.id);
 
   const heading = (
     <h2 ref={headingRef} tabIndex={-1} className="sr-only">
@@ -76,7 +92,7 @@ export function TripCompanionView({ companion }: { companion: TripCompanion }) {
   );
   const answer = (
       /* The one thing that matters, first and biggest. While the alert stands the whole card turns. */
-      <div className={`space-y-4 ${wide ? 'card py-6 px-cap-6' : phase === 'alighting' ? 'rounded-card border border-warn p-3' : ''} ${phase === 'alighting' ? 'border-warn bg-warn/wash' : ''}`}>
+      <div ref={answerRef} className={`space-y-4 ${wide ? 'card py-6 px-cap-6' : phase === 'alighting' ? 'rounded-card border border-warn p-3' : ''} ${phase === 'alighting' ? 'border-warn bg-warn/wash' : ''}`}>
         {phase === 'alighting' && segment?.toStop && (
           <Notice warn size="alarm" role="alert">
             {t.arrivals.alarmFired(segment.toStop.name)}
@@ -178,6 +194,7 @@ export function TripCompanionView({ companion }: { companion: TripCompanion }) {
           destination={trip.destination ?? undefined}
           focusSegment={focusSegment}
           position={fix}
+          goTo={goTo}
           walkPaths={walkPaths}
           className={`z-0 ${MAP_HEIGHT} w-full overflow-hidden rounded-card border border-edge`}
         />
@@ -218,7 +235,7 @@ export function TripCompanionView({ companion }: { companion: TripCompanion }) {
               const passed = riding && stop.passed;
               const isNext = stop.id === nextStop?.id;
               return (
-                <li key={stop.id} aria-current={isNext ? 'step' : undefined} className={`flex min-h-tap flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 ${passed ? 'text-ink-3' : 'text-ink'}`}>
+                <li key={stop.id} ref={stop.id === here?.id ? rowRef : undefined} aria-current={isNext ? 'step' : undefined} className={`flex min-h-tap flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 ${passed ? 'text-ink-3' : 'text-ink'}`}>
                   {/* The arrow is where the GPS says you are, the one measured thing on this screen, so it is the one thing that pulses. */}
                   <span className={`flex h-4 w-4 shrink-0 items-center justify-center ${isNext ? 'live-dot' : ''}`} aria-hidden="true">
                     {passed ? <Check className="anim-tick-in h-4 w-4 text-official stroke-bold" /> : isNext ? <ArrowRight className="anim-drop h-4 w-4 text-accent stroke-bold" /> : <span className="h-1.5 w-1.5 rounded-pill bg-ink-3" />}
@@ -243,9 +260,24 @@ export function TripCompanionView({ companion }: { companion: TripCompanion }) {
           (px-cap-3.5): in plain rem it grew past it and the bar ran 11 px off the screen at 200 %.
           `trip-bar`: <main> leaves its height free below whatever takes the focus (App.tsx). */}
       <div className="trip-bar anim-sheet-up sticky bottom-0 z-raised page-bleed border-t border-line bg-bg/glass py-3 backdrop-blur-bar">
-        <button type="button" onClick={companion.finish} className={`btn btn-lg w-full ${phase === 'walking' ? 'btn-primary' : 'btn-secondary bg-bg'}`}>
-          {phase === 'walking' ? t.companion.arrivedDone : t.companion.finish}
-        </button>
+        <div className="flex gap-2">
+          <button type="button" onClick={companion.finish} className={`btn btn-lg flex-1 ${phase === 'walking' ? 'btn-primary' : 'btn-secondary bg-bg'}`}>
+            {phase === 'walking' ? t.companion.arrivedDone : t.companion.finish}
+          </button>
+          {here && (
+            <button
+              type="button"
+              onClick={() => {
+                setGoTo({ lat: here.lat, lng: here.lng });
+                reveal(rowRef.current);
+              }}
+              className="btn btn-lg btn-secondary flex-1 bg-bg"
+            >
+              <ArrowRight className="h-4.5 w-4.5 text-accent stroke-bold" aria-hidden="true" />
+              {t.companion.currentStop}
+            </button>
+          )}
+        </div>
       </div>
       </>
   );
@@ -268,7 +300,7 @@ export function TripCompanionView({ companion }: { companion: TripCompanion }) {
     <div className="relative flex h-full flex-col">
       {heading}
       <div className="relative min-h-0 flex-1">
-        <RouteMap fallback={<div className="map-placeholder size-full animate-waiting" />} plan={trip.plan} origin={trip.origin ?? undefined} destination={trip.destination ?? undefined} focusSegment={focusSegment} position={fix} walkPaths={walkPaths} className="size-full" />
+        <RouteMap fallback={<div className="map-placeholder size-full animate-waiting" />} plan={trip.plan} origin={trip.origin ?? undefined} destination={trip.destination ?? undefined} focusSegment={focusSegment} position={fix} goTo={goTo} walkPaths={walkPaths} className="size-full" />
       </div>
       <div className="page-gutter relative z-map-float max-h-sheet-peek shrink-0 scroll-pb-20 space-y-4 overflow-y-auto overscroll-contain rounded-t-sheet border-t border-edge bg-bg pt-4 shadow-overlay">
         {answer}
