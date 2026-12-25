@@ -107,7 +107,11 @@ export default function App() {
    * tab is as it was left: they were torn down at every change of tab, and with them an alarm
    * set on a board, a warning on a departure, a planned trip and the lines' filter.
    */
-  const opened = useRef(new Set<Tab>());
+  // The boards from the start when a bell was left on: it rings from any tab, and lives with them.
+  const [bellsLeft] = useState(() => readString('urbanos-lugo-alerts') !== null);
+  const opened = useRef(new Set<Tab>(bellsLeft ? ['stops'] : []));
+  /** What the last bell to ring said, until it is put away. */
+  const [rung, setRung] = useState<string | null>(null);
   opened.current.add(activeTab);
   useEffect(() => {
     if (activeTab === 'map') setMapEverOpened(true);
@@ -391,6 +395,14 @@ export default function App() {
             </div>
           )}
 
+          {/* Over every tab: said on the board alone, a bell that rang with the map open gave no reason. */}
+          {rung && (
+            <div role="alert" className="anim-rise flex items-center justify-between gap-3 bg-official py-1 pl-3.5 pr-1 text-body font-semibold text-on-official">
+              <span className="min-w-0 flex-1 break-words">{rung}</span>
+              <CloseButton label={t.arrivals.dismiss} onClick={() => setRung(null)} onTint />
+            </div>
+          )}
+
           {/* Positioned, so it is the containing block of every absolute box inside it. It was
               not, and the screen-reader text of each line card (an absolute 1 px box) took its
               place from the page: on the lines tab the page grew 1,392 px taller than the
@@ -443,6 +455,7 @@ export default function App() {
                       onOpenFeedback={openFeedback}
                       deferMiniMap={!boardStop && !stopWasChosen}
                       watchLead={watchLead}
+                      onRung={setRung}
                       docked={activeTab === 'stops' && !!boardStop}
                     />
                   </Pane>

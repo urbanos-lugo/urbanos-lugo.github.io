@@ -293,6 +293,11 @@ Pedido expreso: pequenas animacións coma o rebote dunha lista ao chegar ao fina
 - **Fóra**: Safari, que xa estira as listas; os mapas, e as filas dunha en unha, polo dito alí.
 
 E na app publicada **non hai botóns de probar** nin nomes de navegadores: o que un navegador concreto non fai vai na documentación.
+Pola mesma regra, o lector de códigos xa non ofrece cinco «paradas de exemplo», e os textos non contan como se fixo a app
+(o levantamento, a etiqueta que falta nun mapa, o que se comproba só).
+
+**O que fai a man manda sobre a posición.** Nos tres mapas que seguen ao lector, moverse ou escoller algo solta o mapa, e ningunha posición
+nova o desfai; o botón volve collelo.
 
 ## Overpass e o feed do Concello — 6 de outubro de 2026
 
@@ -666,7 +671,7 @@ no proxecto e o que mellor lle senta á app. As fotos de antes e despois están 
 - **Unha parada tocada no mapa do traxecto abre o seu taboleiro**, como no paso a paso, e a
   capa péchase antes: as pestanas quedan montadas, e o mapa quedaría tapando o taboleiro.
 - **«A miña localización» tamén no mapa do traxecto**, co mesmo `useFollowMe` do mapa da
-  rede. No acompañante, que xa debuxa a posición, desde o 25 de decembro: centra o mapa no lector (`useHold`).
+  rede. No acompañante, que xa debuxa a posición, desde o 25 de decembro: centra o mapa no lector (`useHold`). O da rede fai o mesmo desde a rolda 141.
 - **Volver de onde viñeches.** Un taboleiro ou unha liña abertos desde Ruta ou desde o
   mapa gardan de onde veñen (`from` en `useTabRoute`): o seu botón de volver é o da
   historia e di «Volver ao resultado» ou «Volver ao mapa». Levaba ás paradas gardadas, e a

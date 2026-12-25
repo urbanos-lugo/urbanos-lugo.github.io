@@ -2,7 +2,7 @@ import type { Map as MapLibre } from 'maplibre-gl';
 import type { BusStop } from '../../types';
 import { DRAW } from './palette';
 import { nameAt, nameBox, placeNames, placeOn, sideOf, type Box, type NamedDot, type NamePlace } from './nameLayout';
-import type { ClaimedEvent } from './mapLayers';
+import { drawnSize, type ClaimedEvent } from './mapLayers';
 
 /**
  * The stop names written beside the dots, on a canvas of their own laid over the map. Text on
@@ -136,7 +136,9 @@ export function stopNamesLayer(map: MapLibre, options: StopNamesOptions): StopNa
     // name that appears still fades in rather than arriving whole.
     const step = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(now - (drawnAt || now), FRAME_CAP_MS) / FADE_MS;
     drawnAt = now;
-    const { clientWidth: width, clientHeight: height } = map.getContainer();
+    // Not the box's, which is nothing behind another tab: drawn there, the names were wiped and
+    // stayed so, the map coming back at the size it had.
+    const { w: width, h: height } = drawnSize(map);
     const dpr = window.devicePixelRatio || 1;
     // Sizing the bitmap also clears it and resets the context.
     canvas.width = width * dpr;

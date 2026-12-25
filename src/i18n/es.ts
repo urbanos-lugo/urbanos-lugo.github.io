@@ -171,7 +171,7 @@ export const es: Dict = {
     checkOnBuslugo: 'Consultar en buslugo.com',
     savedCopy: 'copia guardada',
     structuralTitle: 'Avisos estructurales y obras municipales',
-    structuralSource: 'Escritos en este proyecto a partir de fuentes municipales, no comprobados automáticamente como los avisos de arriba. Pueden quedar desactualizados.',
+    structuralSource: 'Escritos por esta app a partir de fuentes municipales. Pueden quedar desactualizados.',
     newsTitle: 'Cortes y desvíos anunciados por el Concello',
     newsSubtitle:
       'Notas de prensa municipales de la última semana que anuncian un corte, un desvío, una restricción o un cambio en los buses. No son avisos del servicio: pueden afectar a los buses, o no.',
@@ -272,7 +272,7 @@ export const es: Dict = {
     lateWalk: 'Con el paseo medido llegas después de la hora pedida',
     stepByStepTitle: 'Paso a paso',
     timeProvenanceMeasured:
-      'Los tramos a pie están medidos sobre las calles de OpenStreetMap, en este dispositivo, no estimados. Las horas de bus siguen viniendo del cuadro horario oficial; las marcadas con ~ se deducen del tiempo de recorrido medido por carretera.',
+      'Los tramos a pie están medidos por las calles, no en línea recta. Las horas de bus vienen del cuadro horario oficial; las marcadas con ~ están calculadas a partir de él.',
     noWaitNoFare: 'sin esperas ni billete',
     waitShort: (minutes: number) => `${minutes} min de espera`,
     serviceNoticeTitle: 'Aviso de horario de servicio',
@@ -350,7 +350,7 @@ export const es: Dict = {
       {
         title: 'Cabecera en el casco histórico (líneas 7, 8, 9 y 12)',
         description:
-          'Las cuatro líneas tienen la cabecera en Bolaño Ribadeneira, dentro de la muralla. Entran por la Porta do Bispo Odoario, junto al Hospital Quirónsalud, y salen por la Porta de San Fernando: siempre en ese sentido, las cuatro. Entre 230 y 385 metros de cada recorrido van por calles que OpenStreetMap tiene como peatonales, sin la excepción de bus que les correspondería. Visto el 2 de septiembre de 2026: lo que falta es la etiqueta, no el paso.',
+          'Las cuatro líneas tienen la cabecera en Bolaño Ribadeneira, dentro de la muralla. Entran por la Porta do Bispo Odoario, junto al Hospital Quirónsalud, y salen por la Porta de San Fernando: siempre en ese sentido, las cuatro.',
       },
     ],
   },
@@ -480,7 +480,6 @@ export const es: Dict = {
     scanning: 'Apunta al código QR del poste',
     noCamera: 'Tu navegador no permite escanear. Introduce el código a mano.',
     cameraDenied: 'No se pudo acceder a la cámara. Introduce el código a mano.',
-    popularDemos: 'Paradas de ejemplo:',
     howItWorks:
       'Muchos postes de Urbanos de Lugo llevan un código QR que abre los tiempos de paso de esa parada. Puedes escanearlo aquí o escribir el código impreso.',
     notFound: 'No se encontró ninguna parada con el código introducido.',
@@ -569,7 +568,7 @@ export const es: Dict = {
     noticeMovedStop: (stop: string, to: string) => `La parada ${stop} se traslada a ${to}`,
     approximatePathTitle: 'Trazado aproximado',
     approximatePath:
-      'El trazado de este sentido en el mapa no está topografiado: se construye con la ruta que haría un coche entre las paradas, así que puede desviarse por donde el bus no pasa. Las paradas y los horarios son los oficiales.',
+      'El trazado de este sentido en el mapa es aproximado y puede ir por alguna calle por la que el bus no pasa. Las paradas y los horarios son los oficiales.',
     departuresFrom: (origin: string) => `Salidas desde ${origin}`,
     timesAt: (stop: string) => `Pasos por ${stop}`,
     showingRun: 'Expedición mostrada',
@@ -630,7 +629,7 @@ export const es: Dict = {
     estimatedHint:
       'Estimación a partir de la salida de cabecera y del tiempo de recorrido medido. Llega unos minutos antes.',
     positionChecked:
-      'La posición de esta parada es la que el operador publica en su propia página, contrastada con el levantamiento independiente de OpenStreetMap.',
+      'La posición de esta parada es la que publica el operador, contrastada con OpenStreetMap.',
     stopMapRegion:
       'Mapa de esta parada y de los postes que tiene cerca. Los mismos postes están en la lista «Otros postes aquí cerca», encima del mapa.',
     stopMapTitle: 'Dónde está este poste',

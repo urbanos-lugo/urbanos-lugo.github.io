@@ -8856,3 +8856,24 @@ Catro cousas pedidas indo nun bus coa 1.17.1.
   volve abrila, toca o punto, arrastra e preme «Parada actual». A auditoría coma en CI, enteira: secuencias, viaxes por tarefa e 350 medidas en
   236 estados, 0 achados. Despois só cambiou a forma de preguntar se é Safari, e repetíronse a suite, as dúas secuencias e Firefox. WebKit, só en CI, e o
   rebote de Safari, sen ver. Sen probar nun teléfono de verdade: o son, a vibración, volver á viaxe e o GPS dun bus van na lista de `docs/PROBA-no-telefono.md`.
+
+## Rolda 141: os mesmos fallos, buscados no resto da app — 25 de decembro de 2026
+
+Revisión pedida despois da 140: o que alí fallou na viaxe, mirado en toda a app por clases (o que a man fai e a posición desfai, o traballo
+das pestanas agochadas, o que se perde ao pechar, os textos e botóns que sobran). Cada fallo reproduciuse na 140 antes de tocalo.
+
+- **O mapa da rede facía o que a viaxe facía antes.** Seguindo o lector, arrastrado a 1.118 m, a posición seguinte traíao a 11 m. Agora usa o
+  mesmo `useHold` ca os outros dous.
+- **Soltaba a liña escollida** cada 50 m andados, que nun bus son segundos: cada relectura das liñas de preto poñía outra vez «Preto de min».
+- **E a pedida desde a súa páxina**, coa localización xa concedida: «Ver no mapa» abría o mapa na posición do lector, sen a liña.
+- **Detrás doutra pestana seguía lendo o GPS** e debuxando: 414 debuxos en tres posicións, e os nomes das paradas borrados á volta. Agora, sen o
+  mapa á vista, nin GPS nin compás: 0 debuxos, e os nomes no seu sitio.
+- **«Avisarme antes de baixar aquí» e as campás das saídas perdíanse co navegador**, sen dicilo. Gárdanse dúas horas (`boardAlerts.ts`), soan desde
+  calquera pestana e din por que nunha franxa enriba; antes líase só no taboleiro, e no mapa soaba sen máis.
+- **Fóra da app**: as cinco «paradas de exemplo» do lector de códigos, que eran botóns de proba, e cinco textos que contaban como se fixo a app.
+- **Mirado e deixado como está**: os reloxos das pestanas agochadas. Coas catro abertas e un taboleiro chegado por QR, un minuto en Avisos son
+  46 ms de fío principal e ningunha petición ao operador.
+- **Comprobado:** as cinco portas (226 comprobacións, 26 de política). A secuencia nova da auditoría, `followedMap`, leva o mapa coa man, escolle unha liña, cambia de
+  pestana e volve, e abre a app en Tarifas cunha alarma posta: contra a 140 dá seis achados, e agora ningún. A auditoría coma en CI, enteira:
+  secuencias, viaxes por tarefa e 350 medidas en 236 estados, 0 achados. WebKit, só en CI. Sen probar nun teléfono de verdade: os pasos novos van en
+  `docs/PROBA-no-telefono.md`.

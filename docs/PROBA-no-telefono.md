@@ -58,7 +58,7 @@ Chrome › Instalar a app. Abrila desde a icona.
    pantalla, mesmo se o teléfono recargou a lapela. Igual tirando cara abaixo para recargar
    en Chrome.
 3. Poñer «Avisarme antes de baixar aquí» nunha parada e mirar o mapa e outra parada: ao volver, o aviso
-   segue posto.
+   segue posto. Pechar o navegador e abrir a app: segue posto, e ao chegar soa e di por que na pantalla que estea.
 4. Tocar a campá dunha saída a uns seis minutos, aceptar as notificacións e deixar a app
    aberta e a pantalla acesa: ao faltar cinco sae a notificación. Pasar entón a outra app e
    tocala: volve á que xa estaba aberta. En Android, e nun iPhone coa app instalada. O mesmo con
@@ -105,7 +105,9 @@ Nunha parada de verdade, coa localización permitida para o sitio.
 4. Dúas paradas unha fronte á outra na mesma rúa: tocar cada unha abre esa, non a do
    outro lado.
 5. Desde a ficha dunha parada lonxe, «Ver no mapa»: o mapa queda nesa parada e non salta
-   a onde estás.
+   a onde estás. O mesmo desde a páxina dunha liña, que ademais segue escollida.
+6. Andando ou nun bus, co mapa seguíndote: arrastralo e escoller unha liña. Nin volve a ti nin
+   solta a liña. O botón de localizarse volve levalo a ti.
 
 ## 7. A cápsula enriba das pestanas, co teclado de verdade
 

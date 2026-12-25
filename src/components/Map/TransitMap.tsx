@@ -24,6 +24,7 @@ import { Dock, DockButton } from '../ui/Dock';
 import { LineBadge } from '../ui/LineBadge';
 import { AROUND_STOP_RADIUS_M, MapControls, NEARBY_RADIUS_M, type Layer, type Preset } from './MapControls';
 import { useFollowMe } from './useFollowMe';
+import { useHold } from './useHold';
 import { MapUnavailable } from './MapUnavailable';
 
 /**
@@ -122,16 +123,31 @@ export function TransitMap({ selectedStop, focus = 'line', place = null, selecte
   const stopsWithQr = useMemo(() => BUS_STOPS.filter((s) => poleCode(s)).length, []);
 
   const drawNearbyWhenReady = useRef(false);
-  const follow = useFollowMe(map, styled, colors, (lat, lng) => {
-    setNearbyLines(getNearbyLines(lat, lng, NEARBY_RADIUS_M));
-    setPreset('nearby');
-    setPickedLineIds([]);
-    // If this fix is the one the screen opened on, the lines to draw exist only now.
-    if (drawNearbyWhenReady.current) {
-      drawNearbyWhenReady.current = false;
-      setLayers((l) => ({ ...l, routes: true }));
-    }
-  });
+  const hold = useHold(map);
+  const follow = useFollowMe(
+    map,
+    styled,
+    colors,
+    (lat, lng, first) => {
+      setNearbyLines(getNearbyLines(lat, lng, NEARBY_RADIUS_M));
+      // Only as the following begins: every fifty metres after it, on a bus every few seconds, a line
+      // the reader had picked was let go and the map went back to the lines nearby.
+      if (!first) return;
+      setPreset('nearby');
+      setPickedLineIds([]);
+      // If this fix is the one the screen opened on, the lines to draw exist only now.
+      if (drawNearbyWhenReady.current) {
+        drawNearbyWhenReady.current = false;
+        setLayers((l) => ({ ...l, routes: true }));
+      }
+    },
+    hold,
+  );
+  /** The map let go of the reader, for a move to what they asked to see: the next fix took it back to them. */
+  const elsewhere = () => {
+    hold.set('free');
+    return map;
+  };
 
   // What the current scope is about: every line, or the set a preset narrowed to.
   const aroundStopLineIds = useMemo(
@@ -172,6 +188,7 @@ export function TransitMap({ selectedStop, focus = 'line', place = null, selecte
   useEffect(() => {
     if (!map || !geometryReady || !frameLine.current) return;
     // In place: it is the view the map opens on, not a move from one the reader saw.
+    hold.set('free');
     fitLines(map, [frameLine.current], 0);
     frameLine.current = null;
   }, [map, geometryReady, pickedLineIds]);
@@ -185,7 +202,7 @@ export function TransitMap({ selectedStop, focus = 'line', place = null, selecte
       setAroundStop(null);
     }
     map.resize();
-    map.easeTo({ center: [selectedStop.lng, selectedStop.lat], zoom: STOP_ZOOM });
+    elsewhere()?.easeTo({ center: [selectedStop.lng, selectedStop.lat], zoom: STOP_ZOOM });
   }, [selectedStop, map, focus]);
 
   // A place picked in the search on this tab: the whole network, the place in the middle, near
@@ -198,7 +215,7 @@ export function TransitMap({ selectedStop, focus = 'line', place = null, selecte
     setTappedStop(null);
     setLinesHere(null);
     map.resize();
-    map.easeTo({ center: [place.lng, place.lat], zoom: PLACE_ZOOM });
+    elsewhere()?.easeTo({ center: [place.lng, place.lat], zoom: PLACE_ZOOM });
   }, [place, map]);
 
   // Its pin, the trip map's pin in the accent colour: the name is in the sheet, so the pin says nothing to a screen reader.
@@ -224,7 +241,10 @@ export function TransitMap({ selectedStop, focus = 'line', place = null, selecte
     setLayers((l) => ({ ...l, routes: true }));
     setSheetOpen(false);
     // Frame everything picked: two lines up is a comparison.
-    if (map && next.length) fitLines(map, next);
+    if (map && next.length) {
+      hold.set('free');
+      fitLines(map, next);
+    }
   };
 
   const handlePreset = (next: Preset) => {
@@ -233,7 +253,7 @@ export function TransitMap({ selectedStop, focus = 'line', place = null, selecte
     setPickedLineIds([]);
     if (next !== 'stop') setAroundStop(null);
     const centre = PRESET_CENTERS[next];
-    if (centre) map?.easeTo({ center: [centre[1], centre[0]], zoom: AREA_ZOOM });
+    if (centre) elsewhere()?.easeTo({ center: [centre[1], centre[0]], zoom: AREA_ZOOM });
     if (next === 'nearby' && !nearbyLines.length) follow.start();
   };
 
@@ -256,7 +276,10 @@ export function TransitMap({ selectedStop, focus = 'line', place = null, selecte
       onSelectLine(line);
     }
     setLayers((l) => ({ ...l, routes: true }));
-    if (map) fitLines(map, [line.id]);
+    if (map) {
+      hold.set('free');
+      fitLines(map, [line.id]);
+    }
   };
 
   /**
@@ -279,15 +302,16 @@ export function TransitMap({ selectedStop, focus = 'line', place = null, selecte
     setAroundStop(stop);
     setPreset('stop');
     setPickedLineIds([]);
-    map?.easeTo({ center: [stop.lng, stop.lat], zoom: AREA_ZOOM });
+    elsewhere()?.easeTo({ center: [stop.lng, stop.lat], zoom: AREA_ZOOM });
   };
 
   // Open on the lines near you — only for someone who has already agreed to be located,
   // since asking the instant a screen loads is the prompt everybody refuses. Once per page
   // load, not per mount: coming back after choosing a line must not throw that away. Not when
-  // the map opens on a stop asked for: the first fix would take the map from it to the reader.
+  // the map opens on a stop, a line or a place asked for: the first fix would take the map from
+  // it to the reader, and a line opened from its page was let go before it was ever drawn.
   useEffect(() => {
-    if (openedOnNearby || selectedStop || !navigator.permissions?.query) return;
+    if (openedOnNearby || selectedStop || selectedLine || place || !navigator.permissions?.query) return;
     navigator.permissions
       .query({ name: 'geolocation' as PermissionName })
       .then((status) => {
@@ -301,6 +325,7 @@ export function TransitMap({ selectedStop, focus = 'line', place = null, selecte
   }, []);
 
   const locateLabel = follow.label;
+  const holding = follow.isFollowing && hold.held;
   const LocateIcon = follow.isTurning ? Navigation2 : LocateFixed;
 
   // No map to filter, follow or tap: the notice where it would be, and nothing over it.
@@ -330,8 +355,8 @@ export function TransitMap({ selectedStop, focus = 'line', place = null, selecte
           busCount={buses.length}
           stopCount={BUS_STOPS.length}
           stopsWithQr={stopsWithQr}
-          locate={follow}
-          onCenterLugo={() => map?.easeTo({ center: [LUGO_CENTER[1], LUGO_CENTER[0]], zoom: CITY_ZOOM })}
+          locate={{ ...follow, isFollowing: holding }}
+          onCenterLugo={() => elsewhere()?.easeTo({ center: [LUGO_CENTER[1], LUGO_CENTER[0]], zoom: CITY_ZOOM })}
           preset={preset}
           onPreset={handlePreset}
           aroundStop={aroundStop}
@@ -484,11 +509,11 @@ export function TransitMap({ selectedStop, focus = 'line', place = null, selecte
               type="button"
               onClick={follow.toggle}
               disabled={follow.isLocating}
-              aria-pressed={follow.isFollowing}
+              aria-pressed={holding}
               aria-label={locateLabel}
               title={locateLabel}
               className={`pointer-events-auto absolute bottom-5 left-3 z-map-float flex h-12 w-12 items-center justify-center map-glass shadow-float disabled:opacity-disabled lg:hidden ${
-                follow.isFollowing ? 'border-accent text-accent' : 'text-ink-2'
+                holding ? 'border-accent text-accent' : 'text-ink-2'
               }`}
             >
               <LocateIcon className="h-5 w-5" aria-hidden="true" />

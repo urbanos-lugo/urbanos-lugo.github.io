@@ -28,6 +28,7 @@ this project reads them and sends them anywhere.
 | `urbanos-lugo-night-banner-off` | that you closed the night-time "no service" banner, so it does not come back until you show it again in "Axustes" |
 | `urbanos-lugo-watch-lead` | how many minutes before a bus its bell rings, if you chose 3 or 10 rather than 5 |
 | `urbanos-lugo-trip` | the trip you are on, if you pressed "Vou nesta": its stops, lines and times, where it starts and ends, and which stops you have passed |
+| `urbanos-lugo-alerts` | the bells you left on at a stop's board: the stop you asked to be woken for, and the buses you asked to be warned of, for two hours |
 
 One of those is not like the others. A stop id means nothing without the dataset it
 indexes into, but `urbanos-lugo-recent-routes` holds the words you typed — and if you
@@ -78,12 +79,13 @@ about where you are.
 
 The map, the alarm and the ride read one and the same watch (`src/services/stopAlarm.ts`):
 one GPS client, one permission prompt, and for the alarm and the ride one radius and one
-sound. The difference is how long it runs — the map until you press the button again, the
+sound. The difference is how long it runs — the map until you press the button again, and only
+while it is on the screen, the
 alarm until it rings or you turn it off (it carries on while other stops are read, and is not set at all if you are already within its radius), the ride until you
 say you have finished — and in every
 case it runs only while the page is open, because a web page cannot wake itself in the
-background. Open the app again during a ride and the ride goes on, position included,
-without asking you to press "Vou nesta" a second time.
+background. Open the app again during a ride, or within two hours of setting an alarm that has
+not rung, and it goes on, position included, without asking you to press anything a second time.
 
 Your position is used in the browser to sort stops by distance and to draw a marker. It
 is **not** sent to this project's server, because there is nothing to send it to: the

@@ -17,16 +17,15 @@ const EDGE_SHARE = 0.15;
 
 /**
  * Follow the phone on the map, rather than photograph it once: a dot with the accuracy
- * circle around it (a wifi fix indoors can be five hundred metres out), centred on the
- * first fix and then left where the reader put the map unless the dot walks off the edge.
+ * circle around it (a wifi fix indoors can be five hundred metres out). The map stays centred
+ * on it until a hand moves it (useHold), and the button then takes hold again.
  * On a phone with a compass, pressing again turns the map with the phone, the way it faces up,
  * as a street is seen; turning the map by hand, or the compass, gives north back to the hand.
  * Pressing once more stops it all, because a watch nobody turned off is a radio nobody turned off.
- * It reads the app's one position watch (stopAlarm.ts) rather than opening a second.
- * With a `hold`, a trip's map, it stays centred on the dot until a hand moves it, and the
- * button then takes hold again.
+ * It reads the app's one position watch (stopAlarm.ts) rather than opening a second, and only
+ * while the map is on the screen: behind another tab the GPS went on for a dot nobody saw.
  */
-export function useFollowMe(map: MapLibre | null, styled: number, colors: MapColors, onMoved: (lat: number, lng: number) => void, hold?: Hold) {
+export function useFollowMe(map: MapLibre | null, styled: number, colors: MapColors, onMoved: (lat: number, lng: number, first: boolean) => void, hold: Hold) {
   const t = useT();
   const [isLocating, setIsLocating] = useState(false);
   const [isFollowing, setIsFollowing] = useState(false);
@@ -56,10 +55,9 @@ export function useFollowMe(map: MapLibre | null, styled: number, colors: MapCol
     if (!map || !styled || !fix) return;
     const centre: [number, number] = [fix.lng, fix.lat];
     if (!fix.centred) {
-      if (hold) hold.take(centre);
-      else map.easeTo({ center: centre, zoom: STREET_ZOOM });
+      hold.take(centre);
       fix.centred = true;
-    } else if (!hold || hold.moved(centre)) {
+    } else if (hold.moved(centre)) {
       const p = map.project(centre);
       const { w, h } = drawnSize(map);
       if (p.x < w * EDGE_SHARE || p.x > w * (1 - EDGE_SHARE) || p.y < h * EDGE_SHARE || p.y > h * (1 - EDGE_SHARE)) map.easeTo({ center: centre });
@@ -76,17 +74,29 @@ export function useFollowMe(map: MapLibre | null, styled: number, colors: MapCol
     drawRef.current();
   }, [map, styled]);
 
+  /** Behind another tab, or scrolled away, the map asks for no position and no compass. */
+  const [onScreen, setOnScreen] = useState(true);
+  useEffect(() => {
+    if (!map || !isFollowing || typeof IntersectionObserver === 'undefined') return;
+    const seen = new IntersectionObserver((entries) => setOnScreen(entries[entries.length - 1].isIntersecting));
+    seen.observe(map.getContainer());
+    return () => {
+      seen.disconnect();
+      setOnScreen(true);
+    };
+  }, [map, isFollowing]);
+
   // The way the phone faces, while following: whether there is a compass at all, and, turning
   // with it, the map's bearing eased toward each reading as the fan under the dot is.
   useEffect(() => {
-    if (!map || !isFollowing) return;
+    if (!map || !isFollowing || !onScreen) return;
     let wanted: number | null = null;
     let frame = 0;
     const turn = () => {
       frame = 0;
       if (wanted === null || !turningRef.current) return;
       const shown = turnToward(map.getBearing(), wanted, DRAW.me.turn);
-      map.jumpTo({ bearing: shown, ...hold?.centre() });
+      map.jumpTo({ bearing: shown, ...hold.centre() });
       if (Math.abs(((((wanted - shown) % 360) + 540) % 360) - 180) > 0.5) frame = requestAnimationFrame(turn);
     };
     const stopHeading = subscribeHeading((heading) => {
@@ -106,7 +116,7 @@ export function useFollowMe(map: MapLibre | null, styled: number, colors: MapCol
       map.off('rotatestart', byHand);
       compass?.removeEventListener('click', north);
     };
-  }, [map, isFollowing]);
+  }, [map, isFollowing, onScreen]);
 
   const stop = useCallback(() => {
     unsubscribeRef.current?.();
@@ -117,24 +127,20 @@ export function useFollowMe(map: MapLibre | null, styled: number, colors: MapCol
     readerRef.current = null;
     lastFixRef.current = null;
     fixRef.current = null;
-    hold?.moved(null);
-    hold?.set('view');
+    hold.moved(null);
+    hold.set('view');
     setIsFollowing(false);
     setIsTurning(false);
   }, []);
 
-  const start = useCallback(() => {
-    if (!navigator.geolocation) return setError(t.map.geolocationUnavailable);
-    requestHeadingPermission();
-    setIsLocating(true);
-    setError(null);
-    // Refused, unavailable or no fix in time: say so, rather than measure "near me" from the centre of Lugo.
-    const refused = () => {
-      stop();
-      setIsLocating(false);
-      setError(t.map.locationDenied);
-    };
-    firstFixTimerRef.current = setTimeout(refused, FIRST_FIX_MS);
+  // Refused, unavailable or no fix in time: say so, rather than measure "near me" from the centre of Lugo.
+  const refused = useCallback(() => {
+    stop();
+    setIsLocating(false);
+    setError(t.map.locationDenied);
+  }, [stop, t]);
+
+  const listen = useCallback(() => {
     unsubscribeRef.current = subscribePosition(({ lat, lng, accuracy }) => {
       if (firstFixTimerRef.current !== null) clearTimeout(firstFixTimerRef.current);
       firstFixTimerRef.current = null;
@@ -152,10 +158,27 @@ export function useFollowMe(map: MapLibre | null, styled: number, colors: MapCol
       const last = lastFixRef.current;
       if (!last || getDistanceMeters(last[0], last[1], lat, lng) > 50) {
         lastFixRef.current = [lat, lng];
-        onMovedRef.current(lat, lng);
+        onMovedRef.current(lat, lng, !last);
       }
     }, refused);
-  }, [stop, t]);
+  }, [stop, refused, t]);
+
+  const start = useCallback(() => {
+    if (!navigator.geolocation) return setError(t.map.geolocationUnavailable);
+    requestHeadingPermission();
+    setIsLocating(true);
+    setError(null);
+    firstFixTimerRef.current = setTimeout(refused, FIRST_FIX_MS);
+    listen();
+  }, [refused, listen, t]);
+
+  useEffect(() => {
+    if (!isFollowing) return;
+    if (!onScreen) {
+      unsubscribeRef.current?.();
+      unsubscribeRef.current = null;
+    } else if (!unsubscribeRef.current) listen();
+  }, [isFollowing, onScreen]);
 
   // A watch outlives the screen unless somebody stops it, and this one is reading the GPS.
   useEffect(() => stop, [stop]);
@@ -166,7 +189,7 @@ export function useFollowMe(map: MapLibre | null, styled: number, colors: MapCol
   }, []);
   // Off, following north up, turning with the phone where it has a compass, off again.
   const offersTurn = isFollowing && hasCompass && !isTurning;
-  const letGo = isFollowing && !!hold && !hold.held;
+  const letGo = isFollowing && !hold.held;
   const toggle = !isFollowing ? start : letGo ? () => hold.take() : offersTurn ? turnWithMe : stop;
   const label = isLocating ? t.map.locating : !isFollowing || letGo ? t.map.myLocation : offersTurn ? t.map.turnWithMe : t.map.stopFollowing;
 

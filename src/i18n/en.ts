@@ -182,7 +182,7 @@ export const en: Dict = {
     checkOnBuslugo: 'Check on buslugo.com',
     savedCopy: 'saved copy',
     structuralTitle: 'Standing notices and city roadworks',
-    structuralSource: 'Written into this project from municipal sources, not checked automatically the way the alerts above are. They can go out of date.',
+    structuralSource: 'Written by this app from municipal sources. They can go out of date.',
     newsTitle: 'Closures and diversions announced by the council',
     newsSubtitle:
       'Municipal press releases from the last week announcing a closure, a diversion, a restriction or a change to the buses. Not service notices: they may reach the buses, or they may not.',
@@ -283,7 +283,7 @@ export const en: Dict = {
     lateWalk: 'With the walk as measured you arrive after the time asked',
     stepByStepTitle: 'Step by step',
     timeProvenanceMeasured:
-      'The walking legs are measured along OpenStreetMap’s streets, on this device, not estimated. Bus times still come from the official timetable; those marked ~ are worked out from the driving time measured along the road.',
+      'The walking legs are measured along the streets, not in a straight line. Bus times come from the official timetable; those marked ~ are worked out from it.',
     noWaitNoFare: 'no waiting, no fare',
     waitShort: (minutes: number) => `${minutes} min wait`,
     serviceNoticeTitle: 'Service hours notice',
@@ -361,7 +361,7 @@ export const en: Dict = {
       {
         title: 'Old town terminus (lines 7, 8, 9 and 12)',
         description:
-          'All four lines have their terminus at Bolaño Ribadeneira, inside the walls. They come in through Porta do Bispo Odoario, beside Hospital Quirónsalud, and leave through Porta de San Fernando: always that way round, all four. Between 230 and 385 metres of each route run along streets OpenStreetMap marks pedestrian, without the bus exception they should carry. Seen on 2 September 2026: what is missing is the tag, not the passage.',
+          'All four lines have their terminus at Bolaño Ribadeneira, inside the walls. They come in through Porta do Bispo Odoario, beside Hospital Quirónsalud, and leave through Porta de San Fernando: always that way round, all four.',
       },
     ],
   },
@@ -491,7 +491,6 @@ export const en: Dict = {
     scanning: 'Point at the QR code on the pole',
     noCamera: 'Your browser cannot scan. Type the code instead.',
     cameraDenied: 'Could not use the camera. Type the code instead.',
-    popularDemos: 'Example stops:',
     howItWorks:
       'Many Urbanos de Lugo poles carry a QR code that opens the departure times for that stop. You can scan it here, or type the printed code.',
     notFound: 'No stop was found with that code.',
@@ -580,7 +579,7 @@ export const en: Dict = {
     noticeMovedStop: (stop: string, to: string) => `The ${stop} stop moves to ${to}`,
     approximatePathTitle: 'Approximate path',
     approximatePath:
-      'The path drawn for this direction has not been surveyed: it is built from the route a car would take between the stops, so it may detour where the bus does not. The stops and times are the official ones.',
+      'The path drawn for this direction is approximate and may take a street the bus does not. The stops and times are the official ones.',
     departuresFrom: (origin: string) => `Departures from ${origin}`,
     timesAt: (stop: string) => `Times at ${stop}`,
     showingRun: 'Run shown',
@@ -641,7 +640,7 @@ export const en: Dict = {
     estimatedHint:
       'Worked out from the departure at the terminus plus the measured driving time. The bus reaches this stop a few minutes earlier.',
     positionChecked:
-      'This stop sits where the operator publishes it on its own page, cross-checked against the independent survey in OpenStreetMap.',
+      'This stop sits where the operator publishes it, cross-checked against OpenStreetMap.',
     stopMapRegion:
       'Map of this stop and the poles near it. The same poles are in the list “Other poles close by”, above the map.',
     stopMapTitle: 'Where this pole is',

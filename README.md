@@ -177,6 +177,10 @@ Dous avisos, os dous opcionais:
   «Apagar». As campás das saídas tampouco se apagan ao mirar outra parada, e a
   mensaxe di «segundo o horario», porque nada aquí é unha medición.
 
+**Ao soar, a app di por que** nunha franxa enriba de calquera pestana. **Pechar o navegador non os apaga**: gárdanse
+no aparello dúas horas, e ao abrir a app na pantalla que sexa seguen postos. Antes o da parada
+desaparecía co navegador sen dicir nada, e o que soaba só se lía no taboleiro.
+
 Antes, os dous se apagaban sen dicilo ao abrir outra parada, e ese aviso posto no propio
 poste soaba ao momento co «Prepárate para baixar».
 
@@ -346,6 +350,10 @@ seguirte. Xirar o mapa coa man ou tocar o compás devólvenlle o norte á man. O
 paradas seguen dereitos xire como xire, e o abano do punto sinala cara a onde miras tamén
 no mapa xirado. **O mapa da ruta xira igual** e achégase coa roda do rato; só o pequeno de
 preto de ti queda co norte arriba.
+
+**E vai contigo ata que o moves.** Ao seguirte, o mapa queda centrado en ti a cada posición; un arrastre, unha
+liña ou unha parada escollidas sóltano, e queda onde o deixes. O botón volve levalo a ti. Con outra pestana á
+vista, o mapa non le o GPS nin o compás.
 
 **Os nomes das paradas non se pisan.** Desde o zoom 15 escríbense á dereita do punto, á
 esquerda, enriba ou debaixo, onde non tapen outro nome, outra parada nin a túa posición; o
@@ -1056,7 +1064,7 @@ non chama ningunha.
 │   │   │   ├── TransitMap.tsx      o mapa da rede: estado e capas
 │   │   │   ├── MapControls.tsx     o panel lateral / a folla de controis, un só marcado
 │   │   │   ├── useFollowMe.ts      seguir o móbil no mapa: o punto, o círculo, o reloxo
-│   │   │   ├── useHold.ts          o mapa do traxecto centrado no lector ata que o move
+│   │   │   ├── useHold.ts          un mapa centrado no lector ata que o move
 │   │   │   ├── reader.ts           ti no mapa: o punto, o círculo da precisión e cara a onde miras
 │   │   │   ├── RouteLayer.tsx      polilinas de percorrido
 │   │   │   ├── RouteMap.tsx        mapa dun traxecto planificado
@@ -1178,6 +1186,7 @@ non chama ningunha.
 │   │   ├── vehicles.ts             onde van os autobuses, derivado do cadro horario
 │   │   ├── places.ts               camiñada estimada, lugares, resolver o que se escribe, paradas preto
 │   │   ├── addresses.ts            «rúa número» lido como portal, e o portal que lle responde
+│   │   ├── boardAlerts.ts          os avisos dun taboleiro, gardados mentres o navegador está pechado
 │   │   ├── links.ts                o que abre unha ligazón: ?parada=, as ?linea= vellas, a pregunta de Ruta (?de=&a=, ou ?a= só), a liña dun slug e as gardadas doutro móbil (#gardadas=)
 │   │   ├── serviceLabels.ts        días, frecuencia e sentido no idioma da IU
 │   │   ├── operatorNotices.ts      o aviso do operador repartido por liñas, coa súa lingua
@@ -1911,7 +1920,7 @@ de pantalla de verdade, hai un guión para seguir a man:
 | 1.3.4 Orientación | AA | Cumpre | `audit:browser` mide cada estado co teléfono deitado. |
 | 1.3.5 Identificar o propósito dos campos | AA | Non aplica | Ningún campo pide datos de quen usa a app: son busca, código do poste e lugares dunha viaxe. |
 | 1.4.1 Uso da cor | A | Cumpre | A liña leva sempre o número; oficial e estimado levan palabra e «~», e o estimado trazo descontinuo; o premido leva `aria-pressed` e recheo. `pnpm test` e `audit:browser`. |
-| 1.4.2 Control do son | A | Cumpre | O único son é o aviso da alarma, 1,2 s, por baixo dos 3 do criterio. |
+| 1.4.2 Control do son | A | Cumpre | O único son é o dos avisos, tres pares de pitidos en menos dos 3 s do criterio. |
 | 1.4.3 Contraste (mínimo) | AA | Arranxado | O × dos globos do mapa estaba en 4,19:1 en escuro. `audit:browser` mide cada texto en cada estado e tema; o máis xusto queda en 4,50:1. |
 | 1.4.4 Cambio do tamaño do texto | AA | Arranxado | 147 textos cortados (`line-clamp`, `truncate`) ao 200 %; a pantalla da viaxe, 11 px máis ancha ca o seu desprazamento; e xa no bus, a fila dos minutos, a hora e «HORARIO OFICIAL» saía 106 px da tarxeta. No escritorio mídese co zoom do navegador; no teléfono, co texto só. |
 | 1.4.5 Imaxes de texto | AA | Cumpre | Non hai: todo texto é texto. |
@@ -1948,7 +1957,7 @@ de pantalla de verdade, hai un guión para seguir a man:
 | 3.2.6 Axuda coherente | A | Cumpre | As vías de contacto —o código, avisar dun erro e o correo— están sempre no mesmo sitio de «Máis». |
 | 3.3.1 Identificación de erros | A | Arranxado | Un código de poste que non existe dicíase só debaixo do campo: agora o campo é `aria-invalid`, o erro anúnciase e queda ligado a el. `audit:browser`. |
 | 3.3.2 Etiquetas ou instrucións | A | Arranxado | O campo do código do poste non tiña nome. |
-| 3.3.3 Suxestións ante erros | AA | Cumpre | Dun código que non existe non se pode saber cal se quería; o formato está escrito ao lado do campo, con paradas de exemplo. |
+| 3.3.3 Suxestións ante erros | AA | Cumpre | Dun código que non existe non se pode saber cal se quería; o campo leva exemplos do formato e unha nota di onde está o código no poste. |
 | 3.3.4 Prevención de erros | AA | Arranxado | «Borrar» as rutas recentes e as paradas vistas hai pouco non tiña volta: agora o mesmo botón di «Desfacer». Os gardados quítanse e volven coa mesma estrela, e no panel a papeleira pasa a dicir «Desfacer» mentres está aberto. Nada máis borra, envía ou compromete. `audit:browser`. |
 | 3.3.7 Entrada redundante | A | Cumpre | Non hai procesos en varios pasos; o planificador lembra as últimas rutas. |
 | 3.3.8 Autenticación accesible (mínima) | AA | Non aplica | Non hai contas nin acceso. |

@@ -75,6 +75,7 @@ import { suggestionsFor } from '../src/components/planner/PlaceField';
 import { byRank, fareFor, planTrips, MAX_HEADLINE_WALK_MIN, MAX_OPTIONS, TRANSFER_BUFFER_MIN, TRANSFER_BUFFER_ESTIMATED_MIN, WALK_MUST_BEAT_BUS_BY_MIN } from '../src/utils/planner';
 import { answerJob, rejoin } from '../src/utils/plannerJob';
 import { estimateWalk, getNearbyStops, rankLandmarks, rankSites, NEARBY_STOP_LIMIT_METRES, getNearestStopToCoords, findStop, resolveLocationQuery, QUICK_DESTINATIONS, LUGO_LANDMARKS, lineZones, mainZones, warmSearch, knowDoors, addressesLoaded, loadAddresses, usedSites, NOTHING_USED, pointName, pointQuery, doorFor } from '../src/utils/places';
+import { packAlerts, unpackAlerts } from '../src/utils/boardAlerts';
 import { busKey, directionBoardingAt, dueWatches, getArrivalsForStop, getNextLineDeparture, networkAtRest, nextServiceAtStop, rowKeys, timingPointStopCount, watchLeadFrom } from '../src/utils/arrivals';
 import { busStopsInOrder, getScheduledBuses } from '../src/utils/vehicles';
 import { squaresOf } from './importSquares';
@@ -1865,9 +1866,31 @@ ok('the arrival alarm rings once and lets go of the position', () => {
     fix(far);
     assert(clears() === 1 && map.length === 2, 'the rung alarm took the map’s watch with it');
     offMap();
+    // Set before the browser was closed: its reader was on the way, and by the stop it has to ring.
+    const resumed: boolean[] = [];
+    watchForStop(stop, (_, at) => resumed.push(at), () => {}, () => {}, true);
+    fix(stop.lat);
+    assert(resumed[0] === false, 'an alarm taken up again at its stop said the reader was already there instead of ringing');
   } finally {
     delete g.navigator.geolocation;
   }
+});
+
+ok('the bells of a board outlive the browser, for as long as the bus they are for', () => {
+  // The alarm to get off at a stop went with the browser and said nothing (25 December 2026).
+  const now = Date.parse('2026-12-25T10:00:00Z');
+  const [a, b] = BUS_STOPS;
+  const text = packAlerts({ alarm: a, watches: [{ stop: b, key: '1.4|HULA|10:39' }] }, now)!;
+  const ids = (at: number, from: string | null = text) => {
+    const { alarm, watches } = unpackAlerts(from, at);
+    return [alarm?.id, ...watches.map((w) => `${w.stop.id} ${w.key}`)];
+  };
+  assert.deepStrictEqual(ids(now + 60 * 60_000), [a.id, `${b.id} 1.4|HULA|10:39`], 'an hour on, a bell set before closing the browser is gone');
+  // The same bus is on the board again the next day, and nobody asked about that one.
+  assert.deepStrictEqual(ids(now + 24 * 3_600_000), [undefined], 'a bell of yesterday would ring for today’s bus');
+  assert.strictEqual(packAlerts({ alarm: null, watches: [] }, now), null, 'with no bell set, something is still written to the device');
+  for (const broken of [null, '', '{', '7', '{"until":9e15}', '{"until":9e15,"watches":[null,{"stop":"nowhere","key":"x"}]}'])
+    assert.deepStrictEqual(ids(now, broken), [undefined], `${broken} read back as a bell`);
 });
 
 ok('nobody is sent to stand at a pole, and the soonest arrival leads', () => {

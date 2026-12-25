@@ -29,7 +29,7 @@ export interface Hold {
 }
 
 /**
- * A trip's map held on the reader. A tap on their dot takes hold, as the map's button does; a
+ * A map held on the reader. A tap on their dot takes hold, as the map's button does; a
  * drag, an arrow key or a tap elsewhere lets go, because a map centred again every second could
  * not be moved. A stop, a name or a pin under the dot takes the tap first.
  */

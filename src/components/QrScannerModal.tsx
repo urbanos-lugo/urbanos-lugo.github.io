@@ -3,12 +3,10 @@ import { QrCode, Camera, CameraOff } from 'lucide-react';
 import { useDialog } from '../hooks/useDialog';
 import { useT } from '../i18n';
 import { BusStop } from '../types';
-import { BUS_STOPS } from '../data/transitData';
 import { findStop } from '../utils/places';
 import { MAX_LINK_LENGTH, savedFromLink, type Saved } from '../utils/links';
 import { CloseButton, Notice, asTyped } from './ui/controls';
 import { DialogTitle } from './ui/DialogTitle';
-import { SectionLabel } from './ui/SectionLabel';
 
 interface QrScannerModalProps {
   isOpen: boolean;
@@ -60,9 +58,9 @@ export function QrScannerModal({ isOpen, onClose, onSelectStop, onSaved }: QrSca
     onClose();
     return true;
   };
-  const lookup = (code = inputCode) => {
-    if (handedOver(code)) return;
-    const stop = findStop(extractStopCode(code));
+  const lookup = () => {
+    if (handedOver(inputCode)) return;
+    const stop = findStop(extractStopCode(inputCode));
     if (stop) found(stop);
     else setErrorMsg(t.qr.notFound);
   };
@@ -127,11 +125,6 @@ export function QrScannerModal({ isOpen, onClose, onSelectStop, onSaved }: QrSca
   }, [isOpen]);
 
   if (!isOpen) return null;
-
-  // Example stops, from the data instead of ids that go stale; only ones that really carry a printed code.
-  const demos = BUS_STOPS.filter((s) => s.officialToken)
-    .sort((a, b) => b.lines.length - a.lines.length)
-    .slice(0, 5);
 
   return (
     <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={t.qr.title} className="anim-fade-full fixed inset-0 z-dialog overflow-y-auto bg-scrim flex items-center justify-center py-4 px-cap-4">
@@ -208,28 +201,9 @@ export function QrScannerModal({ isOpen, onClose, onSelectStop, onSaved }: QrSca
               {errorMsg}
             </p>
           )}
-          <button onClick={() => lookup()} className="btn btn-primary w-full">
+          <button onClick={lookup} className="btn btn-primary w-full">
             {t.qr.searchBtn}
           </button>
-        </div>
-
-        <div className="mt-5 pt-4 border-t border-line">
-          <SectionLabel className="mb-2">{t.qr.popularDemos}</SectionLabel>
-          <div className="space-y-1.5">
-            {demos.map((stop) => (
-              <button
-                key={stop.id}
-                onClick={() => {
-                  setInputCode(stop.code);
-                  lookup(stop.code);
-                }}
-                className="row-button group"
-              >
-                <span className="min-w-0 break-words font-semibold text-ink group-hover:text-accent">{stop.name}</span>
-                <span className="font-mono text-accent font-bold shrink-0">{stop.code}</span>
-              </button>
-            ))}
-          </div>
         </div>
 
         <Notice className="mt-4">{t.qr.howItWorks}</Notice>

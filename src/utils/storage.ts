@@ -30,6 +30,7 @@ export const STORAGE_KEYS = {
   'urbanos-lugo-night-banner-off': 'local',
   'urbanos-lugo-watch-lead': 'local',
   'urbanos-lugo-trip': 'local',
+  'urbanos-lugo-alerts': 'local',
   'urbanos-lugo-reloaded-for': 'session',
 } as const satisfies Record<string, Store>;
 

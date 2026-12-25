@@ -50,6 +50,8 @@ import { gl } from '../src/i18n/gl';
 import { es } from '../src/i18n/es';
 import { en } from '../src/i18n/en';
 import { BUS_LINES, BUS_STOPS, LUGO_CENTER } from '../src/data/transitData';
+import { packAlerts } from '../src/utils/boardAlerts';
+import { getDistanceMeters } from '../src/utils/geo';
 
 const AXE_SOURCE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
@@ -2511,6 +2513,107 @@ export async function rideTakenUp(browser: Browser, shot: (page: Session, name: 
 }
 
 /**
+ * The network map with a GPS that moves, for a reader who had allowed it, and the alarm of a stop
+ * left on when the browser was closed. Every fix used to undo what a hand had just done: the map
+ * dragged a kilometre away came back at the next one, a line picked was let go fifty metres on,
+ * and the line asked for from its own page was dropped before it was drawn. Behind another tab
+ * the GPS went on and the names were wiped off the map. And the alarm, gone with the browser,
+ * said nothing: it rings now from whatever tab the app opens on, and says why there.
+ */
+export async function followedMap(browser: Browser): Promise<Finding[]> {
+  const where = 'mapa, seguindo o lector';
+  const findings: Finding[] = [];
+  const say = (detail: string) => findings.push({ kind: 'flow', where, detail });
+  const me = { lat: LUGO_CENTER[0], lng: LUGO_CENTER[1] };
+  const alarm = BUS_STOPS.find((s) => getDistanceMeters(s.lat, s.lng, me.lat, me.lng) > 2000)!;
+  const { page } = await worker(browser);
+  const open = (path: string, stored: Record<string, string> = {}) =>
+    page.goto(`${BASE}${path}#audit=${encodeURIComponent(JSON.stringify({ clock: DAY, stored: { 'urbanos-lugo-lang': 'gl', ...stored }, geo: 'granted', at: [me.lat, me.lng] } satisfies Prepared))}`);
+  const until = (what: string, ms = 15000) => page.waitFor(what, ms).then(() => true, () => false);
+  const map = `[...document.querySelectorAll('.maplibregl-map')].find((m) => m.querySelector('canvas').getAttribute('aria-label') === ${JSON.stringify(gl.map.networkRegion)})`;
+  const fix = async (lat: number, lng = me.lng) => {
+    await page.evaluate(`window.__fix?.(${lat}, ${lng})`);
+    await sleep(700);
+  };
+  const away = async (lat: number) => {
+    const [x, y] = (await page.evaluate<string>(`${map}.dataset.view`)).split(',').map(Number);
+    return getDistanceMeters(y, x, lat, me.lng);
+  };
+  const picked = () => page.evaluate<boolean>(`!!${chip('true')}`);
+  const chip = (on: string) => `[...document.querySelectorAll('main button[aria-pressed=${on}]')].find((b) => b.getClientRects().length && /^\\s*1\\.4/.test(b.textContent))`;
+  const tab = (to: string) => page.evaluate(`[...document.querySelectorAll('nav a')].find((a) => a.getClientRects().length && a.pathname.endsWith(${JSON.stringify(to)})).click()`);
+  try {
+    await page.onNewDocument(`window.__gps = 0; navigator.geolocation.watchPosition = (ok) => { window.__gps++; window.__fix = (latitude, longitude) => ok({ coords: { latitude, longitude, accuracy: 10 }, timestamp: Date.now() }); return 1; }; navigator.geolocation.clearWatch = () => { window.__gps--; window.__fix = undefined; };`);
+    await page.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+
+    await open('/linhas/1.4/');
+    if (!(await until(`document.getElementById('btn-view-line-map')`))) return [{ kind: 'reach', where, detail: 'no way from a line’s page to the map' }];
+    await page.evaluate(`document.getElementById('btn-view-line-map').click()`);
+    if (!(await until(`(${map})?.dataset.idle`, 30000))) return [{ kind: 'reach', where, detail: 'the network map never drew' }];
+    await fix(me.lat);
+    if (!(await picked())) say('opened from a line’s page, the map had let the line go for the reader’s position');
+
+    await page.goto('about:blank');
+    await open('/mapa/');
+    if (!(await until(`(${map})?.dataset.idle && window.__fix`, 30000))) return [{ kind: 'reach', where, detail: 'the map did not follow a reader who had allowed it' }];
+    await fix(me.lat);
+    await sleep(600);
+    await fix(me.lat + 0.0002);
+    if ((await away(me.lat + 0.0002)) > 5) say(`following, the map is ${await away(me.lat + 0.0002)} m from the last fix`);
+    const box = await page.evaluate<{ x: number; y: number }>(`(() => { const r = (${map}).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, ...box });
+    for (let k = 1; k <= 12; k++) await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', button: 'left', buttons: 1, x: box.x, y: box.y + k * 30 });
+    await sleep(150);
+    await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, x: box.x, y: box.y + 360 });
+    await sleep(700);
+    const dragged = await away(me.lat);
+    await fix(me.lat + 0.0003);
+    if (dragged < 300) findings.push({ kind: 'reach', where, detail: `the drag moved the map ${dragged} m, too little to test` });
+    else if (Math.abs((await away(me.lat)) - dragged) > 5) say(`dragged ${dragged} m away, the map was taken back to ${await away(me.lat)} m by the next fix`);
+
+    await page.evaluate(`(${chip('false')})?.click()`);
+    await sleep(700);
+    if (!(await picked())) findings.push({ kind: 'reach', where, detail: 'no line 1.4 to pick beside the map' });
+    // Twice the fifty metres after which the lines nearby are read again.
+    await fix(me.lat + 0.0012);
+    if (!(await picked())) say('a line picked on the map was let go a hundred metres on');
+
+    // Back on the reader, where the stops are near enough to be named.
+    await page.evaluate(`[...document.querySelectorAll('button')].find((b) => b.getClientRects().length && (b.getAttribute('aria-label') ?? b.textContent).trim() === ${JSON.stringify(gl.map.myLocation)})?.click()`);
+    await sleep(900);
+    const ink = () => page.evaluate<number>(`(() => { const c = (${map}).querySelector('.map-names'); if (!c?.width) return 0; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; })()`);
+    const named = await ink();
+    await tab('/paradas/');
+    await until(`!(${map}).getClientRects().length`);
+    await sleep(300);
+    if (await page.evaluate<number>('window.__gps')) say('behind another tab, the map went on reading the position');
+    await fix(me.lat + 0.002);
+    await tab('/mapa/');
+    await until(`(${map}).getClientRects().length && window.__fix`);
+    await sleep(400);
+    if (!named) findings.push({ kind: 'reach', where, detail: 'no stop names on the map to lose' });
+    else if (!(await ink())) say('the stop names were wiped off the map behind another tab');
+    if (!(await page.evaluate<number>('window.__gps'))) say('back on the map, it no longer followed the reader');
+
+    // The alarm left on: opened on the prices, which is no board, it rings there.
+    await page.goto('about:blank');
+    await open('/tarifas/', { 'urbanos-lugo-alerts': packAlerts({ alarm, watches: [] }, DAY)! });
+    const said = `[...document.querySelectorAll('[role=alert]')].some((n) => n.getClientRects().length && n.textContent.includes(${JSON.stringify(gl.arrivals.alarmFired(alarm.name))}))`;
+    if (!(await until('window.__fix'))) say('opened again with an alarm left on, the app was not watching for its stop');
+    else {
+      await fix(me.lat);
+      if (await page.evaluate<boolean>(said)) say('the alarm rang two kilometres from its stop');
+      await fix(alarm.lat, alarm.lng);
+      if (!(await page.evaluate<boolean>(said))) say('at the stop of an alarm left on, nothing on the screen said so');
+      if (await page.evaluate<boolean>(`localStorage.getItem('urbanos-lugo-alerts') !== null`)) say('an alarm that had rung was still kept on the device');
+    }
+    return findings;
+  } finally {
+    await page.close();
+  }
+}
+
+/**
  * The app with site data refused -- Chrome's "don't allow sites to save data", which some
  * readers turn on and some webviews ship with. Reading `window.localStorage` then throws,
  * and one read left outside a try blanked the whole page. A browser of its own, because the
@@ -2716,6 +2819,7 @@ if (process.argv[1] && /auditBrowser\.ts$/.test(process.argv[1])) {
       await sequence('the bottom bar where the screen ends, with the page itself scrolled', () => pinnedBar(browser));
       await sequence('a stop’s rows held still under a finger while the board is read again', () => heldBoard(browser));
       await sequence('the ride: taken up again in a new tab, its map held on the rider, and gone once it is over', () => rideTakenUp(browser));
+      await sequence('map: following the reader, and left where a hand puts it; the alarm left on', () => followedMap(browser));
       await sequence('map: none built behind the planner while a field is in use', () => fieldBeforeMap(browser));
       await sequence('motion: a list thrown to its end, a button pressed, and neither with less motion', () => handAnswers(browser));
       await sequence('map: left as it was behind another tab', () => hiddenMapKept(browser));
