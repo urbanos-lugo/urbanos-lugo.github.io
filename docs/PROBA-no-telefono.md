@@ -175,7 +175,7 @@ Media hora cun iPhone real, en Safari, con iOS 16.4 ou máis. Anotar o modelo e 
 8. Modo avión, pechar a app, abrila de novo desde a icona: abre, o taboleiro ten horas, e
    Avisos amosa unha resposta con data (a última ou a copia gardada), non unha lista baleira.
 9. **Axustes → Accesibilidade → Texto máis grande**, ao máximo: nada se solapa nin se
-   corta; a barra de abaixo segue con catro destinos.
+   corta; a barra de abaixo segue cos catro destinos e «Máis».
 10. **VoiceOver** un minuto: as pestanas anúncianse como ligazóns co seu nome; dentro do
     menú, pasar co dedo non sae del; ao calcular unha ruta, le a resposta.
 

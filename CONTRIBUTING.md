@@ -12,7 +12,7 @@ primeira; o resto está no [README](README.md), que é a documentación enteira.
 - **Ningunha hora é unha medida.** Esta rede non publica posicións. Cada hora que aparece
   en pantalla vén do cadro do operador ou se deriva del, e leva a súa etiqueta —`HORARIO
   OFICIAL` ou `~ ESTIMADO`—. Unha hora sen etiqueta é un erro, non unha simplificación.
-- **As coordenadas das paradas son as do operador**, agás dúas que se tomaron de
+- **As coordenadas das paradas son as de buslugo.com**, agás dúas que se tomaron de
   OpenStreetMap despois de ver o poste. Non se corrixen a ollo, nin cando parecen mal:
   [`DATA.md`](DATA.md) di de onde sae cada ficheiro e con que licenza, e cales son esas dúas.
 - **Textos en tres idiomas.** `src/i18n/gl.ts` é a forma; unha clave que falte en `es.ts`
@@ -53,5 +53,5 @@ as demais que o README marca— pásanse a man, unha vez, e non van nunca nun bu
 ## Erros e ideas
 
 Abre unha *issue* con como reproducilo e, se é un dato —unha hora, unha parada, un
-percorrido—, con que di o operador en buslugo.com. As ideas grandes xa avaliadas están no
+percorrido—, con que di buslugo.com. As ideas grandes xa avaliadas están no
 README, en «Ideas para máis adiante», coa razón de cada unha.

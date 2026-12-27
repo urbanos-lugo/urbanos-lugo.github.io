@@ -12,7 +12,7 @@ import { networkInterfaces, tmpdir } from 'os';
 import { brotliCompressSync, brotliDecompressSync } from 'zlib';
 import { join, dirname, sep } from 'path';
 import { fileURLToPath } from 'url';
-import { BUS_STOPS, BUS_LINES } from '../src/data/transitData';
+import { BUS_STOPS, BUS_LINES, stopName } from '../src/data/transitData';
 import { MAX_OPERATOR_REQUESTS_PER_MINUTE, CACHE_TTL_MS as OPERATOR_CACHE_MS, operatorTimesForStop, operatorTimesResponse, parseOperatorTimes } from '../src/services/operatorTimes';
 import { dayWord, daysLabel, dueWord, frequencyLabel } from '../src/utils/serviceLabels';
 import { CSP_HEADER, CSP_META, THEME_INIT_HASH } from '../src/security/csp';
@@ -36,10 +36,11 @@ import ADDRESSES from '../src/data/addresses.json';
 import { asAddress, findDoor, type AddressStreet } from '../src/utils/addresses';
 import { parishOf, sameStreet, tidyName as tidyStreet } from './importAddresses';
 import { LANGS, translations } from '../src/i18n';
-import type { RoutePlanResult, ServiceAlert, TripSegment } from '../src/types';
+import type { DayKind, RoutePlanResult, ServiceAlert, TripSegment } from '../src/types';
 import { tripProgress, rememberPassed, AT_STOP_RADIUS_M, MISSED_AFTER_MIN, BOARDING_SOON_MIN, boardingIsNow, startTrip, advanceTrip, tripPhase, currentLeg, legTimes, shouldAskIfMissed, confirmBoarded, missedBus, packTrip, unpackTrip, TRIP_KEPT_MIN } from '../src/utils/tripProgress';
 import { ALARM_RADIUS_M, notify, subscribePosition, watchForStop } from '../src/services/stopAlarm';
 import { poleCode, FARES, linesByNumber } from '../src/data/transitData';
+import { parseSchedule } from './importOfficialData';
 import { STALE_AFTER_MS, isSnapshotStale } from '../src/utils/snapshotAge';
 import { MAX_PER_WINDOW, MAX_PLANS_PER_WINDOW, rateLimit } from '../src/security/rateLimit';
 import { RECENT_ROUTES, remembered, toggled } from '../src/hooks/useStoredList';
@@ -60,7 +61,7 @@ import { AROUND_LUGO, TILE_ZOOMS, accuracyCircle, headingFromOrientation, metres
 import { giveWay, nameAt, nameBox, namedAt, placeNames, placeOn, sideOf } from '../src/components/Map/nameLayout';
 import { DRAW } from '../src/components/Map/palette';
 import { syncOfficialAlerts } from '../src/services/alertSyncService';
-import { HOLIDAY_YEARS, buildRuns, dayKind, daysUntilKind, expandHeadway, handoverMinutes, isHoliday, isWithinServiceWindow, lineRunsOn, parseTimeToMinutes, formatMinutes, isoDay, anchorIndex, nextRunAt, scheduledDuration } from '../src/utils/schedule';
+import { HOLIDAY_YEARS, buildRuns, dayKind, daysUntilKind, expandHeadway, handoverMinutes, isHoliday, isWithinServiceWindow, lineRunsOn, parseTimeToMinutes, formatMinutes, isoDay, anchorIndex, nextRunAt, scheduledDuration, timingPointIndex } from '../src/utils/schedule';
 import { MAX_BODY_BYTES, readCapped } from '../src/services/readCapped';
 import { MAX_FEEDBACK_BODY_BYTES, MAX_FEEDBACK_PER_IP, formatFeedbackIssue, resetFeedbackRateLimit, submitFeedback } from '../src/services/feedback';
 import festivos from '../src/data/festivos.json';
@@ -76,7 +77,7 @@ import { byRank, fareFor, planTrips, MAX_HEADLINE_WALK_MIN, MAX_OPTIONS, TRANSFE
 import { answerJob, rejoin } from '../src/utils/plannerJob';
 import { estimateWalk, getNearbyStops, rankLandmarks, rankSites, NEARBY_STOP_LIMIT_METRES, getNearestStopToCoords, findStop, resolveLocationQuery, QUICK_DESTINATIONS, LUGO_LANDMARKS, lineZones, mainZones, warmSearch, knowDoors, addressesLoaded, loadAddresses, usedSites, NOTHING_USED, pointName, pointQuery, doorFor } from '../src/utils/places';
 import { packAlerts, unpackAlerts } from '../src/utils/boardAlerts';
-import { busKey, directionBoardingAt, dueWatches, getArrivalsForStop, getNextLineDeparture, networkAtRest, nextServiceAtStop, rowKeys, timingPointStopCount, watchLeadFrom } from '../src/utils/arrivals';
+import { busKey, destinationOf, directionBoardingAt, dueWatches, getArrivalsForStop, getNextLineDeparture, networkAtRest, nextRun, nextServiceAtStop, rowKeys, timingPointStopCount, watchLeadFrom } from '../src/utils/arrivals';
 import { busStopsInOrder, getScheduledBuses } from '../src/utils/vehicles';
 import { squaresOf } from './importSquares';
 import { getDistanceMeters } from '../src/utils/geo';
@@ -584,9 +585,11 @@ ok('passing times increase along every run', () => {
   for (const line of BUS_LINES) {
     line.directions.forEach((dir, i) => {
       for (const run of buildRuns(line, i, BUS_STOPS)) {
-        const t = run.minutesByStopIndex;
+        // Where it does not call it has no time.
+        const t = run.minutesByStopIndex.filter(Number.isFinite);
+        assert(t.length > 1 && Number.isFinite(run.minutesByStopIndex[run.from]) && Number.isFinite(run.minutesByStopIndex[run.to]), `${line.id}/${dir.id} has a run that goes nowhere`);
         for (let k = 1; k < t.length; k++) {
-          assert(t[k] >= t[k - 1] - 1e-6, `${line.id}/${dir.id} run goes backwards at stop ${k}`);
+          assert(t[k] >= t[k - 1] - 1e-6, `${line.id}/${dir.id} run goes backwards at its stop ${k}`);
         }
       }
     });
@@ -657,8 +660,8 @@ ok('a handover never loses a bus, cuts a printed stretch, or lands outside its r
       const legs = line.directions.flatMap((_, dir) =>
         buildRuns(line, dir, BUS_STOPS, kind).map((run, i) => {
           const t = run.minutesByStopIndex;
-          const start = t[0];
-          const end = t[t.length - 1];
+          const start = t[run.from];
+          const end = t[run.to];
           const until = handover.get(`${dir}|${i}`) ?? end;
           if (until !== end) {
             assert(until > start && until < end, `${line.id} ${dir}|${i} ${kind}: handover ${until} outside (${start}, ${end})`);
@@ -744,7 +747,8 @@ console.log('\nhonesty of displayed times');
 ok('every published claim is backed by the row that names that stop', () => {
   // Printed, AND printed in the row of a timing point that resolves to this stop: the headway
   // fallback starts at a printed time, so "some time somewhere in the table" cannot fail.
-  // Resolved with the engine's own anchorIndex, so this cannot drift from what ships.
+  // Resolved with the engine's own timingPointIndex, so this cannot drift from what ships. The end of a
+  // run is printed too, under the table and not in it.
   for (const line of BUS_LINES) {
     for (const kind of ['laborable', 'sabado', 'domingo'] as const) {
       const pattern = line.services.find((p) => p.days.includes(kind));
@@ -753,13 +757,150 @@ ok('every published claim is backed by the row that names that stop', () => {
         for (const run of buildRuns(line, i, BUS_STOPS, kind)) {
           for (const index of run.publishedStopIndices) {
             const at = formatMinutes(run.minutesByStopIndex[index]);
-            const backing = (pattern?.rows ?? []).some((row) => anchorIndex(row.timingPoint, names) === index && row.times.includes(at));
+            const backing =
+              (pattern?.rows ?? []).some((row) => timingPointIndex(row, direction.stops, names) === index && row.times.includes(at)) ||
+              (index === run.to && (pattern?.ends ?? []).some((end) => end.at === at && end.stops.includes(direction.stops[index])));
             assert(backing, `${line.number}/${direction.id}/${kind}: "${names[index]}" claims official ${at}, but no printed row for that stop shows it`);
           }
         }
       });
     }
   }
+});
+
+ok('the timetable is read with both buses of a line that has two, and with what its marks say', () => {
+  // The operator's own markup, cut short. Only the first bus's column was read, and no mark was.
+  const cells = (tag: string, texts: string[]) => texts.map((text) => `<${tag}>${text}</${tag}>`).join('');
+  const page = (rows: string[][], notes: string, head = '') =>
+    `<table class="table table-striped"><tbody>${head}${rows.map(([name, ...times]) => `<tr><th scope="row">${name}</th>${cells('td', times)}</tr>`).join('')}</tbody></table></div></div><div style="text-align:right;">${notes}</div>`;
+  const six = parseSchedule(
+    page(
+      [
+        ['Obras Públicas', '<sup>Bus 1</sup> 7:15', '<sup>Bus 2</sup> 7:45', '8:45', '<sup>Bus 1</sup> 21:15', '<sup>Bus 2</sup> 21:45', '21:45'],
+        ['Veterinaria', '7:35', '8:05', '9:05', '21:35', '22:05*', '22:05*'],
+        ['Piringalla', '8:05', '7:35', '8:35', '22:05**', '21:35', '21:35'],
+      ],
+      '*Fin de trayecto en Sindicatos a las 22:20 **Fin de trayecto en Obras Públicas a las 22:15',
+      `<tr><td></td>${cells('td', ['Primeira saída', 'Última saída'])}</tr><tr><td></td>${cells('td', ['L-V laborais<br>(cada 30 min.)', 'S, D e festivos<br>(cada 60 min.)', 'L-V laborais<br>(cada 30 min.)', 'S, D e festivos<br>(cada 60 min.)'])}</tr>`,
+    ),
+    '',
+  );
+  assert.deepEqual(six, [
+    {
+      days: ['laborable'],
+      headwayMinutes: 30,
+      rows: [
+        { timingPoint: 'Obras Públicas', times: ['07:15', '07:45', '21:15', '21:45'] },
+        { timingPoint: 'Veterinaria', times: ['07:35', '08:05', '21:35', '22:05'] },
+        { timingPoint: 'Piringalla', times: ['07:35', '08:05', '21:35', '22:05'] },
+      ],
+      ends: [
+        { timingPoint: 'Veterinaria', time: '22:05', place: 'Sindicatos', at: '22:20' },
+        { timingPoint: 'Piringalla', time: '22:05', place: 'Obras Públicas', at: '22:15' },
+      ],
+    },
+    {
+      days: ['sabado', 'domingo'],
+      headwayMinutes: 60,
+      rows: [
+        { timingPoint: 'Obras Públicas', times: ['08:45', '21:45'] },
+        { timingPoint: 'Veterinaria', times: ['09:05', '22:05'] },
+        { timingPoint: 'Piringalla', times: ['08:35', '21:35'] },
+      ],
+      ends: [{ timingPoint: 'Veterinaria', time: '22:05', place: 'Sindicatos', at: '22:20' }],
+    },
+  ]);
+  // "*First departure on Saturdays, Sundays and holidays": until it, those days have none.
+  const weekend = parseSchedule(page([['Campus', '7:17', '8:47', '22:17**'], ['Sindicatos', '7:37*', '9:07', '']], '*Primera salida sábados, domingos y festivos **Fin de Trayecto en Sindicatos a las 22:37'), 'Todos los días');
+  assert.deepEqual(weekend.map(({ days, rows }) => [days, rows.map((row) => row.times)]), [
+    [['laborable'], [['07:17', '08:47', '22:17'], ['07:37', '09:07']]],
+    [['sabado', 'domingo'], [['08:47', '22:17'], ['07:37', '09:07']]],
+  ]);
+  // The church only some runs go to, and a bus that takes a road the page gives no stops for.
+  const some = parseSchedule(page([['HULA', '8:35', '9:25', '14:35 (1)']], '*Subirá a la Iglesia de Muxa en sentido HULA-Sindicatos, a las 8:35 y 10:15 (1) HULA (por Castelo, Sindicatos, HULA)'), 'Todos los días');
+  assert.deepEqual([some[0].only, some[0].rows[0].times], [[{ place: 'Muxa', runs: [{ timingPoint: 'HULA', time: '08:35' }, { timingPoint: 'HULA', time: '10:15' }] }], ['08:35', '09:25']]);
+});
+
+ok('every minute the timetable prints is in the app, at the place it is printed for', () => {
+  // Each table was read as one bus and each run as going end to end, so a bus that sets off halfway
+  // in the morning was missing and one drawn from the terminus stood for it: the 1.4 of 07:42 at Obras Públicas,
+  // the 2 of 07:15 at Sindicatos, every other first and last bus of the 2 and the 6. And between two
+  // printed minutes a stop could be eight minutes off its own.
+  const unplaced = new Set<string>();
+  let compared = 0;
+  for (const line of BUS_LINES) for (const service of line.services) for (const kind of service.days) for (const row of service.rows) {
+    const at = line.directions.map((direction) => timingPointIndex(row, direction.stops, direction.stops.map(stopName)));
+    if (at.every((i) => i < 0)) {
+      unplaced.add(`${line.id} ${row.timingPoint}`);
+      continue;
+    }
+    for (const time of row.times) {
+      const minute = parseTimeToMinutes(time);
+      const nearest = Math.min(...at.flatMap((i, d) => (i < 0 ? [] : buildRuns(line, d, BUS_STOPS, kind).map((run) => Math.abs(run.minutesByStopIndex[i] - minute)).filter(Number.isFinite))));
+      assert(nearest < 0.5, `the ${line.id} is printed at ${row.timingPoint} at ${time} on a ${kind}, and the nearest bus here is ${nearest.toFixed(1)} min off`);
+      compared++;
+    }
+  }
+  // No stop of those lines goes by that name, and which one it is nobody says.
+  assert.deepEqual([...unplaced], ['3.1 Montirón', '3.2 Montirón'], 'timing points with no stop');
+  assert(compared > 800, `only ${compared} printed minutes were compared`);
+});
+
+ok('a bus is offered as far as the timetable takes it, and from where it sets off', () => {
+  // The marks beside the last times were dropped, "*Fin de trayecto en Rda. Muralla 164 a las 22:47":
+  // the 4.2 of 22:45 was announced at the hospital at 23:10, and to somebody waiting there it never came.
+  // Copied by hand off the operator's pages, not read from the dataset.
+  const LAST: [string, DayKind, string, string, string][] = [
+    ['1.1', 'laborable', 'Rda. Muralla 56 (Sindicatos)', '22:15', '21:55'],
+    ['1.2', 'domingo', 'Rda. Muralla 56 (Sindicatos)', '22:37', '22:17'],
+    ['1.3', 'laborable', 'Rda. Muralla (Obras Públicas)', '22:19', '21:54'],
+    ['1.4', 'sabado', 'Rda. Muralla (Obras Públicas)', '22:42', '22:17'],
+    ['2', 'laborable', 'Rda. Muralla (Obras Públicas)', '22:20', '22:00'],
+    ['2', 'domingo', 'Rda. Muralla 56 (Sindicatos)', '22:15', '22:00'],
+    ['3.2', 'laborable', 'Avda. Pablo Iglesias (Veterinaria)', '22:18', '22:00'],
+    ['4.1', 'laborable', 'Rda. Muralla 163-164', '22:12', '22:10'],
+    ['4.2', 'domingo', 'Rda. Muralla 163-164', '22:47', '22:45'],
+    ['6', 'laborable', 'Rda. Muralla 56 (Sindicatos)', '22:20', '22:05'],
+  ];
+  for (const [id, kind, place, end, start] of LAST) {
+    const line = BUS_LINES.find((l) => l.id === id)!;
+    const run = line.directions.flatMap((_, d) => buildRuns(line, d, BUS_STOPS, kind).map((run) => ({ run, stops: line.directions[d].stops }))).find(({ run, stops }) => stopName(stops[run.to]) === place && formatMinutes(run.minutesByStopIndex[run.to]) === end);
+    assert(run && formatMinutes(run.run.minutesByStopIndex[run.run.from]) === start, `the ${id} of ${start} on a ${kind} does not end at ${place} at ${end}`);
+    assert(run.run.minutesByStopIndex.slice(run.run.to + 1).every(Number.isNaN), `the ${id} of ${start} goes on past its end`);
+  }
+  const at = (h: number, m: number) => new Date(2026, 7, 19, h, m);
+  const last = getArrivalsForStop('s19', at(22, 43)).arrivals.find((a) => a.lineNumber === '4.2');
+  assert(last?.destination === 'Rda. Muralla 163-164', `the board by the wall sends the last 4.2 to ${last?.destination}`);
+  assert(!getArrivalsForStop(HULA_STOP.id, at(22, 50)).arrivals.length, 'a bus is due at the hospital at 22:50, and none goes there any more');
+  assert(!planTrips('Rda. Muralla 56 (Sindicatos)', HULA_PLACE, { now: at(22, 40) }).some((plan) => plan.isServiceActive && plan.segments.some((seg) => seg.type === 'bus')), 'a bus to the hospital is offered at 22:40, and the last has gone');
+  // Setting off halfway: the board of the stop before it has no such bus.
+  for (const [id, way, place, time] of [['2', 0, 'Rda. Muralla 56 (Sindicatos)', '07:15'], ['1.4', 1, 'Rda. Muralla (Obras Públicas)', '07:42'], ['1.1', 0, 'Rda. Muralla 56 (Sindicatos)', '07:15']] as const) {
+    const line = BUS_LINES.find((l) => l.id === id)!;
+    const [first] = buildRuns(line, way, BUS_STOPS, 'laborable');
+    assert(stopName(line.directions[way].stops[first.from]) === place && formatMinutes(first.minutesByStopIndex[first.from]) === time && first.publishedStopIndices.includes(first.from), `the first ${id} does not set off from ${place} at ${time}`);
+    assert(first.from > 0 && first.minutesByStopIndex.slice(0, first.from).every(Number.isNaN), `the first ${id} is given at stops before the one it sets off from`);
+  }
+  // And going in where only some runs do: five 4.1 a day to the church of Muxa, four 11 to Bóveda by the hospital.
+  const calls = (id: string, stops: (string | undefined)[]) => {
+    const line = BUS_LINES.find((l) => l.id === id)!;
+    return line.directions.map((direction, d) => Math.max(0, ...stops.map((stop) => buildRuns(line, d, BUS_STOPS, 'laborable').filter((run) => Number.isFinite(run.minutesByStopIndex[direction.stops.indexOf(stop!)])).length)));
+  };
+  assert.deepEqual(calls('4.1', BUS_STOPS.filter((stop) => /Muxa.*\*$/.test(stop.name)).map((stop) => stop.id)), [0, 5], 'runs of the 4.1 into Muxa');
+  assert.deepEqual(calls('11-Igrexa de Bóveda', BUS_STOPS.filter((stop) => stop.name.startsWith('HULA')).map((stop) => stop.id)), [2, 2], 'runs of the 11 to Bóveda by the hospital');
+});
+
+ok('asked about tomorrow at the minute a bus leaves, the answer is that bus', () => {
+  // A day added to a run's own minute and taken off again came back a hair past it: after the last bus,
+  // a change planned on tomorrow's 09:09 was answered with the 10:09.
+  const monday = new Date(2026, 7, 17, 23, 30);
+  for (const line of BUS_LINES) line.directions.forEach((direction, d) => {
+    for (const run of buildRuns(line, d, BUS_STOPS, 'laborable')) for (let i = run.from; i < run.to; i++) {
+      const minute = run.minutesByStopIndex[i];
+      if (!Number.isFinite(minute)) continue;
+      const next = nextRun(line, d, i, minute + 1440, monday);
+      assert(next.day === 1 && next.run!.minutesByStopIndex[i] <= minute + 1e-6, `the ${line.id} of ${formatMinutes(minute)} tomorrow at ${stopName(direction.stops[i])} is passed over for the ${formatMinutes(next.run!.minutesByStopIndex[i])}`);
+    }
+  });
 });
 
 ok('an official time belongs to the run that shows it, not to the direction', () => {
@@ -839,11 +980,10 @@ ok('only real timing points are called published', () => {
   for (const stop of BUS_STOPS) {
     for (const arrival of getArrivalsForStop(stop.id, midday).arrivals) {
       const line = BUS_LINES.find((l) => l.id === arrival.lineId)!;
-      const dirIndex = Math.max(0, line.directions.findIndex((d) => d.destination === arrival.destination));
-      const direction = line.directions[dirIndex];
-      const stopIndex = direction.stops.indexOf(stop.id);
-      const runs = buildRuns(line, dirIndex, BUS_STOPS, 'laborable');
-      const isTimingPoint = runs.some((r) => r.publishedStopIndices.includes(stopIndex));
+      // Of the way it goes, which one that stops short of its end is not named after.
+      const isTimingPoint = line.directions.some((direction, d) =>
+        buildRuns(line, d, BUS_STOPS, 'laborable').some((r) => destinationOf(direction, r) === arrival.destination && r.publishedStopIndices.includes(direction.stops.indexOf(stop.id))),
+      );
       if (arrival.precision === 'published') {
         assert(isTimingPoint, `${stop.id}/${arrival.lineId} claims an official time it does not have`);
         published++;
@@ -2820,25 +2960,29 @@ ok('a line that goes there is offered whole, and a bus more only where it earns 
   // Where the second bus passes three times a day, the first is the last that makes it: the first there
   // was, at half past eight, was a wait of four hours, and was refused.
   const rural = planTrips('Estda. Nova Santiago (Monte Segade)', 'Pías 11', { now: new Date(2026, 7, 19, 8, 13) })[0];
-  assert(rural.arrivalTime === '13:33' && rural.totalWaitMinutes < 30, `to Pías 11 from 08:13: ${rural.departureTime} -> ${rural.arrivalTime}, waiting ${rural.totalWaitMinutes} min`);
+  assert(rural.arrivalTime === '13:30' && rural.totalWaitMinutes < 30, `to Pías 11 from 08:13: ${rural.departureTime} -> ${rural.arrivalTime}, waiting ${rural.totalWaitMinutes} min`);
   // Two poles in one printed minute are one minute to the reader, and the walk is not: the 1.3 to Ramón
   // Ferreiro and nineteen minutes on foot was taken over riding on to Avda. Madrid and seven, there at the same time.
   const teixo = planTrips('Avda. Paulo Fabio Máximo (desp. Inf. Elena)', 'Rúa do Teixo', { now: new Date(2026, 10, 24, 17, 32) })[0];
   assert(teixo.arrivalTime === '18:12' && teixo.walkFromEndMeters < 700, `to Rúa do Teixo: there at ${teixo.arrivalTime}, with ${teixo.walkFromEndMeters} m to walk`);
   // Left out for a simpler trip four minutes later, a change made way for one to the same minute, walking 33.
   const tribunal = planTrips('Método Maravilla', 'Tribunal legal abogados', { now: new Date(2026, 11, 8, 12, 14) })[0];
-  assert(tribunal.arrivalTime === '12:57' && tribunal.durationMinutes < 40, `on a holiday at 12:14: ${tribunal.departureTime} -> ${tribunal.arrivalTime}`);
+  assert(tribunal.arrivalTime === '12:55' && tribunal.durationMinutes < 40, `on a holiday at 12:14: ${tribunal.departureTime} -> ${tribunal.arrivalTime}`);
   // Of the one pair of poles that was kept for a line the bus had gone by, and a pole further on still caught it.
   const humanidades = planTrips('Miliario do Camiño de Santiago', 'Facultad Humanidades', { now: new Date(2026, 10, 29, 16, 4) })[0];
   assert(humanidades.arrivalTime <= '16:39', `to Humanidades on a Sunday at 16:04: there at ${humanidades.arrivalTime}`);
+  // Off the 5.1 at 11:12, a minute's walk and the margin make 11:17, and the 3.2 goes by at 11:17: three
+  // seconds short of it unrounded, it was a bus missed, and the answer came 27 minutes later.
+  const conturiz = planTrips('Rúa Río Eume 8', 'Conturiz (Iglesia)', { now: new Date(2026, 7, 19, 10, 42) })[0];
+  assert(conturiz.arrivalTime <= '11:37', `to Conturiz from 10:42: there at ${conturiz.arrivalTime}`);
   // Nothing on the list but what gets there five minutes sooner than a simpler trip, or spares five of walking.
   const walked = (plan: RoutePlanResult) => plan.segments.reduce((sum, seg) => sum + (seg.type === 'walk' ? seg.durationMinutes : 0), 0);
   const reached = (plan: RoutePlanResult) => plan.slackMinutes + plan.durationMinutes;
   const at = (plan: RoutePlanResult, id: string) => buses(plan).some((seg) => seg.fromStop?.id === id || seg.toStop?.id === id);
   let changes = 0;
-  for (const [i, stop] of BUS_STOPS.filter((_, n) => n % 29 === 0).entries()) {
+  for (const [i, stop] of BUS_STOPS.filter((_, n) => n % 17 === 0).entries()) {
     const other = BUS_STOPS[(i * 131 + 17) % BUS_STOPS.length];
-    const now = new Date(2026, 7, 19, 7 + i, 20);
+    const now = new Date(2026, 7, 19, 7 + (i % 15), 20);
     const plans = planTrips(stop.name, other.name, { now });
     // A stop a notice closes to every line is none to change at.
     changes += plans.filter((plan) => buses(plan).length > 1 && at(plan, 's19')).length;
@@ -3470,7 +3614,8 @@ ok('a line opened from a stop opens on a way that boards there, whenever one doe
   for (const line of BUS_LINES) {
     const boards = (way: number, stopId: string) => {
       const at = line.directions[way].stops.indexOf(stopId);
-      return at >= 0 && at < line.directions[way].stops.length - 1;
+      // A bus that goes on: every 5DS back from the hospital ends at the old one, a stop short of the last.
+      return at >= 0 && (['laborable', 'sabado', 'domingo'] as const).some((kind) => buildRuns(line, way, BUS_STOPS, kind).some((run) => run.to > at && Number.isFinite(run.minutesByStopIndex[at])));
     };
     for (const stopId of new Set(line.directions.flatMap((d) => d.stops))) {
       const way = directionBoardingAt(line, stopId);
@@ -3493,13 +3638,14 @@ ok('a line opened from a stop shows the next bus to reach that stop, not the one
       const runs = buildRuns(line, way, BUS_STOPS, 'laborable');
       if (!runs.length) continue;
       for (const now of [7 * 60 + 10, 12 * 60 + 30, 20 * 60 + 45]) {
-        const onTheRoad = runs.find((r) => r.minutesByStopIndex[0] <= now && r.minutesByStopIndex[r.minutesByStopIndex.length - 1] >= now);
+        const onTheRoad = runs.find((r) => r.minutesByStopIndex[r.from] <= now && r.minutesByStopIndex[r.to] >= now);
         for (let at = 1; at < direction.stops.length - 1; at++) {
           const times = runs.map((r) => r.minutesByStopIndex[at]);
           const next = nextRunAt(runs, at, now);
           const coming = times.filter((m) => m >= now);
           if (coming.length) assert.strictEqual(times[next], Math.min(...coming), `the ${line.number} at stop ${at} at ${formatMinutes(now)} opened on ${formatMinutes(times[next])}, not the next bus there`);
-          else assert.strictEqual(next, runs.length - 1, `the ${line.number} at stop ${at} after its last bus opened on run ${next}`);
+          else if (times.some(Number.isFinite)) assert.strictEqual(times[next], Math.max(...times.filter(Number.isFinite)), `the ${line.number} at stop ${at} after its last bus opened on run ${next}`);
+          else assert.strictEqual(next, -1, `no ${line.number} reaches stop ${at}, and run ${next} was opened`);
           checked++;
           if (onTheRoad && onTheRoad.minutesByStopIndex[at] < now) wentBy++;
         }
@@ -3758,7 +3904,7 @@ ok('the network FAQs derive real lines and service span from the dataset', () =>
   // it. A time with no ~ has to be a terminus departure the timetable does print.
   const printed = new Set<string>();
   for (const line of BUS_LINES) for (const kind of ['laborable', 'sabado', 'domingo'] as const) for (let dir = 0; dir < line.directions.length; dir++) {
-    for (const run of buildRuns(line, dir, BUS_STOPS, kind)) if (run.publishedStopIndices.includes(0)) printed.add(formatMinutes(run.minutesByStopIndex[0]));
+    for (const run of buildRuns(line, dir, BUS_STOPS, kind)) if (run.publishedStopIndices.includes(run.from)) printed.add(formatMinutes(run.minutesByStopIndex[run.from]));
   }
   for (const time of [span.first, span.last]) assert(time.startsWith('~') || printed.has(time), `the FAQ gives ${time} as a published first or last bus, and no timetable prints it at a terminus`);
 });
@@ -4128,7 +4274,9 @@ ok('a line\u2019s trip time comes from the timetable, not from a road model', ()
   // journey: a bus that stops 39 times cannot beat a car that never stops.
   for (const line of BUS_LINES) {
     for (const [i, direction] of line.directions.entries()) {
-      const scheduled = scheduledDuration(line, i, BUS_STOPS);
+      const { minutes: scheduled, published } = scheduledDuration(line, i, BUS_STOPS) ?? {};
+      // Printed at both ends, it is the timetable's: the 11 is given 25 minutes to Pías, a car 27.
+      if (published) continue;
       assert(scheduled !== undefined, `${line.id} direction ${i} has a timetable this app cannot build a run from`);
       const freeFlow = direction.legSeconds.reduce((a, b) => a + b, 0) / 60;
       assert(
@@ -4602,8 +4750,9 @@ await okAsync('the worker answers only for the origin it was given, and keeps on
 
 ok('the published timing points still anchor as many stops as they can', () => {
   // Two thirds of the passing times are modelled rather than printed, because the operator
-  // prints one table per loop with two to five timing points: 48 directions, 38 with rows
-  // on distinct stops, 18 surviving chaining. Pinned so a lost anchor shows as a failure.
+  // prints one table per loop with two to five timing points. Pinned so a lost anchor shows as a
+  // failure: 18 of the 48 directions until December 2026, when the rows that name the end of a
+  // line as its title does, "Tolda" or "Abella", were read as the end of it.
   let directions = 0;
   let anchored = 0;
   let bracketed = 0;
@@ -4626,9 +4775,9 @@ ok('the published timing points still anchor as many stops as they can', () => {
   }
 
   assert(directions === 48, `${directions} directions have a weekday pattern, not 48`);
-  assert(anchored === 18, `${anchored} directions are anchored at both ends, not 18 — run pnpm validate:times`);
-  assert(bracketed === 386, `${bracketed} stops have their time pinned at both ends, not 386`);
-  assert(extrapolated === 798, `${extrapolated} stops sit beyond the last published point, not 798`);
+  assert(anchored === 30, `${anchored} directions are anchored at both ends, not 30 — run pnpm validate:times`);
+  assert(bracketed === 614, `${bracketed} stops have their time pinned at both ends, not 614`);
+  assert(extrapolated === 570, `${extrapolated} stops sit beyond the last published point, not 570`);
 });
 
 ok('a line runs on the days the operator says it runs, and on no others', () => {
@@ -5104,6 +5253,7 @@ await okAsync('the route options are listed in the order of the arrivals they pr
     [new Date(2026, 9, 14, 10, 0), 'Praza Bretaña', 'Benigno Rivera (H. Ferreiro)'],
     [new Date(2026, 9, 14, 10, 0), 'Fonte dos Ranchos', 'Hospital Lucus Augusti (HULA)'],
     [new Date(2026, 9, 17, 18, 30), 'Praza Maior', 'Hospital Lucus Augusti (HULA)'],
+    [new Date(2026, 9, 17, 12, 0), 'Praza Bretaña', 'Benigno Rivera (H. Ferreiro)'],
   ];
   let disordered = 0;
   for (const [now, from, to] of QUESTIONS) {
@@ -5627,6 +5777,8 @@ ok('the planner calls a departure official only when its own run prints that sto
       direction.stops.forEach((stopId, i) => {
         if (i === direction.stops.length - 1) return;
         for (const run of runs) {
+          // Where it is not to be boarded, the answer is another day's.
+          if (i >= run.to || !Number.isFinite(run.minutesByStopIndex[i])) continue;
           const dep = getNextLineDeparture('gl', line, direction.id, stopId, Math.round(run.minutesByStopIndex[i]), monday);
           if (dep.precision !== 'published') continue;
           const leaving = runs.filter((r) => Math.round(r.minutesByStopIndex[i]) === dep.departureMinutes);
@@ -5652,10 +5804,12 @@ ok('past the last bus, the next one comes from the timetable of the day it runs,
     line.directions.forEach((direction, d) => {
       direction.stops.forEach((stopId, i) => {
         if (i === direction.stops.length - 1) return;
+        // Every run ends here, or before: the 5DS goes no further than the old hospital on its way back.
+        if (!buildRuns(line, d, BUS_STOPS, 'laborable').some((r) => r.to > i)) return;
         const dep = getNextLineDeparture('gl', line, direction.id, stopId, 23 * 60 + 30, friday);
         if (dep.isServiceActive) return;
         const firstAt = (ahead: number) =>
-          lineRunsOn(line, onDay(ahead)) ? buildRuns(line, d, BUS_STOPS, onDay(ahead)).map((r) => r.minutesByStopIndex[i]).filter((m) => m !== undefined).sort((a, b) => a - b)[0] : undefined;
+          lineRunsOn(line, onDay(ahead)) ? buildRuns(line, d, BUS_STOPS, onDay(ahead)).filter((r) => r.to > i).map((r) => r.minutesByStopIndex[i]).filter(Number.isFinite).sort((a, b) => a - b)[0] : undefined;
         for (let ahead = 1; ahead < dep.daysAhead; ahead++) assert(firstAt(ahead) === undefined, `${line.number}/${direction.id} ${stopId} skips ${ahead} day(s) ahead, when it does run`);
         const first = firstAt(dep.daysAhead);
         assert(first !== undefined, `${line.number} is offered ${dep.daysAhead} day(s) ahead, a day it does not run at ${stopId}`);
@@ -5714,9 +5868,9 @@ ok('an empty board names a bus that can be boarded there, on the day it runs', (
     const next = nextServiceAtStop(stop.id, night);
     if (!next) continue;
     const line = BUS_LINES.find((l) => l.id === next.lineId)!;
-    const boardable = line.directions.some((direction) => {
+    const boardable = line.directions.some((direction, d) => {
       const i = direction.stops.indexOf(stop.id);
-      return i !== -1 && i < direction.stops.length - 1 && direction.destination === next.destination;
+      return i !== -1 && buildRuns(line, d, BUS_STOPS, dayKind(night)).some((run) => i < run.to && destinationOf(direction, run) === next.destination);
     });
     assert(boardable, `${stop.name}: "${next.lineNumber} ${next.time} to ${next.destination}" ends its run here`);
     assert(next.daysAhead === 0, `${stop.name}: at 03:00 the next bus is put ${next.daysAhead} day(s) ahead`);
@@ -5744,8 +5898,8 @@ ok('the night banner is up exactly while no bus is on the road, and names the ne
   const lastOnRoad = networkAtRest(at(2026, 8, 28, 22, 50));
   assert(!lastOnRoad.atRest, 'at 22:50 on a Monday the banner says no service while the last buses run');
   const night = networkAtRest(at(2026, 8, 28, 23, 30));
-  assert(night.atRest && night.daysAhead === 1 && night.firstBus.replace('~', '') === '06:50', `after the last bus on a Monday the next is not Tuesday's first: ${JSON.stringify(night)}`);
-  assert(night.firstBus.startsWith('~'), "Tuesday's first run starts at a stop that is not a timing point, and its time is not marked as worked out");
+  assert(night.atRest && night.daysAhead === 1 && night.firstBus.replace('~', '') === '07:00', `after the last bus on a Monday the next is not Tuesday's first: ${JSON.stringify(night)}`);
+  assert(night.firstBus.startsWith('~'), "Tuesday's first run starts at a stop that does not go by the timing point's name, and its time is not marked as worked out");
   const saturdayDawn = networkAtRest(at(2026, 9, 3, 7, 5));
   assert(saturdayDawn.atRest && saturdayDawn.daysAhead === 0 && saturdayDawn.firstBus.replace('~', '') === '07:10', `at 07:05 on a Saturday nothing runs until 07:10: ${JSON.stringify(saturdayDawn)}`);
   const sanFroilanEve = networkAtRest(at(2026, 9, 4, 23, 30));
@@ -6100,7 +6254,7 @@ ok('the line filters keep what runs today, what the timetable has on the road, w
   // is on the road: a filter that kept them would send the reader to a stop for nothing.
   const sunday = lineFacts(BUS_LINES, new Date('2026-12-20T10:30:00'), [], null, null);
   assert.equal(sunday.today.size, 16, 'lines running on a Sunday');
-  assert.equal(sunday.now.size, 10, 'lines with a run on the road on a Sunday at 10:30');
+  assert.equal(sunday.now.size, 11, 'lines with a run on the road on a Sunday at 10:30');
   assert(!sunday.today.has('1.1') && sunday.today.has('1.2'), 'the 1.1 runs on weekdays only, the 1.2 every day');
   const hospitalToday = filterLines(BUS_LINES, { ...ALL_LINES, when: 'today', category: 'hospital' }, sunday);
   assert.deepEqual(hospitalToday.map((l) => l.id), ['1.2', '1.4', '4.1', '4.2', '5DS', '5ES', '5.2'], 'hospital lines on a Sunday');

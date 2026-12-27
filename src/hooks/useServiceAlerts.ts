@@ -170,7 +170,7 @@ export function useServiceAlerts(now: Date): ServiceAlerts {
   }, [cooldown]);
 
   // A notice whose own days are all behind, or up for twice its forecast, is over, however long
-  // the operator's page keeps it: out of the badge, the boards, the lines, Route and Avisos alike,
+  // buslugo.com keeps it: out of the badge, the boards, the lines, Route and Avisos alike,
   // so the morning after San Froilán the app is what it was before it.
   const current = useMemo(() => data && { ...data, alerts: data.alerts.filter((a) => !noticeOver(a, now)) }, [data, now]);
 

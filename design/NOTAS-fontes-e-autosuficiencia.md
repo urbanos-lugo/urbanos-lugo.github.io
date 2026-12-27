@@ -156,7 +156,8 @@ chegamos nin tarde nin cedo de forma sistemática. O que hai é ruído, e agora 
 
 Un exemplo que amosa por que os seus números son medidos: a liña 2 en `uilP`, ás 13:05,
 eles 8 min e nós 1; ás 13:07, eles 7 e nós 0. **A diferenza mantívose en −7 exactos**
-mentres os dous baixaban: un bus con sete minutos de retraso, que eles saben e nós non.
+mentres os dous baixaban. *Leuse como un bus con sete minutos de retraso; o 27 de decembro viuse que
+era noso: o horario imprime a 2 en Sindicatos aos :15 e a app calcula :07 (rolda 142).*
 
 Outra confirmación, independente: as clases do seu HTML chámanse `sae-content-info-line`,
 `-itinerary`, `-time`. **SAE** é, neste sector, *sistema de axuda á explotación* — o nome
@@ -284,7 +285,8 @@ datos estean mal, e facer fallar a semana por iso ensina a todo o mundo a ignora
      datos abertos do Concello; unha app de iOS dun particular di ter chegadas en tempo
      real, sen dicir de onde; e o Concello prevé un SAE novo con app e Google Maps, aínda
      non en marcha. Ler sen validar TLS non é opción. O arranxo é do operador (Monbus
-     Urbanos): engadir `info.urbanoslugo.com` á renovación que xa fai.
+     Urbanos): engadir `info.urbanoslugo.com` á renovación que xa fai. *O 27 de decembro a páxina xa dá 404 sen mirar o
+     certificado: o servizo está apagado, e renovalo non abondaría (rolda 142).*
    - **O cambio, feito** (22 de novembro de 2026, rolda 89): `API_ORIGIN` é
      `https://urbanos-lugo-api.urbanos-lugo.workers.dev`, e a CSP colle a orixe dela só.
      PRIVACY.md, SECURITY.md, DATA.md, CLAUDE.md, o README e o diagrama de arquitectura din
@@ -306,6 +308,9 @@ datos estean mal, e facer fallar a semana por iso ensina a todo o mundo a ignora
    onde van os buses e a rede en Google Maps, que pide un GTFS. Se sae, cambia «ningún dato en directo».
 7. **Pasar as gardadas a outro móbil, cunha cámara de verdade** (rolda 118): o lector da app e a cámara do
    sistema. No navegador só se probaron abrir a ligazón e pegala.
+8. **Tres cousas do cadro que non se saben ler** (rolda 142): que parada é «Montirón» na 3.1 e na 3.2; por onde vai a 5ES das 14:35, que
+   sae do HULA «por Castelo, Sindicatos, Pza. Bretaña» e non se amosa; e en que sentido pasa o ramal de Santa Comba por Nadela á hora impresa. Preguntar no 010 ou a Monbus Urbanos.
+9. **A 3.2 ata Nadela** (rolda 142): aprobada o 18 de febreiro de 2026, sen fonte de que empezase. Preguntar no 010 ou a Monbus Urbanos.
 
 ## Feito dende que se escribiu isto
 

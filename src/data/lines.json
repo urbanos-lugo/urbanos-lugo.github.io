@@ -45,6 +45,9 @@
               "18:10",
               "19:40",
               "21:10"
+            ],
+            "stops": [
+              "s39"
             ]
           },
           {
@@ -75,6 +78,20 @@
               "18:55",
               "20:25",
               "21:55"
+            ],
+            "stops": [
+              "s1"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Campus",
+            "time": "21:55",
+            "place": "Sindicatos",
+            "at": "22:15",
+            "stops": [
+              "s19"
             ]
           }
         ]
@@ -370,9 +387,7 @@
     "services": [
       {
         "days": [
-          "laborable",
-          "sabado",
-          "domingo"
+          "laborable"
         ],
         "headwayMinutes": null,
         "rows": [
@@ -390,6 +405,9 @@
               "19:17",
               "20:47",
               "22:17"
+            ],
+            "stops": [
+              "s1"
             ]
           },
           {
@@ -435,6 +453,100 @@
               "18:57",
               "20:27",
               "21:57"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Campus",
+            "time": "22:17",
+            "place": "Sindicatos",
+            "at": "22:37",
+            "stops": [
+              "s19"
+            ]
+          }
+        ]
+      },
+      {
+        "days": [
+          "sabado",
+          "domingo"
+        ],
+        "headwayMinutes": null,
+        "rows": [
+          {
+            "timingPoint": "Campus",
+            "times": [
+              "08:47",
+              "10:17",
+              "11:47",
+              "13:17",
+              "14:47",
+              "16:17",
+              "17:47",
+              "19:17",
+              "20:47",
+              "22:17"
+            ],
+            "stops": [
+              "s1"
+            ]
+          },
+          {
+            "timingPoint": "Sindicatos",
+            "times": [
+              "07:37",
+              "09:07",
+              "10:37",
+              "12:07",
+              "13:37",
+              "15:07",
+              "16:37",
+              "18:07",
+              "19:37",
+              "21:07"
+            ]
+          },
+          {
+            "timingPoint": "HULA",
+            "times": [
+              "08:02",
+              "09:32",
+              "11:02",
+              "12:32",
+              "14:02",
+              "15:32",
+              "17:02",
+              "18:32",
+              "20:02",
+              "21:32"
+            ]
+          },
+          {
+            "timingPoint": "Obras Públicas",
+            "times": [
+              "08:27",
+              "09:57",
+              "11:27",
+              "12:57",
+              "14:27",
+              "15:57",
+              "17:27",
+              "18:57",
+              "20:27",
+              "21:57"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Campus",
+            "time": "22:17",
+            "place": "Sindicatos",
+            "at": "22:37",
+            "stops": [
+              "s19"
             ]
           }
         ]
@@ -765,6 +877,9 @@
               "18:09",
               "19:39",
               "21:09"
+            ],
+            "stops": [
+              "s168"
             ]
           },
           {
@@ -795,6 +910,20 @@
               "18:54",
               "20:24",
               "21:54"
+            ],
+            "stops": [
+              "s39"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "O Ceao",
+            "time": "21:54",
+            "place": "Obras Públicas",
+            "at": "22:19",
+            "stops": [
+              "s67"
             ]
           }
         ]
@@ -1127,6 +1256,9 @@
               "18:32",
               "20:02",
               "21:32"
+            ],
+            "stops": [
+              "s1"
             ]
           },
           {
@@ -1157,6 +1289,17 @@
               "19:17",
               "20:47",
               "22:17"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "HULA",
+            "time": "22:17",
+            "place": "Obras Públicas",
+            "at": "22:42",
+            "stops": [
+              "s67"
             ]
           }
         ]
@@ -1460,28 +1603,59 @@
             "timingPoint": "Sindicatos",
             "times": [
               "07:15",
-              "21:15"
+              "07:45",
+              "21:15",
+              "21:45"
             ]
           },
           {
             "timingPoint": "Ramil",
             "times": [
               "07:30",
-              "21:30"
+              "08:00",
+              "21:30",
+              "22:00"
+            ],
+            "stops": [
+              "s359"
             ]
           },
           {
             "timingPoint": "Obras Públicas",
             "times": [
+              "07:20",
               "07:50",
+              "21:20",
               "21:50"
             ]
           },
           {
             "timingPoint": "Xosé Castiñeira",
             "times": [
+              "07:30",
               "08:00",
+              "21:30",
               "22:00"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Ramil",
+            "time": "22:00",
+            "place": "Obras Públicas",
+            "at": "22:20",
+            "stops": [
+              "s67"
+            ]
+          },
+          {
+            "timingPoint": "Xosé Castiñeira",
+            "time": "22:00",
+            "place": "sindicatos",
+            "at": "22:15",
+            "stops": [
+              "s19"
             ]
           }
         ]
@@ -1505,6 +1679,9 @@
             "times": [
               "08:30",
               "21:30"
+            ],
+            "stops": [
+              "s359"
             ]
           },
           {
@@ -1519,6 +1696,17 @@
             "times": [
               "09:00",
               "22:00"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Xosé Castiñeira",
+            "time": "22:00",
+            "place": "sindicatos",
+            "at": "22:15",
+            "stops": [
+              "s19"
             ]
           }
         ]
@@ -1772,6 +1960,9 @@
             "times": [
               "08:00",
               "22:00"
+            ],
+            "stops": [
+              "s429"
             ]
           },
           {
@@ -1779,6 +1970,17 @@
             "times": [
               "08:10",
               "22:10"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Montirón",
+            "time": "22:10",
+            "place": "Sindicatos",
+            "at": "22:25",
+            "stops": [
+              "s19"
             ]
           }
         ]
@@ -2011,6 +2213,9 @@
             "times": [
               "07:30",
               "21:30"
+            ],
+            "stops": [
+              "s482"
             ]
           },
           {
@@ -2032,6 +2237,17 @@
             "times": [
               "08:15",
               "22:15"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Montirón",
+            "time": "22:15",
+            "place": "Veterinaria",
+            "at": "22:18",
+            "stops": [
+              "s424"
             ]
           }
         ]
@@ -2312,6 +2528,51 @@
               "21:45"
             ]
           }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Sindicatos",
+            "time": "22:10",
+            "place": "Rda. Muralla 164",
+            "at": "22:12",
+            "stops": [
+              "s69"
+            ]
+          }
+        ],
+        "only": [
+          {
+            "place": "Muxa",
+            "runs": [
+              {
+                "timingPoint": "HULA",
+                "time": "08:35"
+              },
+              {
+                "timingPoint": "HULA",
+                "time": "10:15"
+              },
+              {
+                "timingPoint": "HULA",
+                "time": "13:35"
+              },
+              {
+                "timingPoint": "HULA",
+                "time": "16:00"
+              },
+              {
+                "timingPoint": "HULA",
+                "time": "20:10"
+              }
+            ],
+            "stops": [
+              "s550",
+              "s551",
+              "s552",
+              "s553",
+              "s554"
+            ]
+          }
         ]
       }
     ],
@@ -2583,6 +2844,17 @@
               "22:20"
             ]
           }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Sindicatos",
+            "time": "22:45",
+            "place": "Rda. Muralla 164",
+            "at": "22:47",
+            "stops": [
+              "s69"
+            ]
+          }
         ]
       }
     ],
@@ -2752,6 +3024,32 @@
               "08:20",
               "15:20",
               "22:20"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "HULA",
+            "time": "08:20",
+            "place": "Rúa da Saúde",
+            "stops": [
+              "s676"
+            ]
+          },
+          {
+            "timingPoint": "HULA",
+            "time": "15:20",
+            "place": "Rúa da Saúde",
+            "stops": [
+              "s676"
+            ]
+          },
+          {
+            "timingPoint": "HULA",
+            "time": "22:20",
+            "place": "Rúa da Saúde",
+            "stops": [
+              "s676"
             ]
           }
         ]
@@ -3035,9 +3333,34 @@
             "timingPoint": "HULA",
             "times": [
               "08:20",
-              "14:35",
               "15:20",
               "22:20"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "HULA",
+            "time": "08:20",
+            "place": "Rúa da Saúde",
+            "stops": [
+              "s676"
+            ]
+          },
+          {
+            "timingPoint": "HULA",
+            "time": "15:20",
+            "place": "Rúa da Saúde",
+            "stops": [
+              "s676"
+            ]
+          },
+          {
+            "timingPoint": "HULA",
+            "time": "22:20",
+            "place": "Rúa da Saúde",
+            "stops": [
+              "s676"
             ]
           }
         ]
@@ -3212,6 +3535,9 @@
               "18:10",
               "19:10",
               "20:10"
+            ],
+            "stops": [
+              "s390"
             ]
           },
           {
@@ -3242,6 +3568,16 @@
               "18:50",
               "19:50",
               "20:50"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Sindicatos",
+            "time": "20:50",
+            "place": "Rúa da Saúde",
+            "stops": [
+              "s676"
             ]
           }
         ]
@@ -3518,6 +3854,16 @@
               "19:30"
             ]
           }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Av. Magoi (auditorio)",
+            "time": "20:20",
+            "place": "Rúa da Saúde",
+            "stops": [
+              "s676"
+            ]
+          }
         ]
       }
     ],
@@ -3765,28 +4111,62 @@
             "timingPoint": "Obras Públicas",
             "times": [
               "07:15",
-              "21:15"
+              "07:45",
+              "21:15",
+              "21:45"
+            ],
+            "stops": [
+              "s68"
             ]
           },
           {
             "timingPoint": "Veterinaria",
             "times": [
               "07:35",
-              "21:35"
+              "08:05",
+              "21:35",
+              "22:05"
             ]
           },
           {
             "timingPoint": "Sindicatos",
             "times": [
+              "07:20",
               "07:50",
+              "21:20",
               "21:50"
             ]
           },
           {
             "timingPoint": "Piringalla",
             "times": [
+              "07:35",
               "08:05",
+              "21:35",
               "22:05"
+            ],
+            "stops": [
+              "s836"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Veterinaria",
+            "time": "22:05",
+            "place": "Sindicatos",
+            "at": "22:20",
+            "stops": [
+              "s19"
+            ]
+          },
+          {
+            "timingPoint": "Piringalla",
+            "time": "22:05",
+            "place": "Obras Públicas",
+            "at": "22:15",
+            "stops": [
+              "s68"
             ]
           }
         ]
@@ -3803,6 +4183,9 @@
             "times": [
               "08:45",
               "21:45"
+            ],
+            "stops": [
+              "s68"
             ]
           },
           {
@@ -3824,6 +4207,20 @@
             "times": [
               "08:35",
               "21:35"
+            ],
+            "stops": [
+              "s836"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Veterinaria",
+            "time": "22:05",
+            "place": "Sindicatos",
+            "at": "22:20",
+            "stops": [
+              "s19"
             ]
           }
         ]
@@ -4057,6 +4454,17 @@
               "21:45"
             ]
           }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Bolaño",
+            "time": "22:00",
+            "place": "A Ponte",
+            "at": "22:15",
+            "stops": [
+              "s906"
+            ]
+          }
         ]
       },
       {
@@ -4078,6 +4486,17 @@
             "times": [
               "08:15",
               "21:15"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Bolaño",
+            "time": "22:00",
+            "place": "A Ponte",
+            "at": "22:15",
+            "stops": [
+              "s906"
             ]
           }
         ]
@@ -4223,6 +4642,17 @@
               "21:50"
             ]
           }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Bolaño",
+            "time": "22:00",
+            "place": "A Cheda",
+            "at": "22:20",
+            "stops": [
+              "s933"
+            ]
+          }
         ]
       },
       {
@@ -4244,6 +4674,17 @@
             "times": [
               "08:50",
               "21:50"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "A Cheda",
+            "time": "21:50",
+            "place": "Bolaño",
+            "at": "22:00",
+            "stops": [
+              "s891"
             ]
           }
         ]
@@ -4387,6 +4828,20 @@
             "times": [
               "07:30",
               "22:00"
+            ],
+            "stops": [
+              "s707"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Abella",
+            "time": "22:00",
+            "place": "Bolaño",
+            "at": "22:15",
+            "stops": [
+              "s891"
             ]
           }
         ]
@@ -4410,6 +4865,20 @@
             "times": [
               "08:00",
               "22:00"
+            ],
+            "stops": [
+              "s707"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Abella",
+            "time": "22:00",
+            "place": "Bolaño",
+            "at": "22:15",
+            "stops": [
+              "s891"
             ]
           }
         ]
@@ -4547,6 +5016,20 @@
             "times": [
               "07:00",
               "22:00"
+            ],
+            "stops": [
+              "s984"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Ramón Ferreiro (Feminino)",
+            "time": "22:15",
+            "place": "Cementerio",
+            "at": "22:30",
+            "stops": [
+              "s984"
             ]
           }
         ]
@@ -4570,6 +5053,20 @@
             "times": [
               "08:00",
               "22:00"
+            ],
+            "stops": [
+              "s984"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Cemiterio San Froilán",
+            "time": "22:00",
+            "place": "Ramón Ferreiro",
+            "at": "22:15",
+            "stops": [
+              "s71"
             ]
           }
         ]
@@ -4720,6 +5217,9 @@
               "13:30",
               "15:30",
               "20:00"
+            ],
+            "stops": [
+              "s1012"
             ]
           }
         ]
@@ -4855,6 +5355,36 @@
               "12:45",
               "16:20",
               "18:50"
+            ],
+            "stops": [
+              "s1040"
+            ]
+          }
+        ],
+        "only": [
+          {
+            "place": "HULA",
+            "runs": [
+              {
+                "timingPoint": "Sindicatos",
+                "time": "12:25"
+              },
+              {
+                "timingPoint": "Sindicatos",
+                "time": "18:30"
+              },
+              {
+                "timingPoint": "Bóveda",
+                "time": "08:20"
+              },
+              {
+                "timingPoint": "Bóveda",
+                "time": "16:20"
+              }
+            ],
+            "stops": [
+              "s125",
+              "s127"
             ]
           }
         ]
@@ -5029,6 +5559,16 @@
               "14:15",
               "17:55",
               "21:45"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Calde",
+            "time": "21:45",
+            "place": "Rúa Vilalba",
+            "stops": [
+              "s70"
             ]
           }
         ]
@@ -5373,6 +5913,20 @@
             "times": [
               "07:30",
               "22:00"
+            ],
+            "stops": [
+              "s121"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Pol. As Gándaras",
+            "time": "22:00",
+            "place": "Bolaño",
+            "at": "22:15",
+            "stops": [
+              "s891"
             ]
           }
         ]
@@ -5396,6 +5950,20 @@
             "times": [
               "08:30",
               "21:30"
+            ],
+            "stops": [
+              "s121"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Pol. As Gándaras",
+            "time": "21:30",
+            "place": "Bolaño",
+            "at": "21:45",
+            "stops": [
+              "s891"
             ]
           }
         ]
@@ -5575,6 +6143,20 @@
             "times": [
               "07:30",
               "22:00"
+            ],
+            "stops": [
+              "s595"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Sindicatos",
+            "time": "22:15",
+            "place": "As Gándaras",
+            "at": "22:30",
+            "stops": [
+              "s595"
             ]
           }
         ]
@@ -5598,6 +6180,20 @@
             "times": [
               "08:30",
               "21:30"
+            ],
+            "stops": [
+              "s595"
+            ]
+          }
+        ],
+        "ends": [
+          {
+            "timingPoint": "Sindicatos",
+            "time": "22:15",
+            "place": "As Gándaras",
+            "at": "22:30",
+            "stops": [
+              "s595"
             ]
           }
         ]

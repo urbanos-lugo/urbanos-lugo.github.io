@@ -15,7 +15,7 @@ export interface AlertSyncResult {
   lastSyncTime: string;
   sourceUrl: string;
   /**
-   * `unreachable` is not a synonym for "nothing wrong": the operator's page could not be
+   * `unreachable` is not a synonym for "nothing wrong": buslugo.com could not be
    * read, which must never be rounded down to "all normal".
    */
   status: 'operational_normal' | 'active_incidents' | 'unreachable';
@@ -146,7 +146,7 @@ export function extractConcelloNotices(html: string): ServiceAlert[] {
  * Best effort: the operator's notices are the ones that matter, and nothing here may take
  * them down or hold them back. Read after them, the feed held them back for its whole
  * deadline when it would not connect: the worker took 16 s to answer on 6 October 2026,
- * close to the 15 s the feed was then allowed plus the operator's page, and on 5 October a
+ * close to the 15 s the feed was then allowed plus buslugo.com's, and on 5 October a
  * GitHub runner's read had timed out connecting. From a home connection it answers in under a second, so four
  * seconds is room enough. Every read leaves one line saying how it went, so whether a
  * server can reach the feed is something its log says rather than something inferred.
@@ -237,7 +237,7 @@ function extractNavNotices(html: string, lower: string): ServiceAlert[] {
   return notices;
 }
 
-/** Where a bell item points, kept only when it is the operator's own site: a scraped href is otherwise somebody else's link in our page. */
+/** Where a bell item points, kept only when it is buslugo.com itself: a scraped href is otherwise somebody else's link in our page. */
 function operatorLink(item: string): string | undefined {
   const at = item.indexOf('href="');
   if (at === -1) return undefined;
@@ -325,7 +325,7 @@ function headingIn(block: string): string {
   return length === -1 ? '' : plainText(block.slice(start, start + length), '');
 }
 
-/** Every notice on the operator's page: the navigation bell, plus any article that reads like one. */
+/** Every notice on buslugo.com's home page: the navigation bell, plus any article that reads like one. */
 export function extractAlertsFromHtml(html: string): ServiceAlert[] {
   const lower = asciiLower(html);
   const alerts = extractNavNotices(html, lower);
@@ -384,7 +384,7 @@ async function fetchAlerts(now: number, council: boolean): Promise<AlertSyncResu
         lastSyncTime: new Date().toISOString(),
         sourceUrl: OPERATOR_URL,
         status: operatorAlerts.length > 0 ? 'active_incidents' : 'operational_normal',
-        message: operatorAlerts.length > 0 ? `${operatorAlerts.length} aviso(s) oficial(is) activo(s) detectado(s) en buslugo.com` : 'Rede de transporte operando con total normalidade en todas as liñas e paradas.',
+        message: operatorAlerts.length > 0 ? `${operatorAlerts.length} aviso(s) activo(s) detectado(s) en buslugo.com` : 'Rede de transporte operando con total normalidade en todas as liñas e paradas.',
       };
     }
   } catch {
@@ -395,7 +395,7 @@ async function fetchAlerts(now: number, council: boolean): Promise<AlertSyncResu
     lastSyncTime: new Date().toISOString(),
     sourceUrl: OPERATOR_URL,
     status: 'unreachable',
-    message: 'Non se puido ler a páxina do operador, así que non sabemos se hai avisos.',
+    message: 'Non se puido ler buslugo.com, así que non sabemos se hai avisos.',
   };
   lastFetchTimestamp = now;
   return cachedAlerts;

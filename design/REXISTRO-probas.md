@@ -8877,3 +8877,40 @@ das pestanas agochadas, o que se perde ao pechar, os textos e botóns que sobran
   pestana e volve, e abre a app en Tarifas cunha alarma posta: contra a 140 dá seis achados, e agora ningún. A auditoría coma en CI, enteira:
   secuencias, viaxes por tarefa e 350 medidas en 236 estados, 0 achados. WebKit, só en CI. Sen probar nun teléfono de verdade: os pasos novos van en
   `docs/PROBA-no-telefono.md`.
+
+## Rolda 142: buslugo.com non é da concesionaria — 27 de decembro de 2026
+
+Un aviso na portada de buslugo.com di que o tempo real está apagado desde o 13 de novembro, e que a web «no depende de la administración ni de la
+empresa concesionaria». A app e estes documentos dábana por portal do operador.
+
+- **Os minutos do QR non están**: 404 en dous postes (`uilP`, `gJRz`) sen mirar o certificado, que segue caducado. Renovalo xa non abondaría.
+- **De quen é buslugo.com**: a portada, «Acerca de» e o aviso legal din o mesmo, un proxecto independente. A concesionaria ten a súa,
+  `http://urbanoslugo.com/es/`, que enlaza un PDF de liñas e horarios (17 de abril de 2023, 24 páxinas, unha por liña).
+- **Os horarios, contra ese PDF**: 445 de 447 horas na páxina da súa liña, e as cadencias iguais. As outras dúas, en `DATA.md`. Por iso queda «HORARIO OFICIAL».
+- **As tarifas, contra a web da concesionaria**: as cinco iguais.
+- **O máis novo do Concello**: a nota do 1 de outubro de 2026 dá o fin habitual da 1.2, 1.4, 9/12 e 10/13, e son as horas do PDF; a do 18 de febreiro, os pasos da 11 por
+  Nadela, os nosos. Tamén aproba levar a 3.2 a Nadela catro veces ao día (08:30, 13:30, 15:30, 18:30): ningunha fonte di que empezase, e o 16 de marzo as asociacións aínda o pedían.
+- **Textos**: avisos, normas e posicións son «de buslugo.com»; horarios e tarifas seguen oficiais; as queixas, a Monbus Urbanos e ao Concello, cos teléfonos das súas webs
+  (os dous que había en Tarifas non tiñan fonte); as preguntas frecuentes din que o QR non dá minutos.
+- **Atopado e arranxado**: cada hora impresa, coa cadencia chea, contra o que calculaba `buildRuns`, e as notas do cadro, que o importador non lía.
+  Ata agora comparábase o noso cadro co de buslugo.com lido polo mesmo código, así que nada do que ese código deixaba fóra podía saltar.
+  - **Viaxes que non existen**: a última 4.1 (22:10) e a última 4.2 (22:45) saen de Sindicatos e rematan na Ronda, 163-164, dous minutos despois; a app levábaas ao HULA, ás 22:35 e
+    ás 23:10. A 1.4 remata en Obras Públicas ás 22:42 e seguía ata As Pedreiras, 23:06; a 2, en Sindicatos ás 22:15, ata a N-VI, 22:26; a 3.2, en Veterinaria ás 22:18,
+    ata Torre de Núñez, 22:30; e a 6 das fins de semana, en Sindicatos ás 22:20, ata Santo Graal, 22:29. A 4.1 ofrecíase nas cinco paradas de Muxa en todas as viaxes, e entra en cinco; a
+    11 a Bóveda, no HULA en todas, e pasa en catro; a 5.2 tiña unha ida ás 13:30 que é o fin da volta.
+  - **Saídas que faltaban**: o segundo bus da 2 e da 6 os laborables, e viaxes que empezan a medio percorrido: a 1.4 desde Obras Públicas ás 07:42, a 2 desde Sindicatos ás 07:15
+    (08:15 as fins de semana), a 6 desde Sindicatos ás 08:20 as fins de semana, a 10 desde o Cemiterio ás 08:00, e as últimas da 1.1, 1.2 e 1.3 desde o Campus e o Ceao. No seu
+    lugar había viaxes alongadas cara a atrás: a rede empezaba ás 06:50 cun bus que non saía, e empeza ás 07:00, coa 10.
+  - **Horas corridas**: a 2 en Sindicatos, 8 minutos antes do impreso todo o día, e de 3 a 9 minutos a 1.1 e a 1.3 no Ceao, a 1.4 en Obras Públicas e a 6 na Piringalla. É o desfase de
+    −7 que se mediu en agosto contra o operador e se leu como un bus con atraso.
+  - **O cambio**: `parseSchedule` le as columnas dos dous buses e as notas; `buildDataset.ts` pon en postes os lugares que o cadro nomea; e `buildRuns` une as horas dun mesmo bus,
+    polo que cada viaxe leva onde empeza e onde remata. De 777 a 787 viaxes un laborable, de 404 a 407 os outros días; 614 paradas entre dúas horas do cadro, onde había 386. Onde o
+    cadro dá máis tempo ca a estrada, as paradas do medio levan a hora máis cedo posible.
+  - **De paso, no planificador**: un bus que se amosa ás 11:17 e pasaba tres segundos antes dábase por perdido, e a resposta chegaba 27 minutos máis tarde; e pasado o último bus, un
+    transbordo das 09:09 de mañá respondíase co das 10:09, por un erro de coma flotante. Cada un queda coa súa comprobación.
+  - **Sen saber**: Montirón na 3.1 e na 3.2, a 5ES das 14:35 e o sentido en Nadela; en «Pendente».
+  - `reconcile:selftest` non arrancaba (`npx` buscaba tsx fóra do repositorio) e daba 0 de 5; agora 5 de 5, e as 24 liñas levan o cadro que imprimen as páxinas gardadas.
+- **Os documentos e o que ve un buscador**: as descripcións das páxinas dicían «horario de buslugo.com» e «tarifas tal como as publica buslugo.com»; agora, oficiais. En `PRIVACY.md` eran trece
+  as cousas gardadas, non doce.
+- **Comprobado:** as cinco portas (230 comprobacións, 26 de política). Quitado do motor cada un dos cambios (os finais, as viaxes que entran en Muxa, os comezos, a folga e o redondeo),
+  as comprobacións novas caen. O planificador, nas mesmas 150 viaxes: de 11 a 12-14 ms de mediana saíndo agora, e de 200 a 220-250 «chegar antes». A auditoría no navegador, en CI.

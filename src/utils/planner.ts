@@ -9,12 +9,14 @@ import { BusDirection, BusStop, BusLine, DayKind, Precision, RoutePlanResult, Tr
 import { getDistanceMeters } from './geo';
 import { MINUTES_PER_DAY, buildRuns, dayKind, formatMinutes, parseTimeToMinutes, secondsOfLeg, type ScheduledRun } from './schedule';
 import { LocationResolution, estimateWalk, getNearbyStops, resolveLocationQuery } from './places';
-import { LineDeparture, getNextLineDeparture, nextRun, runsPassing } from './arrivals';
+import { LineDeparture, getNextLineDeparture, nextRun, reaches, runsPassing } from './arrivals';
 
 /** How long to allow for changing bus: two minutes on a printed connecting time, four on an interpolated one. */
 export const TRANSFER_BUFFER_MIN = 2;
 export const TRANSFER_BUFFER_ESTIMATED_MIN = 4;
 const bufferFor = (precision: Precision | undefined) => (precision === 'published' ? TRANSFER_BUFFER_MIN : TRANSFER_BUFFER_ESTIMATED_MIN);
+/** A connection is made or missed in the minutes the reader is told: a bus shown at 11:17 and due three seconds before it was one missed, and the next half an hour away. */
+const ROUNDING_MIN = 0.5;
 
 /** How far somebody will walk between one bus and the next: about four minutes, two streets. */
 const MAX_TRANSFER_WALK_M = 300;
@@ -247,7 +249,7 @@ function buildTransfer(lang: Lang, { change: { first: line, second: next, from, 
   const change = hubIn.id === hubOut.id ? [] : [walkSegment(first.arrivalMinutes, walk, translations(lang).engine.walkToStop(hubIn.name, hubOut.name, hubOut.code))];
   const freeAt = first.arrivalMinutes + walk.minutes;
 
-  const second = buildLeg(lang, [next.line.id], hubOut, to.stop, freeAt + bufferFor(first.arrivalPrecision), now, hubOut.name, freeAt);
+  const second = buildLeg(lang, [next.line.id], hubOut, to.stop, freeAt + bufferFor(first.arrivalPrecision) - ROUNDING_MIN, now, hubOut.name, freeAt);
   if (!second) return null;
 
   return {
@@ -525,9 +527,8 @@ function waysThere(near: BoardingCandidate[], far: BoardingCandidate[], day: Day
   const rides: Question['rides'] = [];
   for (const line of BUS_LINES) {
     ways.set(line, line.directions.map(({ stops }, index): Way => {
-      const at = minutesAlong(line, index, day) ?? [];
-      const printed = buildRuns(line, index, BUS_STOPS, day)[0]?.publishedStopIndices ?? [];
-      const pole = (poles: Map<string, BoardingCandidate>, i: number) => (at.length && stops[i] && !skips(line.id, stops[i]) ? poles.get(stops[i]) : undefined);
+      const { minutesByStopIndex: at = [], publishedStopIndices: printed = [] } = wholeRun(line, index, day) ?? {};
+      const pole = (poles: Map<string, BoardingCandidate>, i: number) => (Number.isFinite(at[i]) && !skips(line.id, stops[i]) ? poles.get(stops[i]) : undefined);
       // In the minutes the reader is told, so that of two poles in the same one the shorter walk is taken: on,
       // the last minute to set off and catch it, then the one it would say to, its margin kept; off, the minute there.
       const boarding = (i: number, { walkMinutes: walk }: BoardingCandidate) => [walk - Math.floor(at[i]), walk + bufferFor(printed.includes(i) ? 'published' : 'estimated') - Math.round(at[i]), walk];
@@ -562,7 +563,7 @@ function waysThere(near: BoardingCandidate[], far: BoardingCandidate[], day: Day
   for (const first of [...ways.values()].flat()) {
     const { stops } = first.line.directions[first.index];
     const boarded = new Map<number, { from: BoardingCandidate; onto: Map<string, Change & { need: number }> }>();
-    const printed = buildRuns(first.line, first.index, BUS_STOPS, day)[0]?.publishedStopIndices ?? [];
+    const printed = wholeRun(first.line, first.index, day)?.publishedStopIndices ?? [];
     stops.forEach((id, j) => {
       const i = first.on[j];
       if (i < 0 || skips(first.line.id, id)) return;
@@ -605,26 +606,29 @@ function bestChanges(changes: Question['changes'], now: Date): TimedChange[] {
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   const best = new Map<string, TimedChange & { days: number; arrives: number; leaves: number }>();
   for (const { first, i, from, onto } of changes) {
-    const ride = nextRun(first.line, first.index, i, nowMinutes + from.walkMinutes, now);
-    if (!ride.run) continue;
-    const start = ride.day * MINUTES_PER_DAY;
-    const day = new Date(now);
-    day.setDate(day.getDate() + ride.day);
-    const runs = runsPassing(first.line, first.index, dayKind(day), i);
-    const soonest = runs.indexOf(ride.run);
+    const boarding = (offAt?: number) => {
+      const { run, day } = nextRun(first.line, first.index, i, nowMinutes + from.walkMinutes, now, offAt);
+      const date = new Date(now);
+      date.setDate(date.getDate() + day);
+      return run && { soonest: run, start: day * MINUTES_PER_DAY, runs: runsPassing(first.line, first.index, dayKind(date), i) };
+    };
+    const any = boarding();
     for (const change of onto) {
       const { second, j, k, m, to, walk } = change;
+      // Nearly always the first one there: only a run that ends before the change is no way to it.
+      const ride = any && reaches(any.soonest, j) ? any : boarding(j);
+      if (!ride) continue;
+      const { soonest, start, runs } = ride;
       const freeFrom = (run: ScheduledRun) => Math.round(run.minutesByStopIndex[j] + start) + walk.minutes;
-      const readyFrom = (run: ScheduledRun) => freeFrom(run) + bufferFor(run.publishedStopIndices.includes(j) ? 'published' : 'estimated');
-      const next = nextRun(second.line, second.index, k, readyFrom(ride.run), now);
+      const readyFrom = (run: ScheduledRun) => freeFrom(run) + bufferFor(run.publishedStopIndices.includes(j) ? 'published' : 'estimated') - ROUNDING_MIN;
+      const next = nextRun(second.line, second.index, k, readyFrom(soonest), now, m);
       if (!next.run) continue;
       const offset = next.day * MINUTES_PER_DAY;
       const leaves = next.run.minutesByStopIndex[k] + offset;
       // The last run that still makes it, and not the first: where the second bus passes three times a
       // day, the first one was taken hours early, and the change refused for the wait it made.
-      let at = soonest;
-      while (at + 1 < runs.length && readyFrom(runs[at + 1]) <= leaves) at++;
-      const run = runs[at];
+      let run = soonest;
+      for (let at = runs.indexOf(run) + 1; at < runs.length && !(readyFrom(runs[at]) > leaves); at++) if (reaches(runs[at], j)) run = runs[at];
       // A connection you would have to sleep through is not a connection: past the last bus
       // "the next departure" is tomorrow morning, rendered as the same hour.
       if (leaves - freeFrom(run) > MAX_TRANSFER_WAIT_MIN) continue;
@@ -639,12 +643,13 @@ function bestChanges(changes: Question['changes'], now: Date): TimedChange[] {
   return [...best.values()];
 }
 
-/** When a way's first run of the day is at each stop; every other run keeps its gaps. Another day's, when it does not run that day. */
-function minutesAlong(line: BusLine, way: number, day: DayKind): number[] | undefined {
+/** The run of a way that calls at most of its stops: the others keep its gaps. Another day's, when it does not run that day. */
+function wholeRun(line: BusLine, way: number, day: DayKind): ScheduledRun | undefined {
   const kinds: DayKind[] = [day, 'laborable', 'sabado', 'domingo'];
+  const calls = (run: ScheduledRun) => run.minutesByStopIndex.filter(Number.isFinite).length;
   for (const kind of kinds) {
-    const [run] = buildRuns(line, way, BUS_STOPS, kind);
-    if (run) return run.minutesByStopIndex;
+    const runs = buildRuns(line, way, BUS_STOPS, kind);
+    if (runs.length) return runs.reduce((best, run) => (calls(run) > calls(best) ? run : best));
   }
 }
 

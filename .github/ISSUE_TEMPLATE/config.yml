@@ -5,10 +5,11 @@ blank_issues_enabled: true
 
 contact_links:
   - name: Horarios, incidencias e reclamacións do servizo
-    url: https://buslugo.com
+    url: https://urbanos-lugo.github.io/tarifas/
     about: >-
       Este repositorio non é do operador. Para un bus que non pasou, unha reclamación ou
-      calquera cousa sobre o servizo, a fonte e o interlocutor son AULUSA / Grupo Monbus.
+      calquera cousa sobre o servizo, os interlocutores son Monbus Urbanos, que o presta, e o Concello, que é o titular; os
+      teléfonos están nesa páxina.
       Aquí só se arranxa o que esta aplicación le mal.
 
   - name: O trazado dunha liña no mapa

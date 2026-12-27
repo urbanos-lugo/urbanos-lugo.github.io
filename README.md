@@ -6,8 +6,8 @@
 pasan, nunha web lixeira que funciona sen cobertura.
 
 > **Non é a app oficial.** Non está feita, revisada nin respaldada por AULUSA, Grupo
-> Monbus nin o Concello de Lugo. Le os horarios que o operador publica en
-> <https://buslugo.com>. Se algo depende dun horario, manda a fonte oficial.
+> Monbus nin o Concello de Lugo. Le os horarios da concesionaria, Monbus Urbanos, en
+> <https://buslugo.com>, unha web independente. Se algo depende dun horario, manda a concesionaria.
 
 > [Castellano](README.es.md) · [English](README.en.md)
 >
@@ -74,7 +74,7 @@ querías consultar o bus, o enlace está arriba.
 | | |
 | :--- | :--- |
 | **Que é** | Unha aplicación web progresiva que le os cadros horarios publicados do bus urbano de Lugo e calcula no navegador chegadas, traxectos e onde debería ir cada bus. Ningunha hora é unha medición, e cada unha di se é a publicada ou unha estimada. |
-| **Arquitectura** | Sitio estático en GitHub Pages: todo o cálculo ocorre no cliente, sobre JSON xerados no build. Só dúas cousas precisan servidor, polo CORS —os avisos do operador e os minutos detrás do QR dun poste—, e sírveas un worker en Cloudflare Workers ou o `server.ts` de Express. |
+| **Arquitectura** | Sitio estático en GitHub Pages: todo o cálculo ocorre no cliente, sobre JSON xerados no build. Só dúas cousas precisan servidor, polo CORS —os avisos de buslugo.com e os minutos detrás do QR dun poste—, e sírveas un worker en Cloudflare Workers ou o `server.ts` de Express. |
 | **Pila** | React 19, Vite 8, Tailwind 4, MapLibre GL e TypeScript estrito; pnpm e Node 22 ou superior. |
 | **Datos** | 24 liñas, 48 sentidos, 417 paradas (271 co código no poste) e 436 km de rede, xerados desde buslugo.com, OpenStreetMap e OSRM por un pipeline reproducible, coas fontes gardadas como instantáneas. |
 | **Sen conexión** | Service Worker. Os horarios, a rede peonil de Lugo (21.175 cruces, con altitude) e o enrutador A\* van dentro: un traxecto calcúlase no teléfono, sen rede e sen terceiros. |
@@ -137,7 +137,7 @@ ao espertar o teléfono, e un bus que marcha sube todas as filas: os botóns da 
 chegaban baixo o dedo que ía tocar a de enriba. Mentres hai un dedo no taboleiro, a
 lectura agarda a que se levante, ata un refresco.
 
-Nas paradas que non son punto horario publicado —390 das 417— todas as horas son
+Nas paradas que non son punto horario publicado —392 das 417— todas as horas son
 estimadas, e o taboleiro explica por que en lugar de deixalo a interpretación.
 
 **As accións levan o seu nome á vista.** Gardar, Mapa, Como chegar, Avisarme e Compartir:
@@ -741,7 +741,7 @@ das expedicións de hoxe.
 «Saídas» ou «Información», que abre nas paradas coas súas horas. Nunha soa columna, a primeira
 parada quedaba entre 1.140 e 1.560 px, dúas pantallas abaixo; agora, entre 625 e 673 nun móbil de
 390 × 844 (medido en cinco liñas). Tocar unha saída leva ás paradas desa expedición, e tocar a
-expedición amosada, entre as súas frechas, volve ás saídas, na súa. O aviso do operador
+expedición amosada, entre as súas frechas, volve ás saídas, na súa. O aviso de buslugo.com
 segue á vista en calquera das tres. Nun ordenador vai todo seguido, coma sempre.
 
 **A lista fíltrase por cando circula a liña, polo tipo, por preto e por avisos.** «Hoxe» deixa
@@ -751,7 +751,7 @@ luns ás 23:45, e entón a lista leva a «Hoxe» e di cando sae o primeiro, se n
 noite de enriba). «Preto de min» pide a
 ubicación no toque, deixa as liñas cunha parada a menos de 400 m e ordénaas pola máis próxima,
 coa distancia a pé estimada e o nome da parada; a ubicación non sae do teléfono. «Con avisos»
-deixa as que nomea un aviso do operador en vigor; a nota fixa sobre a cabeceira da Muralla non é
+deixa as que nomea un aviso de buslugo.com en vigor; a nota fixa sobre a cabeceira da Muralla non é
 un aviso e non conta. Combínanse, e cada opción leva cantas liñas deixaría co resto escollido.
 
 **Aberta desde unha parada, a ficha marca esa parada.** Desde o taboleiro, a folla do mapa,
@@ -761,7 +761,7 @@ ata 47, a hora da expedición que se amosa nese poste lese sen buscalo. O cadro 
 tamén se le nela: o seu título di **«Pasos por» e o nome da parada**, no canto de «Saídas desde» e o da cabeceira, e
 hoxe abre no próximo bus que chega a ela, non no que está na estrada. Ese podía ter pasado
 xa: nun laborable ás 07:10, ás 12:30 e ás 20:45, en 637 dos 3264 casos (cada sentido de
-cada liña en cada parada que non é a primeira nin a última). Se o aviso do operador deixa
+cada liña en cada parada que non é a primeira nin a última). Se o aviso de buslugo.com deixa
 esa parada para esa liña, o cadro dío. Desde a lista de liñas ou o buscador, non hai
 ningunha marcada.
 
@@ -797,13 +797,13 @@ Tamén se resolven parámetros na URL: `?parada=…`, `?stop=…`, `?ps=…`, `?
 A quen chega escaneando o poste —e só a esa persoa— amósaselle tamén **o que di a páxina
 do operador para esa parada**, que é a mesma que abriría o código. En calquera outro sitio
 serían dúas listas de minutos que se contradín sen que ninguén poida dicir cal manda; ao pé
-do poste é o que a pegatina prometía.
+do poste é o que a pegatina prometía. Desde novembro de 2026 a páxina non responde e o bloque non sae.
 
 ### Avisos, e tarifas por separado
 Dúas pantallas, porque son dúas preguntas feitas en momentos distintos: «afectoulle algo ao
 meu bus» pregúntase de pé nunha parada, e «canto custa o bono» lese unha vez e recórdase.
 
-**Avisos** (`/avisos`) trae os avisos de servizo do operador, e por separado —sen contar
+**Avisos** (`/avisos`) trae os avisos de servizo de buslugo.com, e por separado —sen contar
 para o distintivo da navegación— os **cortes e desvíos que anuncia o Concello**: as notas
 de prensa da última semana, da lista enteira, cuxo titular anuncia un corte, un desvío ou unha
 restrición do tráfico, ou que din nunha frase que algo cambia nos buses urbanos. De 473 notas en
@@ -814,14 +814,14 @@ Ademais, os avisos estruturais escritos neste proxecto, cada un coa súa data de
 Revísanse cada mes contra as súas fontes: «Check the sources» falla o luns en que a última
 revisión pasa das cinco semanas, e a pantalla avisa a quen le cando pasa dos dous meses.
 Queda un, a cabeceira das liñas 7, 8, 9 e 12 no casco histórico, revisado o 19 de novembro
-de 2026: mentres o operador teña publicado o seu aviso de obras dese mes, di tamén que a 7,
+de 2026: mentres buslugo.com teña publicado o seu aviso de obras dese mes, di tamén que a 7,
 a 8 e a 9 non fan o tramo entre Bolaño Ribadeneira e Ronda Muralla.
 
-Cando o operador escribe un aviso liña a liña na súa portada —o do San Froilán de 2026
+Cando buslugo.com escribe un aviso liña a liña na súa portada —o do San Froilán de 2026
 chegou así, e a campá só dicía «Cambios en las líneas por San Froilán»—, a app le esa
 páxina, que xa descargaba, e reparte o aviso: enteiro e por partes en **Avisos**, a parte
 de cada liña na **ficha** desa liña, e unha franxa que leva a el no **taboleiro** das paradas,
-coas liñas desa parada que nomea. Sempre coas palabras do operador, e só mentres o dato é
+coas liñas desa parada que nomea. Sempre coas palabras do aviso, e só mentres o dato é
 fresco. Os horarios non se tocan: se o aviso di «ata as 03:07» sen publicar as saídas desas
 horas, a app non as inventa, e o aviso ao lado é o que explica a diferenza. Se o formato
 cambia, queda só o titular da campá.
@@ -857,7 +857,7 @@ Avda. da Coruña, só se deixa A. Eses días, ou mentres estea publicado se non 
   folla, as paradas gardadas e Avisos len o aviso dunha soa maneira (`atStop`).
 - **Ruta** non propón subir nin baixar desa liña alí. A súa franxa vai pregada igual, coa
   mesma regra na parada onde o traxecto sobe a cada liña.
-- A **ficha** da liña resume os seus cambios; o texto do operador vai pregado debaixo.
+- A **ficha** da liña resume os seus cambios; o texto do aviso vai pregado debaixo.
 - De noite, o aviso de «sen servizo» di que liñas seguen, ata cando, e que iso o di o aviso
   de buslugo.com, sen horario oficial que saibamos. Pola mañá, antes do primeiro bus, non:
   esa noite xa acabou.
@@ -867,12 +867,12 @@ como do aviso, e ningunha hora sae como saída: o aviso di ata cando, non cando 
 hora final xa pasada non se di, e o lugar vai coa hora con que se escribiu: «ata as 03:00
 (Cementerio)» non di onde remata a 01:00 dos días 5 e 12.
 
-**Un aviso remata cos seus propios días.** Se o do San Froilán segue na páxina do operador
+**Un aviso remata cos seus propios días.** Se o do San Froilán segue en buslugo.com
 o 13, a app volve ser a de antes desde as 05:00 dese día, tamén o «1» de «Máis» e Avisos;
 un aviso que non nomea días non remata así. O que di desde cando e para canto tempo («desde el
-día 19/10/26 … (previsión 2 semanas)») dío Avisos, e pasada esa data engade que o operador aínda
-non o retirou; as obras tardan, así que segue pechando paradas outro tanto, e despois sae de
-toda a app, Avisos incluído, aínda que o operador o teña publicado. E Ruta le o aviso da noite na que sae a
+día 19/10/26 … (previsión 2 semanas)») dío Avisos, e pasada esa data engade que segue
+publicado; as obras tardan, así que segue pechando paradas outro tanto, e despois sae de
+toda a app, Avisos incluído, aínda que buslugo.com o teña publicado. E Ruta le o aviso da noite na que sae a
 viaxe, non o do momento da pregunta: á unha da madrugada do 13 a noite aínda é a do 12,
 pero o primeiro bus da mañá xa para en Praza Bretaña. Fóra dos días do aviso, nada se pecha
 nin se risca.
@@ -885,7 +885,7 @@ aberta pregúntase outra vez cando a última pregunta ten media hora, ou ao volv
 app instalada espértase e non se carga, e cunha pregunta por carga os avisos do luns seguían
 o mércores. Unha pregunta que falla repítese aos dous minutos, porque un teléfono esperta antes
 ca a súa rede. O tic de «todo normal» só vai sobre unha lectura de menos de doce horas, e non
-cando o servidor di que o operador non lle respondeu. A lista do Concello lese despois da páxina do operador e ten catro segundos. Cada
+cando o servidor di que buslugo.com non lle respondeu. A lista do Concello lese despois da de buslugo.com e ten catro segundos. Cada
 lectura deixa unha liña no rexistro do servidor, co que tardou e, se falla, o motivo.
 Desde Deno Deploy, onde estivo o worker ata novembro de 2026, o Concello non contestaba, así
 que o worker só le buslugo.com; a lista léna a copia de cada hora, que desde GitHub conecta
@@ -893,7 +893,7 @@ unha vez de cada dez (4 de 40, do 13 ao 24 de novembro de 2026), e un `server.ts
 iso a copia garda unha semana o que unha lectura trouxo, e a app xúntalle ao que contesta o worker
 as novas do Concello da copia, cada unha coa súa data.
 
-**Tarifas** (`/tarifas`) leva os títulos de transporte tal e como os publica o operador,
+**Tarifas** (`/tarifas`) leva os títulos de transporte tal e como os publica a concesionaria,
 **cada un coa súa fonte enlazada**: billete ordinario, bono ordinario e bono social da
 Tarxeta Cidadá, e a **Tarxeta do Transporte Metropolitano de Galicia (TMG)**, válida na rede
 urbana de Lugo desde que a cidade entrou na Área de Transporte Metropolitano en 2012. Máis
@@ -909,7 +909,7 @@ están.
 
 Non hai datos escritos a man. `stops.json` e `lines.json` xéranse a partir de:
 
-1. **buslugo.com** — o portal da concesionaria. De cada páxina de liña extráense o
+1. **buslugo.com** — unha web independente que publica as liñas e os horarios da concesionaria. De cada páxina de liña extráense o
    itinerario ordenado de ambos sentidos, o identificador oficial de cada poste, as
    correspondencias con outras liñas e o cadro horario por tipo de día.
 
@@ -1000,8 +1000,13 @@ Comprobouse, e **non existe un GTFS público da rede urbana de Lugo**:
 - buslugo.com non publica GTFS (`/gtfs.zip` devolve 404) e o portal de datos abertos do
   Concello non expón o dataset.
 
-Polo tanto **buslugo.com é a fonte máis autorizada dispoñible**: é o propio operador
-publicando os seus itinerarios e cadros horarios. Se algún día aparece un GTFS
+Polo tanto **buslugo.com é a fonte lexible máis completa**. Non é da concesionaria nin do
+Concello: di de si mesma que é un proxecto independente. O que publica si é o horario da
+concesionaria: o 27 de decembro de 2026, 445 das 447 horas que hai aquí estaban, liña por
+liña, no PDF de «Líneas y Horarios» de [urbanoslugo.com](http://urbanoslugo.com/es/), a web
+de Monbus Urbanos (de abril de 2023; as outras dúas, en `DATA.md`), e as horas de fin de servizo
+que o Concello deu o 1 de outubro de 2026 son as mesmas. Por iso «o operador
+publica», neste documento, quere dicir a concesionaria, lida en buslugo.com. Se algún día aparece un GTFS
 municipal, substituír o scraper por un lector de GTFS afecta só a
 `tools/importOfficialData.ts`; o resto do proxecto non cambia.
 
@@ -1025,14 +1030,15 @@ para que calquera enlace QR antigo siga resolvendo.
 | Sentidos co itinerario topografiado en OSM | 45 / 48 |
 | Sentidos debuxados coa ruta dun coche | 3 / 48 |
 | Liñas con horario oficial | 24 / 24 |
-| Expedicións diarias (laborable) | 777 |
+| Expedicións diarias (laborable) | 787 |
 | Lonxitude da rede | 436 km |
 
 As 24 liñas inclúen a **5DS** e os **catro ramais rurais da liña 11** (Pías, Bóveda,
 Calde e Santa Comba), que se publican por separado porque son servizos distintos.
 
 `pnpm data:audit` imprime estas cifras actualizadas xunto cos tramos sospeitosos (as
-expedicións, as dos tres tipos de día, corra o día que corra). Medidas o 31 de outubro de 2026.
+expedicións, as dos tres tipos de día, corra o día que corra). Medidas o 31 de outubro de 2026, e
+as expedicións o 27 de decembro.
 
 ---
 
@@ -1152,7 +1158,7 @@ non chama ningunha.
 │   │   ├── routeGeometry.ts        carga os trazados baixo demanda
 │   │   └── transitData.ts          carga dos datos + tarifas
 │   ├── services/
-│   │   ├── alertSyncService.ts     avisos oficiais (só servidor)
+│   │   ├── alertSyncService.ts     avisos do servizo (só servidor)
 │   │   ├── feedback.ts             envío de avisos e suxestións ao buzón privado en GitHub
 │   │   ├── operatorTimes.ts        os minutos do operador detrás do QR
 │   │   ├── readCapped.ts           teito de 512 KB en cada lectura de fóra
@@ -1189,7 +1195,7 @@ non chama ningunha.
 │   │   ├── boardAlerts.ts          os avisos dun taboleiro, gardados mentres o navegador está pechado
 │   │   ├── links.ts                o que abre unha ligazón: ?parada=, as ?linea= vellas, a pregunta de Ruta (?de=&a=, ou ?a= só), a liña dun slug e as gardadas doutro móbil (#gardadas=)
 │   │   ├── serviceLabels.ts        días, frecuencia e sentido no idioma da IU
-│   │   ├── operatorNotices.ts      o aviso do operador repartido por liñas, coa súa lingua
+│   │   ├── operatorNotices.ts      o aviso de buslugo.com repartido por liñas, coa súa lingua
 │   │   ├── noticeChanges.ts        o que cambia un aviso, lido das súas palabras: días, horas finais, paradas
 │   │   ├── geo.ts                  a única Haversine
 │   │   ├── tripProgress.ts         que parada pasei, contra o GPS; e a máquina da viaxe
@@ -1330,8 +1336,8 @@ pola que un scrape se garda en lugar de repetirse.
 É a regra do proxecto. Esta app non recibe posicións de vehículos, así que **nada se
 presenta como medido se non o é**, e cada hora que aparece en pantalla di de onde sae.
 
-O operador si publica os seus propios minutos por parada, na páxina que hai detrás do QR
-dos postes. A ficha dunha parada aberta desde ese QR, ou desde unha ligazón compartida a
+O operador publicaba os seus propios minutos por parada, na páxina que hai detrás do QR
+dos postes; desde novembro de 2026 esa páxina non está (404), e só quedan as horas desta app. A ficha dunha parada aberta desde ese QR, ou desde unha ligazón compartida a
 ela, amósaos cando hai servidor que os poida pedir, nun bloque aparte e atribuídos a eles
 —«É o dato do operador, non o desta app», nunca «en directo»—, porque o que son eses
 minutos non está confirmado por escrito. As horas propias desta app seguen sendo:
@@ -1365,29 +1371,25 @@ A etiqueta decídese **por expedición e parada**, non por liña. Unha parada s�
 impresa no cadro. Dúas cousas farían que se sobre-anunciase:
 
 - As expedicións que se xeran a partir da cadencia non están impresas en ningures. A
-  liña 2 publica `07:15`, `21:15` e «cada 30 min.»: as `07:45` son unha inferencia
+  liña 2 publica `07:15`, `21:15` e «cada 30 min.»: as `08:45` son unha inferencia
   sólida, pero non unha hora oficial.
-- Cando un cadro imprime máis pasos nun punto horario ca noutro, o tempo de tramo é
-  unha mediana que para algunhas expedicións cae uns minutos fóra do impreso.
+- Un punto horario que o cadro nomea como o título da liña —«Tolda», «Abella», «Campus»—
+  lese como o extremo do percorrido, que é onde o bus dá a volta. O nome do poste é outro, así
+  que a hora úsase para situar o bus pero leva `~`.
 
-Cobertura real hoxe (`pnpm validate:times`): **386 paradas** teñen a súa hora suxeita
-por horas oficiais a ambos os lados, e **798** quedan máis alá do último punto horario e
-dependen do modelo de estrada. Nos 21 tramos que se poden contrastar, o erro fronte ao
-impreso ten mediana de 0,1 min, chega a 8,3 min no peor caso lento e a −8,6 no peor rápido,
-e só o 38% cae dentro de dous minutos. Por iso o `~` non é decorativo.
+Cobertura real hoxe (`pnpm validate:times`): **614 paradas** teñen a súa hora suxeita
+por horas do cadro a ambos os lados, e **570** quedan fóra delas e dependen do modelo de
+estrada. Nos 34 tramos que se poden contrastar, o erro do modelo fronte ao impreso ten mediana
+de 1,0 min, chega a 9,4 min no peor caso lento e a −8,6 no peor rápido, e só o 29% cae dentro de
+dous minutos. Por iso o `~` non é decorativo.
 
-Ese tramo máis alá do último punto horario é tamén o único que o mapa se permite recortar.
-Cando o cadro imprime a saída da volta antes de que o modelo de estrada faga chegar a
-ida, o marcador da ida retírase nesa saída —nunca antes do último punto horario impreso,
-que é o que garda o segundo vehículo das liñas 2 e 6, onde a viaxe completa dura máis ca
-a cadencia, e o que deixa enteira a última volta do día—. Medido minuto a minuto sobre os
-tres tipos de día (`tools/test.ts`): 288 expedicións recortadas, ningún minuto en que
-unha liña con servizo quede sen marcador, e a frota máxima baixa de 24 a 22 vehículos ás
-09:15 dun laborable. Quedan 27 minutos ao día na liña 11 en que a ida e a volta aínda se
-ven á vez: ou a mediana do tramo impreso pon o bus no punto horario cinco minutos despois
-do que o cadro imprime para esa expedición concreta, ou a saída da volta dedúcese dous
-minutos antes do seu primeiro punto impreso, e recortar iso sería contradicir unha hora
-que a app trata como oficial.
+Ese tramo máis alá do último punto horario é tamén o único que o mapa se permite recortar:
+se o cadro imprime a saída da volta antes de que o modelo faga chegar a ida, o marcador da ida
+retírase nesa saída, nunca antes do último punto impreso. Ata decembro de 2026 recortaba 288
+expedicións dos tres tipos de día; cos extremos das liñas ben lidos, hoxe non recorta ningunha,
+e a frota máxima é de 22 vehículos ás 10:00 dun laborable. Quedan 24 minutos ao día no
+ramal de Santa Comba en que a ida e a volta se ven á vez: o cadro dá unha soa hora en Nadela,
+por onde o bus pasa nos dous sentidos, e non di en cal.
 
 `pnpm test` inclúe comprobacións que fallan se algunha hora volve presentarse sen dicir de
 onde vén, e se algunha parada reclama unha hora oficial que o cadro non imprime.
@@ -1404,7 +1406,7 @@ A regra chega a todas as pantallas, non só ao taboleiro:
 - **O paso a paso** leva a etiqueta baixo a hora de subida, que é a que certifica, e a de
   baixada leva `~` cando é calculada.
 - **O aviso «Sen servizo»** sae das mesmas expedicións que len os taboleiros, e o primeiro
-  bus é o do día en que circula, con `~` se a súa primeira parada non é punto horario.
+  bus é o do día en que circula, con `~` se a hora da que sae non está impresa.
   Pechado co seu ✕ non volve saír, nin outra noite: queda gardado no dispositivo
   ([PRIVACY.md](PRIVACY.md)), ata que se volve amosar en **Axustes**. Pechado só para esa visita, volvía con cada recarga.
 
@@ -1424,27 +1426,35 @@ O operador publica dous formatos e o importador entende os dous:
 - **Reixa completa** — unha columna por expedición. Úsase nas liñas sen cadencia fixa.
 - **Primeira e última saída** por tipo de día, coa cadencia na cabeceira
   (`L-V laborais (cada 30 min.)`, `S, D e festivos (cada 60 min.)`). As expedicións
-  intermedias xéranse a esa cadencia.
+  intermedias xéranse a esa cadencia. As liñas con **dous buses** imprimen unha columna por
+  vehículo baixo unha soa etiqueta (`Bus 1 7:15 | Bus 2 7:45`), e lense as dúas.
 
-Cada sentido áncorase a **todos** os puntos horarios que se poidan encadear con
-seguridade, e as paradas intermedias interpólanse entre eles: os tempos de estrada
-medidos estíranse para caer exactamente nas dúas horas oficiais que os rodean. Así o erro
-queda acoutado polo tramo en vez de acumularse ao longo de todo o percorrido. Máis alá do
-último punto horario xa non hai contra que interpolar, e manda o tempo de estrada.
+As marcas do cadro (`22:45*`) explícanse nunha liña debaixo del, e tamén se len:
+«fin de traxecto en… ás…» é onde remata ese bus; «subirá á igrexa de Muxa» ou «pasa por HULA»,
+as únicas viaxes que entran alí; e «primeira saída sábados, domingos e festivos», a hora en que
+empezan eses días. Unha nota que o importador non entende dío en voz alta.
 
-Encadear dous puntos non é gratuíto: unha liña cíclica imprime cada punto unha soa vez
-para toda a volta, e a mesma rúa adoita ter un poste por sentido, así que dúas filas poden
-nomear paradas que ningunha expedición visita nesa orde. Emparellalas columna a columna
-produciría saídas ás 03:00, así que o par compróbase: o oco impreso ten que ser positivo,
+Cada expedición son as horas do cadro polas que pasa un mesmo bus. Cada hora impresa —ou enchida
+pola cadencia— únese á do punto anterior que a estrada lle pon máis preto, e as paradas
+intermedias quedan entre as dúas: así o erro queda acoutado polo tramo en vez de acumularse ao
+longo de todo o percorrido. Máis alá do último punto horario xa non hai contra que comparar, e
+manda o tempo de estrada. Cando o cadro lle dá ao tramo máis tempo ca a estrada, o bus agarda
+nalgures e o cadro non di onde: as paradas do medio levan a hora máis cedo á que pode
+pasar. Quen chega cedo agarda; quen chega tarde veo marchar.
+
+**Unha hora á que non chega ningún bus é un bus que empeza alí.** Ás 07:15 a 2 sae de
+Sindicatos, non da súa cabeceira oito minutos antes. E a última de moitas liñas remata antes do
+final: a 4.2 das 22:45 deixa a xente na Ronda ás 22:47 e non chega ao hospital. O taboleiro
+nomea ese final, o planificador non a ofrece máis alá, e a ficha da liña márcaa cun `*`.
+
+Unir dous puntos non é gratuíto: unha liña cíclica imprime cada punto unha soa vez para toda a
+volta, e a mesma rúa adoita ter un poste por sentido, así que dúas filas poden nomear paradas que
+ningunha expedición visita nesa orde. O par compróbase: o oco impreso ten que ser positivo,
 plausible como un tramo, e da mesma orde que o tempo medido por estrada. Un desaxuste de
-ida/volta falla iso por decenas de minutos — a liña 5.1 imprime 40 min nun tramo que a
-estrada di que son 18 — e cae fóra.
+ida/volta falla iso por decenas de minutos, e cae fóra.
 
 Efecto medible: a 5.1 saíndo de Avda. Américas ás 17:00 chega a Ramón Ferreiro ás
 **17:10**, como di o cadro.
-
-O importador tamén entende as liñas con **dous buses**, que imprimen unha columna por
-vehículo baixo unha soa etiqueta (`Bus 1 7:15 | Bus 2 7:45`).
 
 O calendario distingue laborables, sábados e domingos/festivos, e admite ventás de
 servizo que cruzan a medianoite.
@@ -1571,7 +1581,7 @@ levaba directo a Ruta.
 | `GET` | `/api/routes/:lineId` | Percorrido en GeoJSON |
 | `GET` | `/api/buses/scheduled-positions` | Onde debería ir cada expedición segundo o horario. **Non son vehículos observados** |
 | `GET` | `/api/plan?from=&to=` | Cálculo de traxecto |
-| `GET` | `/api/alerts` | Avisos oficiais (`?refresh=true` forza) |
+| `GET` | `/api/alerts` | Avisos do servizo (`?refresh=true` forza) |
 | `GET` | `/api/paradas/:code/agora` | Os minutos que dá a páxina do operador detrás do QR dese poste |
 | `GET` | `/api/fares` | Tarifas |
 | `POST` | `/api/feedback` | Envío de erro ou suxestión ao buzón privado (`FEEDBACK_REPO` + `GITHUB_FEEDBACK_TOKEN`) |
@@ -1593,7 +1603,7 @@ leva as gardadas a outro móbil debúxao `uqr` (MIT, sen dependencias).
 A aplicación é unha PWA instalable. Todo o que calcula —horarios, chegadas, rutas—
 execútase en local sobre datos empaquetados, así que unha vez instalada segue a
 funcionar sen cobertura, que é xusto o que pasa nunha marquesiña. As teselas do mapa
-cachéanse segundo se van vendo, trinta días e ata 600 ficheiros, e os avisos oficiais
+cachéanse segundo se van vendo, trinta días e ata 600 ficheiros, e os avisos do servizo
 pídense á rede e, se non responde, amósase a copia que vai coa build, coa hora á que se
 tomou.
 
@@ -1949,7 +1959,7 @@ de pantalla de verdade, hai un guión para seguir a man:
 | 2.5.7 Movementos de arrastre | AA | Arranxado | O mapa só se movía arrastrando: agora un toque leva ese punto ao centro. `audit:browser`. |
 | 2.5.8 Tamaño do obxectivo (mínimo) | AA | Arranxado | O × dos globos do mapa non chegaba aos 24 px. Por debaixo só quedan as ligazóns da atribución, dentro dunha liña de texto, que o criterio exime, e o que asoma por baixo das suxestións abertas de Ruta, que tamén exime por estar tapado polo que abriu quen le. |
 | 3.1.1 Idioma da páxina | A | Cumpre | `lang` segue o idioma elixido, nos tres. `audit:browser`. |
-| 3.1.2 Idioma das partes | AA | Arranxado | Os avisos citados do operador e do Concello están en castelán e non o dicían; o × dos globos chamábase «Close popup». Os nomes de lugar quedan como os publica o operador: nomes propios, que o criterio exime. |
+| 3.1.2 Idioma das partes | AA | Arranxado | Os avisos citados de buslugo.com e do Concello están en castelán e non o dicían; o × dos globos chamábase «Close popup». Os nomes de lugar quedan como os publica o operador: nomes propios, que o criterio exime. |
 | 3.2.1 Ao recibir o foco | A | Cumpre | O foco só abre as suxestións do propio campo. |
 | 3.2.2 Ao recibir entradas | A | Cumpre | Escribir ou cambiar unha hora cambia o contido, nunca a pantalla. |
 | 3.2.3 Navegación coherente | AA | Cumpre | As mesmas pestanas e o mesmo «Máis» en todas as pantallas, dunha soa lista (`navSections.ts`). |
@@ -2065,7 +2075,7 @@ mentres tanto o mapa da cidade.
 
 Nun teléfono, a resposta ábrese coma unha folla sobre o mapa do traxecto co resumo e as opcións á vista, e sóbese para ler o itinerario paso a paso enteiro.
 
-**Escritorio (`lg` en diante).** Rail esquerdo fixo con os catro destinos etiquetados e,
+**Escritorio (`lg` en diante).** Rail esquerdo fixo cos catro destinos etiquetados e,
 ao pé, avisos, tarifas, axustes e o idioma.
 Paradas e Liñas son dous paneis con **scroll
 independente**: escoller unha parada non che fai perder o sitio na lista. No planificador
@@ -2077,7 +2087,7 @@ baixan sós, coas liñas nunha soa lista. Nunha xanela
 máis baixa ca o chan do mapa, 380 px, volve baixar a páxina.
 En **Liñas**, o buscador e os filtros van enriba da lista, á vista: «Todas / Hoxe / Agora» nun só
 control, e os tipos, «Preto de min» e «Con avisos» préndense e apáganse cada un por si. En
-**Avisos**, os do operador e os permanentes van un ao carón do outro, e **Axustes** vai en dúas
+**Avisos**, os de buslugo.com e os permanentes van un ao carón do outro, e **Axustes** vai en dúas
 columnas. Baixo o rato, o que se pode premer cambia de bordo ou de ton.
 
 ---
@@ -2089,7 +2099,7 @@ columnas. Baixo o rato, o que se pode premer cambia de bordo ou de ton.
 **A aplicación non precisa servidor.** Horarios, chegadas, planificador, mapa e busca
 calcúlanse no navegador a partir dos datos empaquetados, así que todo son ficheiros
 estáticos. `.github/workflows/deploy-pages.yml` publica en Pages en cada `push` a `main`
-e por calendario, refrescando antes a copia dos avisos oficiais e, unha vez ao mes, as rúas do
+e por calendario, refrescando antes a copia dos avisos do servizo e, unha vez ao mes, as rúas do
 mapa, que se publican só se están enteiras. O calendario di cada hora;
 GitHub execútao cando pode, e na práctica foron entre cinco e sete veces ao día en setembro
 de 2026 e catro o 7 e o 8 de outubro, con ocos de ata oito horas. Por iso a copia leva a
@@ -2148,7 +2158,7 @@ que chegan ou saen segundo o día, e o «~» nas que o operador non imprime para
 Desde ela vaise a Ruta co hospital de destino e ao taboleiro da parada para a volta;
 chégase desde enriba da lista de liñas e desde a pregunta do HULA en «Tarifas e info».
 
-O único que cambia sen servidor son os **avisos oficiais**: o navegador non pode ler
+O único que cambia sen servidor son os **avisos do servizo**: o navegador non pode ler
 buslugo.com por CORS, así que se usa a copia que deixa a tarefa programada e
 amósase **cando se tomou**. Todo o demais é idéntico, incluído o funcionamento offline.
 
@@ -2293,7 +2303,7 @@ reutilizan a caché e a xeometría xa calculada.
 pnpm data:alerts
 ```
 
-Toma unha copia dos avisos oficiais para o aloxamento estático. Execútao a tarefa
+Toma unha copia dos avisos do servizo para o aloxamento estático. Execútao a tarefa
 programada; a man só fai falta para probar.
 
 ```bash
@@ -2672,14 +2682,14 @@ idiomas, cada arranxo deixa un check, e a documentación cambia no mesmo commit.
 
 O **código** vai baixo licenza MIT — ver [`LICENSE`](LICENSE).
 
-Os **datos non**. Os horarios veñen de buslugo.com (AULUSA / Grupo Monbus) e a xeometría
-dos percorridos deriva de OpenStreetMap, que é ODbL. Cada conxunto ten as súas condicións
+Os **datos non**. Os horarios e as tarifas son os da concesionaria (AULUSA, do Grupo Monbus),
+lidos en buslugo.com, e a xeometría dos percorridos deriva de OpenStreetMap, que é ODbL. Cada conxunto ten as súas condicións
 e a súa procedencia detallada en [`DATA.md`](DATA.md).
 
 Este proxecto **non é un servizo oficial** e non está avalado por AULUSA, Grupo Monbus
 nin o Concello de Lugo. É un lector dun cadro horario público.
 
-Por iso as incidencias do repositorio [remiten a buslugo.com](.github/ISSUE_TEMPLATE/config.yml)
+Por iso as incidencias do repositorio [remiten aos contactos de Monbus](.github/ISSUE_TEMPLATE/config.yml)
 todo o que sexa do servizo — un bus que non pasou, unha reclamación — e a OpenStreetMap
 o que sexa dun trazado mal levantado. Aquí só se arranxa o que esta aplicación le mal.
 Para un fallo de seguridade, [`SECURITY.md`](SECURITY.md).

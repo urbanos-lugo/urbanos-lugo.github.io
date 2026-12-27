@@ -2,6 +2,7 @@
   "schema_version": 1,
   "diagram_type": "dataflow",
   "meta": {
+    "output": "docs/diagrams/datos.html",
     "title": "De onde sae cada ficheiro de src/data/",
     "quality_profile": "showcase",
     "legend": {
@@ -44,7 +45,7 @@
       "id": "buslugo",
       "type": "external",
       "label": "buslugo.com",
-      "sublabel": "portal do operador",
+      "sublabel": "web independente",
       "stage": 0,
       "row": 0,
       "width": 140,

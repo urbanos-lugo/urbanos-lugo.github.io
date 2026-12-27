@@ -11,7 +11,7 @@ form one from.
 
 ## Kept on your device, and only there
 
-Twelve things are saved in your browser's `localStorage`. They never leave it: nothing in
+Thirteen things are saved in your browser's `localStorage`. They never leave it: nothing in
 this project reads them and sends them anywhere.
 
 | Key | What it holds |

@@ -1,8 +1,8 @@
 # Where the data comes from, and under what terms
 
 This is an unofficial project. It is not made, reviewed or endorsed by AULUSA, Grupo
-Monbus or the Concello de Lugo; it reads what the operator publishes. Where a timetable
-matters, the operator's own page is the authority.
+Monbus or the Concello de Lugo; it reads the operator's timetable on buslugo.com, an
+independent site. Where a timetable matters, the operator, Monbus Urbanos, is the authority.
 
 The MIT licence in `LICENSE` covers the source code. The datasets are not the authors'
 to relicense, and each has its own provenance. They sit in three places: `src/data/` is
@@ -23,11 +23,38 @@ art. 13). The file has to be extended by hand every year: from November the week
 check fails every Monday while next year is missing, and `tools/test.ts` fails once the
 current year is.
 
-## Timetables and stops — buslugo.com (AULUSA / Grupo Monbus)
+## Timetables and stops — buslugo.com, an independent site
 
-Departure times, timing points, stop names and pole codes are transcribed from the
-timetables the concessionaire publishes at <https://buslugo.com>, the page Lugo
-residents are pointed at. They ship as `src/data/stops.json` and `src/data/lines.json`,
+Departure times, timing points, stop names and pole codes are transcribed from
+<https://buslugo.com>. That site is not the concessionaire's or the council's: it calls itself
+an independent project fed by public information about the city's buses. Until 27 December 2026
+this file took it for the concessionaire's own.
+
+What it carries is the concessionaire's timetable. On that day every time here was looked for
+in the PDF of lines and timetables that Monbus Urbanos S.A. links from its own site,
+<http://urbanoslugo.com/es/> (`files/plano_rede.pdf`, 24 pages, one per line, last changed on
+17 April 2023): 445 of 447 were on their line's page. The other two are on the 5.1, whose
+19:50 at Sindicatos the PDF prints as 20:25, out of step with its own hourly row, and on the
+5.2, whose 13:30 at Av. Américas the PDF gives as the end of the trip and not in the row. The
+PDF is three years old, so it says where the times come from, not that nothing has changed since.
+
+Two newer notes from the council repeat it where they touch it. On 1 October 2026, announcing
+the San Froilán extensions, it gave the usual end of the 1.2 (22:37), the 1.4 (22:42), the 9
+and 12 (22:15) and the 10 and 13 (22:30): the same as the PDF. On 18 February 2026 it gave the 11's
+calls at Nadela, 10:00, 12:00, 17:00 and 20:50: the ones here. That February agreement also
+takes the 3.2 on to Nadela four times a day; no source found says it started, buslugo.com still
+turns it at Torre de Núñez, and it is not in this dataset.
+
+The marks beside the times are carried too, read from the line under each table: where a day's last
+trips end, the only trips that go in by Muxa (4.1) or the hospital (the 11 to Bóveda), and the first
+departure of a weekend. Two things the tables print are left out: the times at «Montirón» (3.1 and 3.2), a
+name none of those lines' stops has, and the 5ES of 14:35 from the hospital, which the page says takes
+another road («por Castelo, Sindicatos, Pza. Bretaña») and gives no stops for.
+
+The **fares** are the concessionaire's too: the five prices here are the ones on
+<http://urbanoslugo.com/es/tarifas.html>, read that day, and buslugo.com/tarifas repeats them.
+
+They ship as `src/data/stops.json` and `src/data/lines.json`,
 which `tools/buildDataset.ts` generates from `data/official-raw.json`, the snapshot
 `tools/importOfficialData.ts` takes of those pages. `stops.json` also carries each pole's
 shelter and bench, and one coordinate, from OpenStreetMap; both are covered below.
@@ -50,16 +77,16 @@ shelter and bench, and one coordinate, from OpenStreetMap; both are covered belo
   than assuming "public web page" settles it. What this project does about it in practice:
   it reads the pages a passenger reads, at the rate a passenger would, identifies itself
   in its User-Agent, links back to the source on every screen, and points anyone who needs
-  certainty at the operator's own page.
-- **Coordinates are the operator's, with two exceptions, and both are OSM's.**
-  Each pole's position is read from the operator's own page for it. For one stop,
+  certainty at the operator.
+- **Coordinates are buslugo.com's, with two exceptions, and both are OSM's.**
+  Each pole's position is read from that site's page for it. For one stop,
   "Estda. Nova Santiago (Monte Segade)", that page places the pin five metres from the
   previous stop of the same direction and 1.1 km from the pole OpenStreetMap surveys under
   the same name — a mis-entered coordinate, not a position. `tools/buildDataset.ts` takes
   the OSM pole only when both hold (pin duplicating a neighbour's, same-named pole far
   away), marks the stop `positionSource: "osm"`, and reports every other close pair without
   touching it. The other, "Rúa Industria (Aula 9)", was looked at on Street View: the pole
-  stands on the north pavement where OSM puts it, 43 m from the operator's pin, and the stop
+  stands on the north pavement where OSM puts it, 43 m from buslugo.com's pin, and the stop
   takes the OSM node's position (listed with what was seen in `POLE_SEEN_AT_OSM`,
   `tools/lib.ts`); the imagery only confirmed it, and no coordinate comes from it. Those two
   coordinates are OSM data and carry ODbL and its attribution like the rest of
@@ -306,7 +333,7 @@ first will not answer. Nothing in the browser ever calls either.
 The notices screen reads two kinds of thing, and keeps them apart on screen because they
 are not the same claim:
 
-- The operator's own service notices, scraped from <https://buslugo.com>, under the same
+- The service notices of <https://buslugo.com>, which are that site's words and not the operator's, under the same
   terms as the timetables above: the items of the bell in its navigation and, when one
   links to the home page and that page writes the notice out line by line, its headings
   and paragraphs, word for word. The same page, read once; nothing more is requested.
@@ -318,7 +345,7 @@ Both are read **from the server**, never from the browser: neither sends CORS he
 Each read is capped at 512 KB and given a deadline. Pages runs no server, so the published
 site asks the worker, on Cloudflare Workers since 22 November 2026, and when that does not
 answer it shows the snapshot the hourly build takes and publishes with the site, and says
-when it was taken. The worker reads the operator's page only: from Deno Deploy, where it
+when it was taken. The worker reads buslugo.com only: from Deno Deploy, where it
 ran until then, the council's site
 never connected (seven logged reads on 6 and 13 October 2026, all timed out at four
 seconds). The scheduled snapshot and a self-hosted `server.ts` read it; the snapshot keeps for
@@ -335,6 +362,10 @@ page is asked for at most three times a minute however many people are looking a
 one server or worker instance asks for at most 120 pages a minute in all, whichever poles
 they are. What those minutes are is not
 confirmed anywhere in writing, which is why they are quoted rather than merged with ours.
+
+**The service is off.** On 27 December 2026 the page gave 404 for the two poles asked, with its
+certificate, expired since May 2025, left aside; buslugo.com says the service its own live minutes came from
+was switched off on 13 November 2026. The block stays out while there is nothing to quote.
 
 ## What this project does NOT have
 

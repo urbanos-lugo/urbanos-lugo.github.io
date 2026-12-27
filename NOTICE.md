@@ -50,7 +50,7 @@ them, keeps one copy per distinct set of bytes, and writes the `@font-face` bloc
 
 The full account, with what each source permits, is in `DATA.md`.
 
-- Timetables, stops and pole codes: transcribed from **buslugo.com** (AULUSA / Grupo
+- Timetables, stops and pole codes: transcribed from **buslugo.com**, an independent site (the timetables are those of AULUSA / Grupo
   Monbus). Published for public consultation; no licence stated and no agreement granted
   to this project.
 - Route geometry, stop surveys, amenities and the places Ruta finds: **OpenStreetMap
@@ -79,6 +79,6 @@ The full account, with what each source permits, is in `DATA.md`.
 ## And what this project is not
 
 It is not made, reviewed, endorsed by or affiliated with **AULUSA**, **Grupo Monbus** or
-the **Concello de Lugo**. It reads what the operator publishes. Where a timetable matters,
-the operator's own page is the authority. The names above are used to say whose service
+the **Concello de Lugo**, nor with **buslugo.com**, the independent site it reads the
+operator's timetable on. Where a timetable matters, the operator is the authority. The names above are used to say whose service
 and whose data this describes — nothing here claims to be theirs.

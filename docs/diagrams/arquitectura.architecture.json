@@ -2,6 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
+    "output": "docs/diagrams/arquitectura.html",
     "title": "Urbanos de Lugo — arquitectura",
     "quality_profile": "showcase",
     "legend": {
@@ -156,7 +157,7 @@
       "id": "buslugo",
       "type": "external",
       "label": "buslugo.com",
-      "sublabel": "avisos do operador",
+      "sublabel": "avisos do servizo",
       "pos": [
         1150,
         220

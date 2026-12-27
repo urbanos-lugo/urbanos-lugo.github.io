@@ -52,6 +52,8 @@ function soonest(lines: ReturnType<typeof network>, on: number[], off: number[],
       const boarded = stops.findIndex((s, i) => at[i] >= from + on[s]);
       if (boarded < 0) continue;
       for (let i = boarded + 2; i < stops.length; i++) {
+        // Where a run does not call it has no minute: it starts later, ends sooner or leaves the stop out.
+        if (Number.isNaN(at[i])) continue;
         one = Math.min(one, at[i] + off[stops[i]]);
         const known = arrivals[stops[i]].get(line.id);
         if (!known || at[i] < known[0]) arrivals[stops[i]].set(line.id, [at[i], publishedStopIndices.includes(i) ? TRANSFER_BUFFER_MIN : TRANSFER_BUFFER_ESTIMATED_MIN]);
@@ -65,7 +67,7 @@ function soonest(lines: ReturnType<typeof network>, on: number[], off: number[],
     for (const { minutesByStopIndex: at } of runs) {
       let boarded = -1;
       stops.forEach((s, i) => {
-        if (boarded >= 0 && i > boarded + 1) two = Math.min(two, at[i] + off[s]);
+        if (boarded >= 0 && i > boarded + 1 && !Number.isNaN(at[i])) two = Math.min(two, at[i] + off[s]);
         if (boarded < 0 && ready[s].some(([minute, id]) => id !== line.id && minute <= at[i])) boarded = i;
       });
     }

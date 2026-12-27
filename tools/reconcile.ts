@@ -306,9 +306,11 @@ async function main(): Promise<void> {
 
   rule('Timetables vs the operator pages');
   let changed = 0;
+  // Less the stops the generator found for the places the page names.
+  const asPrinted = (services: unknown) => JSON.stringify(services ?? [], (key, value) => (key === 'stops' ? undefined : value));
   for (const parsed of reparsed) {
     const line = lineOf(parsed);
-    if (line && JSON.stringify(parsed.services ?? []) !== JSON.stringify((line as any).services ?? [])) {
+    if (line && asPrinted(parsed.services) !== asPrinted((line as any).services)) {
       changed++;
       flag(`line ${line.number}: the timetable on the page differs from the one we ship`);
     }

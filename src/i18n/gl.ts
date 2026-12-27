@@ -41,11 +41,11 @@ export const gl = {
     textLarge: 'Grande',
     close: 'Pechar menú',
     open: 'Menú',
-    sourceTimetables: 'Horarios oficiais de buslugo.com',
+    sourceTimetables: 'Horarios oficiais de Monbus Urbanos',
     sourceGeometry: 'Trazado levantado en OpenStreetMap',
     sourceAddresses: 'Números de portal da Dirección General del Catastro',
     sourceNoGps: 'Horas calculadas, non medidas',
-    sourceShort: 'Horarios oficiais de buslugo.com. As horas desta app son calculadas.',
+    sourceShort: 'Horarios oficiais de Monbus Urbanos. As horas desta app son calculadas.',
     unofficial: 'Proxecto non oficial: nin AULUSA / Monbus nin o Concello de Lugo o fan nin o avalan.',
     privacy: 'A túa localización non sae deste dispositivo. Nin sequera para trazar o camiño a pé.',
     sourceCode: 'Código, licenzas e privacidade',
@@ -177,11 +177,11 @@ export const gl = {
           `Cun bus metropolitano antes ou despois, o urbano vai incluído se cambias dentro dos ${minutes} min (ata 90 nas viaxes máis longas). Máis de 41 viaxes metropolitanas ao mes devolven o 15% do gasto.`,
       },
     },
-    alertsTitle: 'Avisos oficiais e incidencias en Lugo',
+    alertsTitle: 'Avisos e incidencias en Lugo',
     alertsSubtitle:
-      'Lidos do portal do operador, buslugo.com; a hora da última lectura vai ao pé',
+      'Lidos en buslugo.com, unha web independente; a hora da última lectura vai ao pé',
     /** Over the saved stops the notice changes something at, read out of its words; the notice itself is below. */
-    yourStopsTitle: 'O aviso do operador nas túas paradas gardadas',
+    yourStopsTitle: 'O aviso de buslugo.com nas túas paradas gardadas',
     faresTitle: 'Tarifas e Tarxeta Cidadá',
     faresSubtitle: 'Prezos oficiais e títulos de transporte en Lugo (Monbus)',
     /* Dito nas dúas pantallas que citan o operador polo seu nome, que son onde alguén
@@ -197,11 +197,11 @@ export const gl = {
     unknownStatusTitle: 'Non se puido comprobar se hai avisos',
     staleStatusTitle: 'A última comprobación xa ten tempo',
     staleStatusDesc:
-      'Isto é o que dicía o operador na data de abaixo, non o que di agora. Puido anunciarse algo despois. Consulta buslugo.com se vas facer un traxecto importante.',
-    unknownStatusDesc: 'Non conseguimos ler a páxina do operador. Iso non quere dicir que todo estea ben: quere dicir que non o sabemos. Consulta buslugo.com se vas facer un traxecto importante.',
+      'Isto é o que dicía buslugo.com na data de abaixo, non o que di agora. Puido anunciarse algo despois. Compróbao alí se vas facer un traxecto importante.',
+    unknownStatusDesc: 'Non conseguimos ler buslugo.com. Iso non quere dicir que todo estea ben: quere dicir que non o sabemos. Compróbao alí se vas facer un traxecto importante.',
     normalStatusTitle: 'Rede de transporte operando con total normalidade',
     normalStatusDesc:
-      'Non hai incidencias, obras nin desvíos temporais activos comunicados oficialmente por AULUSA / Monbus.',
+      'Non hai incidencias, obras nin desvíos temporais activos en buslugo.com.',
     nightWindowTitle: 'Franxa horaria nocturna',
     nightWindowBody: (first: string, last: string) =>
       `As saídas de cabeceira van das ${first} ás ${last}, segundo o día e a liña. Non hai bus nocturno regular: mira o horario de cada liña.`,
@@ -213,8 +213,8 @@ export const gl = {
     newsTitle: 'Cortes e desvíos anunciados polo Concello',
     newsSubtitle:
       'Notas de prensa municipais da última semana que anuncian un corte, un desvío, unha restrición ou un cambio nos buses. Non son avisos do servizo: poden afectar aos buses, ou non.',
-    sourceOperator: 'Aviso do operador',
-    /** The operator prints no date on its notices; the only instant we have is our read. */
+    sourceOperator: 'Aviso de buslugo.com',
+    /** buslugo.com prints no date on its notices; the only instant we have is our read. */
     seenAt: (d: string) => `Lido o ${d}`,
     sourceConcello: 'Nota de prensa do Concello',
     readInFull: 'Ler a nova completa',
@@ -223,14 +223,14 @@ export const gl = {
       `Estes avisos levan ${months} meses sen revisar. Comproba na fonte antes de fiarte deles.`,
     phones: 'Teléfonos de atención',
     portals: 'Portais de referencia',
-    lastCheck: 'Última verificación oficial:',
+    lastCheck: 'Última lectura:',
     /** Under a notice still up after the day it was to end. */
-    forecastOver: (date: string) => `O operador prevía que rematase o ${date} e aínda non o retirou: pode que xa non siga así.`,
+    forecastOver: (date: string) => `O aviso prevía que rematase o ${date} e segue publicado: pode que xa non siga así.`,
     snapshotNotice: (at: string) =>
-      `Isto non se acaba de comprobar: é o que dicía o operador na última lectura, o ${at}. Agora mesmo non hai resposta súa, así que un aviso pode xa non estar vixente. Comproba en buslugo.com se che afecta.`,
-    source: 'Fonte oficial:',
+      `Isto non se acaba de comprobar: é o que dicía buslugo.com na última lectura, o ${at}. Agora mesmo non responde, así que un aviso pode xa non estar vixente. Compróbao alí se che afecta.`,
+    source: 'Fonte:',
     /** Said, not shown, when a check the reader asked for has answered. */
-    checked: (count: number) => (count === 0 ? 'Comprobado: o operador non ten avisos' : count === 1 ? 'Comprobado: 1 aviso do operador' : `Comprobado: ${count} avisos do operador`),
+    checked: (count: number) => (count === 0 ? 'Comprobado: buslugo.com non ten avisos' : count === 1 ? 'Comprobado: 1 aviso en buslugo.com' : `Comprobado: ${count} avisos en buslugo.com`),
   },
 
   planner: {
@@ -241,7 +241,7 @@ export const gl = {
     locating: 'Obtendo a localización…',
     calculate: 'Calcular ruta',
     calculating: 'Calculando',
-    noticeOnTrip: (lines: string[]) => `Estes días hai cambios ${lines.length === 1 ? 'na liña' : 'nas liñas'} ${lines.join(', ')}, segundo o aviso do operador`,
+    noticeOnTrip: (lines: string[]) => `Estes días hai cambios ${lines.length === 1 ? 'na liña' : 'nas liñas'} ${lines.join(', ')}, segundo o aviso de buslugo.com`,
     swap: 'Inverter orixe e destino',
     /** Read where the eye sees the arrow between two places. */
     toSr: 'ata',
@@ -409,7 +409,7 @@ export const gl = {
       },
       realtime: {
         q: 'De onde saen os horarios e por que non hai GPS en directo?',
-        a: 'Ningunha fonte pública ofrece a posición GPS dos autobuses urbanos de Lugo. Todas as horas proceden do cadro publicado en buslugo.com (HORARIO OFICIAL) ou calcúlanse a partir del (~ ESTIMADO). Ao escanear o QR dun poste tamén se consulta a páxina de tempos dese poste.',
+        a: 'Ningunha fonte pública ofrece a posición GPS dos autobuses urbanos de Lugo. Todas as horas proceden do cadro horario oficial de Monbus Urbanos (HORARIO OFICIAL) ou calcúlanse a partir del (~ ESTIMADO). Ao escanear o QR dun poste tamén se consulta a páxina de tempos dese poste, que non dá minutos desde novembro de 2026.',
       },
     },
     notices: [
@@ -520,7 +520,7 @@ export const gl = {
   rules: {
     title: 'Normas a bordo',
     subtitle:
-      'Resumo do que publica o operador, coas nosas palabras. O texto completo, e o que manda, está na súa páxina.',
+      'Resumo da normativa que publica buslugo.com, coas nosas palabras. O texto completo está na súa páxina.',
     mustTitle: 'Hai que',
     must: [
       'Non se aceptan billetes de máis de 5 €.',
@@ -597,7 +597,7 @@ export const gl = {
     nearHint: (metres: number) => `Cunha parada a menos de ${metres} m. Usa a túa localización, que non sae do dispositivo.`,
     nearScope: (metres: number) => `a menos de ${metres} m`,
     withNotices: 'Con avisos',
-    withNoticesHint: (lines: string[]) => (lines.length ? `Hoxe hai aviso do operador para ${lines.length === 1 ? 'a liña' : 'as liñas'} ${lines.join(', ')}.` : 'Agora non hai ningún aviso do operador en vigor.'),
+    withNoticesHint: (lines: string[]) => (lines.length ? `Hoxe hai aviso en buslugo.com para ${lines.length === 1 ? 'a liña' : 'as liñas'} ${lines.join(', ')}.` : 'Agora non hai ningún aviso de buslugo.com en vigor.'),
     showLines: (count: number) => (count === 1 ? 'Ver 1 liña' : `Ver ${count} liñas`),
     count: (count: number) => (count === 1 ? '1 liña' : `${count} liñas`),
     filtersCount: (count: number) => `Filtros · ${count}`,
@@ -615,6 +615,11 @@ export const gl = {
     destination: 'Destino',
     yourStop: 'A túa parada',
     noService: 'Sen servizo',
+    /** At a stop the run shown leaves out: it starts past it, ends before it, or does not go in. */
+    notOnThisRun: 'non pasa',
+    /** Under the departures, the ones that do only part of the way. */
+    startsAt: (stop: string, times: string) => `Desde ${stop}: ${times}`,
+    endsAt: (stop: string, times: string) => `Só ata ${stop}: ${times}`,
     passed: 'pasou',
     nowAt: 'Agora',
     codeShort: 'Cód.',
@@ -638,14 +643,14 @@ export const gl = {
       'Canto tarda unha viaxe enteira deste sentido segundo o cadro horario do operador, da primeira parada á última. Non contempla atrasos.',
     routeDurationUnknown: 'Sen horario',
     kilometres: (km: string) => `${km} km`,
-    operatorNotice: 'Aviso do operador',
+    operatorNotice: 'Aviso de buslugo.com',
     seeFullNotice: 'Ver o aviso enteiro',
-    noticeToday: 'Hoxe, segundo o aviso do operador',
+    noticeToday: 'Hoxe, segundo o aviso de buslugo.com',
     noticeClosedStop: (stop: string, instead?: string) => `Non para en ${stop}${instead ? `; parada provisional: ${instead}` : ''}`,
     noticeMovedStop: (stop: string, to: string) => `A parada ${stop} trasládase a ${to}`,
     approximatePathTitle: 'Trazado aproximado',
     approximatePath:
-      'O trazado deste sentido no mapa é aproximado e pode ir por algunha rúa pola que o bus non pasa. As paradas e as horas son as oficiais.',
+      'O trazado deste sentido no mapa é aproximado e pode ir por algunha rúa pola que o bus non pasa. As paradas e as horas son as do horario.',
     departuresFrom: (origin: string) => `Saídas desde ${origin}`,
     /** The same timetable read at the stop the line was opened from. */
     timesAt: (stop: string) => `Pasos por ${stop}`,
@@ -682,9 +687,9 @@ export const gl = {
     moreActions: 'Máis accións da parada',
     operatorNoticeFor: (lines: string[]) =>
       lines.length === 0
-        ? 'Aviso do operador sobre cambios nas liñas'
-        : `Aviso do operador para ${lines.length === 1 ? 'a liña' : 'as liñas'} ${lines.join(', ')}`,
-    /** What the operator's notice changes at this stop these days: read from its words, shown as its words. */
+        ? 'Aviso de buslugo.com sobre cambios nas liñas'
+        : `Aviso de buslugo.com para ${lines.length === 1 ? 'a liña' : 'as liñas'} ${lines.join(', ')}`,
+    /** What the notice changes at this stop these days: read from its words, shown as its words. */
     noticeClosedHere: (lines: string[], instead?: string) =>
       `Estes días ${lines.length === 1 ? 'a liña' : 'as liñas'} ${lines.join(', ')} non ${lines.length === 1 ? 'para' : 'paran'} aquí${instead ? `. Parada provisional: ${instead}` : ''}`,
     noticeMovedHere: (lines: string[], to: string) => `Estes días a parada ${lines.length === 1 ? 'da liña' : 'das liñas'} ${lines.join(', ')} trasládase a ${to}`,
@@ -716,7 +721,7 @@ export const gl = {
     estimatedHint:
       'Estimación a partir da saída de cabeceira e do tempo de percorrido medido. Chega uns minutos antes.',
     positionChecked:
-      'A posición desta parada é a que publica o operador, contrastada con OpenStreetMap.',
+      'A posición desta parada é a que publica buslugo.com, contrastada con OpenStreetMap.',
     stopMapRegion:
       'Mapa desta parada e dos postes que ten preto. Os mesmos postes están na lista «Outros postes aquí preto», enriba do mapa.',
     stopMapTitle: 'Onde está este poste',
@@ -776,7 +781,7 @@ export const gl = {
   nightBanner: {
     closed: (firstDeparture: string, day = '') => `Sen servizo · primeiro bus ${day ? `${day} ` : ''}ás ${firstDeparture}`,
     festivals: 'En festas pode haber reforzos, sen horario fixo',
-    /** A festival night the operator's notice extends: "no service" would not be true. */
+    /** A festival night the notice extends: "no service" would not be true. */
     extended: (lines: string[], last: string) => `Esta noite seguen ${lines.length === 1 ? 'a liña' : 'as liñas'} ${lines.join(', ')}, ata ${/^01:/.test(last) ? 'a' : 'as'} ${last} como moito`,
     extendedSource: 'Segundo o aviso de buslugo.com; sen horario oficial, que saibamos',
     seeNotices: 'Ver avisos',
@@ -819,7 +824,7 @@ export const gl = {
     kindLabel: 'Que queres enviar?',
     problem: 'Problema',
     suggestion: 'Suxestión',
-    serviceNote: 'Se un bus non pasou ou é unha queixa do servizo, cómpre acudir a buslugo.com; aquí arránxase o que falla ou falta na app.',
+    serviceNote: 'Se un bus non pasou ou é unha queixa do servizo, cómpre acudir a Monbus Urbanos, que o presta, ou ao Concello, que é o titular: os teléfonos están en Tarifas. Aquí arránxase o que falla ou falta na app.',
     stopContext: (name: string) => `Parada adxunta: ${name}`,
     messageLabel: 'Comentario',
     messagePlaceholder: 'Conta que pasou ou que botaches en falta…',

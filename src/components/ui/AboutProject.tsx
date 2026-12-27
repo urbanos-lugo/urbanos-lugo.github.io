@@ -25,7 +25,7 @@ export function AboutProject({ onOpenFeedback }: { onOpenFeedback?: () => void }
           {t.menu.reportProblem}
         </button>
       ) : (
-        /* The chooser, not a blank issue: it sends a complaint about the service to buslugo.com first. */
+        /* The chooser, not a blank issue: it sends a complaint about the service to the operator's contacts first. */
         <a href={`${REPO_URL}/issues/new/choose`} target="_blank" rel="noopener noreferrer" className={link}>
           {t.menu.reportProblem}
         </a>

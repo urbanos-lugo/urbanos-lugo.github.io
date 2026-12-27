@@ -5,8 +5,8 @@
 import { BUS_STOPS, BUS_LINES, lineById, stopName } from '../data/transitData';
 import { dayWord, daysLabel } from './serviceLabels';
 import { Lang, translations } from '../i18n/translations';
-import { BusStop, BusLine, DayKind, Precision, StopArrival } from '../types';
-import { MINUTES_PER_DAY, anchorIndex, buildRuns, callsAt, dayKind, formatMinutes, isHoliday, lineRunsOn, minutesNow, parseTimeToMinutes, type ScheduledRun } from './schedule';
+import { BusDirection, BusStop, BusLine, DayKind, Precision, StopArrival } from '../types';
+import { MINUTES_PER_DAY, buildRuns, callsAt, dayKind, formatMinutes, isHoliday, lineRunsOn, minutesNow, parseTimeToMinutes, type ScheduledRun } from './schedule';
 import { findStop } from './places';
 
 /** Expected crowding from the time of day alone: a prior, labelled as such wherever shown. */
@@ -27,20 +27,16 @@ const OVERDUE_GRACE_MINUTES = 5;
 
 let timingPointCounts: { published: number; total: number } | null = null;
 
-/** How many stops the operator prints a time for, counted from the dataset rather than written into prose. */
+/** How many stops the operator prints a time for, counted from the runs that show one rather than written into prose. */
 export function timingPointStopCount(): { published: number; total: number } {
   if (timingPointCounts) return timingPointCounts;
   const published = new Set<string>();
   for (const line of BUS_LINES) {
-    for (const direction of line.directions) {
-      const names = direction.stops.map(stopName);
+    line.directions.forEach((direction, d) => {
       for (const service of line.services) {
-        for (const row of service.rows ?? []) {
-          const index = anchorIndex(row.timingPoint, names);
-          if (index >= 0) published.add(direction.stops[index]);
-        }
+        for (const run of buildRuns(line, d, BUS_STOPS, service.days[0])) for (const index of run.publishedStopIndices) published.add(direction.stops[index]);
       }
-    }
+    });
   }
   timingPointCounts = { published: published.size, total: BUS_STOPS.length };
   return timingPointCounts;
@@ -86,18 +82,25 @@ export function dueWatches(watched: readonly string[], arrivals: readonly StopAr
   return { due: asked.filter((a) => a.etaMinutes <= leadMinutes && !a.overdueMinutes), waiting: asked.filter((a) => a.etaMinutes > leadMinutes).map(busKey) };
 }
 
+/** Whether any bus of a way can be boarded at a stop of it: every 5DS back from the hospital ends one stop short of the last. */
+export const boardsAt = (line: BusLine, way: number, stopIndex: number): boolean =>
+  (['laborable', 'sabado', 'domingo'] as const).some((kind) => buildRuns(line, way, BUS_STOPS, kind).some((run) => run.to > stopIndex && reaches(run, stopIndex)));
+
 /**
  * Which way of a line to show for a stop it was opened from: the first that can be boarded
  * there. Where a run ends is no call anybody boards, as on the board; a stop no way boards at
  * gets the first, as a line opened from its list does.
  */
 export function directionBoardingAt(line: BusLine, stopId: string): number {
-  const way = line.directions.findIndex((d) => {
+  const way = line.directions.findIndex((d, i) => {
     const at = d.stops.indexOf(stopId);
-    return at >= 0 && at < d.stops.length - 1;
+    return at >= 0 && boardsAt(line, i, at);
   });
   return Math.max(way, 0);
 }
+
+/** Where a run is going: the last bus of some lines ends at the wall, and "to HULA" would put somebody on it who has no way back. */
+export const destinationOf = (direction: BusDirection, run: ScheduledRun): string => (run.to < direction.stops.length - 1 ? stopName(direction.stops[run.to]) : direction.destination);
 
 /** Next arrivals at a stop; an empty board outside the service window rather than invented buses. */
 export function getArrivalsForStop(stopIdOrCode: string, now: Date = new Date()): { stop: BusStop | undefined; arrivals: StopArrival[] } {
@@ -116,6 +119,7 @@ export function getArrivalsForStop(stopIdOrCode: string, now: Date = new Date())
       buildRuns(line, dirIndex, BUS_STOPS, today)
         .map((run) =>
           callsAt(direction, stop.id, run)
+            .map((r) => ({ ...r, destination: destinationOf(direction, run) }))
             // A run listed as 23:50 is still "next" at 00:05, so compare on the same day arc.
             .map((r) => ({ ...r, minutes: r.minutes < nowMinutes - OVERDUE_GRACE_MINUTES ? r.minutes + MINUTES_PER_DAY : r.minutes }))
             .filter((r) => r.minutes >= nowMinutes - OVERDUE_GRACE_MINUTES && r.minutes <= nowMinutes + ARRIVALS_HORIZON_MINUTES),
@@ -126,7 +130,7 @@ export function getArrivalsForStop(stopIdOrCode: string, now: Date = new Date())
         // already on its way back by the pole (`again`) is no interval, and is not one of the three.
         .filter((_, i, runs) => runs.slice(0, i).filter(([first]) => !first.again).length < 3)
         .flat()
-        .forEach(({ minutes, published, again }) => {
+        .forEach(({ minutes, published, again, destination }) => {
           // Late is counted from the minute the board prints: rounded separately, a run at
           // 08:16.5 printed as 08:17 was marked overdue at 08:17:00, before its own row's time.
           const late = Math.floor(nowMinutes) - Math.round(minutes);
@@ -135,7 +139,7 @@ export function getArrivalsForStop(stopIdOrCode: string, now: Date = new Date())
             lineNumber: line.number,
             lineName: line.name,
             lineColor: line.color,
-            destination: direction.destination,
+            destination,
             etaMinutes: Math.max(0, Math.round(minutes - nowMinutes)),
             etaTime: formatMinutes(minutes),
             precision: published ? 'published' : 'estimated',
@@ -168,14 +172,15 @@ export function networkAtRest(now: Date = new Date()): { atRest: boolean; firstB
     const kind = dayKind(date);
     return BUS_LINES.filter((line) => lineRunsOn(line, kind)).flatMap((line) => line.directions.flatMap((_, d) => buildRuns(line, d, BUS_STOPS, kind)));
   };
+  const setsOff = (r: ScheduledRun) => r.minutesByStopIndex[r.from];
   const today = runsOn(0);
   // Yesterday's too, shifted back a day: a night run is still on the road after midnight.
   const onRoad = (runs: ScheduledRun[], shift: number) =>
-    runs.some((r) => r.minutesByStopIndex[0] + shift <= nowMinutes && nowMinutes <= r.minutesByStopIndex[r.minutesByStopIndex.length - 1] + shift);
+    runs.some((r) => setsOff(r) + shift <= nowMinutes && nowMinutes <= r.minutesByStopIndex[r.to] + shift);
   const atRest = !onRoad(today, 0) && !onRoad(runsOn(-1), -MINUTES_PER_DAY);
 
-  const earliest = (runs: ScheduledRun[]) => runs.reduce<ScheduledRun | undefined>((best, r) => (!best || r.minutesByStopIndex[0] < best.minutesByStopIndex[0] ? r : best), undefined);
-  let first = earliest(today.filter((r) => r.minutesByStopIndex[0] > nowMinutes));
+  const earliest = (runs: ScheduledRun[]) => runs.reduce<ScheduledRun | undefined>((best, r) => (!best || setsOff(r) < setsOff(best) ? r : best), undefined);
+  let first = earliest(today.filter((r) => setsOff(r) > nowMinutes));
   let daysAhead = 0;
   for (let ahead = 1; !first && ahead <= 7; ahead++) {
     first = earliest(runsOn(ahead));
@@ -183,8 +188,8 @@ export function networkAtRest(now: Date = new Date()): { atRest: boolean; firstB
   }
   if (!first) return { atRest, firstBus: '', daysAhead: 0 };
   // The first stop of the first run is not always a timing point; then its time is ours, and says so.
-  const time = formatMinutes(first.minutesByStopIndex[0]);
-  return { atRest, firstBus: first.publishedStopIndices.includes(0) ? time : `~${time}`, daysAhead };
+  const time = formatMinutes(setsOff(first));
+  return { atRest, firstBus: first.publishedStopIndices.includes(first.from) ? time : `~${time}`, daysAhead };
 }
 
 export interface NextService {
@@ -222,13 +227,13 @@ export function nextServiceAtStop(stopIdOrCode: string, now: Date = new Date()):
       line.directions.forEach((direction, dirIndex) => {
         // The board leaves out the bus that ends its run here, and so does this: at 03:00 the
         // HULA pole offered "5ES at 07:30 to HULA" -- a bus nobody can board there.
-        for (const { minutes, published } of buildRuns(line, dirIndex, BUS_STOPS, kind).flatMap((run) => callsAt(direction, stop.id, run))) {
+        for (const { minutes, published, destination } of buildRuns(line, dirIndex, BUS_STOPS, kind).flatMap((run) => callsAt(direction, stop.id, run).map((call) => ({ ...call, destination: destinationOf(direction, run) })))) {
           const away = minutes + offset - nowMinutes;
           if (away > 0 && (!best || away < best.minutesAway)) {
             best = {
               lineId: line.id,
               lineNumber: line.number,
-              destination: direction.destination,
+              destination,
               time: formatMinutes(minutes % MINUTES_PER_DAY),
               minutesAway: Math.round(away),
               daysAhead: Math.floor((minutes + offset) / MINUTES_PER_DAY),
@@ -257,6 +262,9 @@ export interface LineDeparture {
 
 const runsByStop = new Map<string, ScheduledRun[]>();
 
+/** Whether a run calls at a stop of its way: the day's first may start past it, and the last end before. */
+export const reaches = (run: ScheduledRun, stopIndex: number): boolean => Number.isFinite(run.minutesByStopIndex[stopIndex]);
+
 /**
  * The runs of one direction that pass one of its stops on one kind of day, earliest there
  * first. The timetable does not change under a session, so this is sorted once: the
@@ -268,7 +276,7 @@ export function runsPassing(line: BusLine, dirIndex: number, kind: DayKind, stop
   let runs = runsByStop.get(key);
   if (!runs) {
     runs = buildRuns(line, dirIndex, BUS_STOPS, kind)
-      .filter((r) => r.minutesByStopIndex[stopIndex] !== undefined)
+      .filter((r) => reaches(r, stopIndex))
       .sort((a, b) => a.minutesByStopIndex[stopIndex] - b.minutesByStopIndex[stopIndex]);
     runsByStop.set(key, runs);
   }
@@ -292,12 +300,18 @@ interface NextRun {
 let nextRunAt = Number.NaN;
 const nextRuns = new Map<string, NextRun>();
 
-export function nextRun(line: BusLine, dirIndex: number, stopIndex: number, targetMinutes: number, now: Date): NextRun {
+/** `offAt` is where the ride ends: a run that does not call there is no way there. With none, any that goes on past the stop. */
+export function nextRun(line: BusLine, dirIndex: number, stopIndex: number, targetMinutes: number, now: Date, offAt?: number): NextRun {
   if (now.getTime() !== nextRunAt) {
     nextRuns.clear();
     nextRunAt = now.getTime();
   }
-  const key = `${line.id}|${dirIndex}|${stopIndex}|${targetMinutes}`;
+  if (offAt !== undefined) {
+    // Nearly always the first one there goes all the way: one answer for every place to get off at.
+    const soonest = nextRun(line, dirIndex, stopIndex, targetMinutes, now);
+    if (soonest.run && soonest.day === 0 && reaches(soonest.run, offAt)) return soonest;
+  }
+  const key = `${line.id}|${dirIndex}|${stopIndex}|${targetMinutes}|${offAt}`;
   const known = nextRuns.get(key);
   if (known) return known;
 
@@ -306,14 +320,16 @@ export function nextRun(line: BusLine, dirIndex: number, stopIndex: number, targ
     const date = new Date(now);
     date.setDate(date.getDate() + days);
     const kind = dayKind(date);
-    return lineRunsOn(line, kind) ? runsPassing(line, dirIndex, kind, stopIndex) : [];
+    return lineRunsOn(line, kind) ? runsPassing(line, dirIndex, kind, stopIndex).filter((r) => (offAt === undefined ? r.to > stopIndex : reaches(r, offAt))) : [];
   };
 
   // The caller may already be asking about a later day (a transfer whose first leg rolled
   // over): ask that day's timetable about the time of day, then put the answer back on the date.
   const askedDay = Math.floor(targetMinutes / MINUTES_PER_DAY);
   const askedRuns = runsOnDay(askedDay);
-  let run = askedRuns.find((r) => r.minutesByStopIndex[stopIndex] >= targetMinutes - askedDay * MINUTES_PER_DAY);
+  // A hair's breadth of slack: a day added to a run's own minute and taken off again came back past it,
+  // and the change planned on tomorrow's 09:09 was answered with the 10:09.
+  let run = askedRuns.find((r) => r.minutesByStopIndex[stopIndex] >= targetMinutes - askedDay * MINUTES_PER_DAY - 1e-6);
   let day = askedDay;
   // Nothing left: the first run of the next day the line runs, read from THAT day's
   // timetable. It used to be today's first run moved to tomorrow, so on a Friday night
@@ -353,7 +369,7 @@ export function getNextLineDeparture(
   const toIndex = toStopId ? direction.stops.indexOf(toStopId) : -1;
   const t = translations(lang).engine;
   const askedDay = Math.floor(targetMinutes / MINUTES_PER_DAY);
-  const { run, day, lastAsked } = nextRun(line, dirIndex, stopIndex, targetMinutes, now);
+  const { run, day, lastAsked } = nextRun(line, dirIndex, stopIndex, targetMinutes, now, toIndex > stopIndex ? toIndex : undefined);
 
   if (run) {
     const offset = day * MINUTES_PER_DAY;

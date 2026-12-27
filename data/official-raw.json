@@ -76,6 +76,14 @@
                 "21:55"
               ]
             }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Campus",
+              "time": "21:55",
+              "place": "Sindicatos",
+              "at": "22:15"
+            }
           ]
         }
       ],
@@ -188,9 +196,7 @@
       "services": [
         {
           "days": [
-            "laborable",
-            "sabado",
-            "domingo"
+            "laborable"
           ],
           "headwayMinutes": null,
           "rows": [
@@ -254,6 +260,91 @@
                 "20:27",
                 "21:57"
               ]
+            }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Campus",
+              "time": "22:17",
+              "place": "Sindicatos",
+              "at": "22:37"
+            }
+          ]
+        },
+        {
+          "days": [
+            "sabado",
+            "domingo"
+          ],
+          "headwayMinutes": null,
+          "rows": [
+            {
+              "timingPoint": "Campus",
+              "times": [
+                "08:47",
+                "10:17",
+                "11:47",
+                "13:17",
+                "14:47",
+                "16:17",
+                "17:47",
+                "19:17",
+                "20:47",
+                "22:17"
+              ]
+            },
+            {
+              "timingPoint": "Sindicatos",
+              "times": [
+                "07:37",
+                "09:07",
+                "10:37",
+                "12:07",
+                "13:37",
+                "15:07",
+                "16:37",
+                "18:07",
+                "19:37",
+                "21:07"
+              ]
+            },
+            {
+              "timingPoint": "HULA",
+              "times": [
+                "08:02",
+                "09:32",
+                "11:02",
+                "12:32",
+                "14:02",
+                "15:32",
+                "17:02",
+                "18:32",
+                "20:02",
+                "21:32"
+              ]
+            },
+            {
+              "timingPoint": "Obras Públicas",
+              "times": [
+                "08:27",
+                "09:57",
+                "11:27",
+                "12:57",
+                "14:27",
+                "15:57",
+                "17:27",
+                "18:57",
+                "20:27",
+                "21:57"
+              ]
+            }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Campus",
+              "time": "22:17",
+              "place": "Sindicatos",
+              "at": "22:37"
             }
           ]
         }
@@ -431,6 +522,14 @@
                 "20:24",
                 "21:54"
               ]
+            }
+          ],
+          "ends": [
+            {
+              "timingPoint": "O Ceao",
+              "time": "21:54",
+              "place": "Obras Públicas",
+              "at": "22:19"
             }
           ]
         }
@@ -611,6 +710,14 @@
                 "22:17"
               ]
             }
+          ],
+          "ends": [
+            {
+              "timingPoint": "HULA",
+              "time": "22:17",
+              "place": "Obras Públicas",
+              "at": "22:42"
+            }
           ]
         }
       ],
@@ -731,29 +838,51 @@
               "timingPoint": "Sindicatos",
               "times": [
                 "07:15",
-                "21:15"
+                "07:45",
+                "21:15",
+                "21:45"
               ]
             },
             {
               "timingPoint": "Ramil",
               "times": [
                 "07:30",
-                "21:30"
+                "08:00",
+                "21:30",
+                "22:00"
               ]
             },
             {
               "timingPoint": "Obras Públicas",
               "times": [
+                "07:20",
                 "07:50",
+                "21:20",
                 "21:50"
               ]
             },
             {
               "timingPoint": "Xosé Castiñeira",
               "times": [
+                "07:30",
                 "08:00",
+                "21:30",
                 "22:00"
               ]
+            }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Ramil",
+              "time": "22:00",
+              "place": "Obras Públicas",
+              "at": "22:20"
+            },
+            {
+              "timingPoint": "Xosé Castiñeira",
+              "time": "22:00",
+              "place": "sindicatos",
+              "at": "22:15"
             }
           ]
         },
@@ -791,6 +920,14 @@
                 "09:00",
                 "22:00"
               ]
+            }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Xosé Castiñeira",
+              "time": "22:00",
+              "place": "sindicatos",
+              "at": "22:15"
             }
           ]
         }
@@ -919,6 +1056,14 @@
                 "22:10"
               ]
             }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Montirón",
+              "time": "22:10",
+              "place": "Sindicatos",
+              "at": "22:25"
+            }
           ]
         }
       ],
@@ -1038,6 +1183,14 @@
                 "08:15",
                 "22:15"
               ]
+            }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Montirón",
+              "time": "22:15",
+              "place": "Veterinaria",
+              "at": "22:18"
             }
           ]
         }
@@ -1180,6 +1333,41 @@
                 "21:45"
               ]
             }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Sindicatos",
+              "time": "22:10",
+              "place": "Rda. Muralla 164",
+              "at": "22:12"
+            }
+          ],
+          "only": [
+            {
+              "place": "Muxa",
+              "runs": [
+                {
+                  "timingPoint": "HULA",
+                  "time": "08:35"
+                },
+                {
+                  "timingPoint": "HULA",
+                  "time": "10:15"
+                },
+                {
+                  "timingPoint": "HULA",
+                  "time": "13:35"
+                },
+                {
+                  "timingPoint": "HULA",
+                  "time": "16:00"
+                },
+                {
+                  "timingPoint": "HULA",
+                  "time": "20:10"
+                }
+              ]
+            }
           ]
         }
       ],
@@ -1320,6 +1508,14 @@
                 "22:20"
               ]
             }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Sindicatos",
+              "time": "22:45",
+              "place": "Rda. Muralla 164",
+              "at": "22:47"
+            }
           ]
         }
       ],
@@ -1405,6 +1601,23 @@
                 "15:20",
                 "22:20"
               ]
+            }
+          ],
+          "ends": [
+            {
+              "timingPoint": "HULA",
+              "time": "08:20",
+              "place": "Rúa da Saúde"
+            },
+            {
+              "timingPoint": "HULA",
+              "time": "15:20",
+              "place": "Rúa da Saúde"
+            },
+            {
+              "timingPoint": "HULA",
+              "time": "22:20",
+              "place": "Rúa da Saúde"
             }
           ]
         }
@@ -1526,10 +1739,26 @@
               "timingPoint": "HULA",
               "times": [
                 "08:20",
-                "14:35",
                 "15:20",
                 "22:20"
               ]
+            }
+          ],
+          "ends": [
+            {
+              "timingPoint": "HULA",
+              "time": "08:20",
+              "place": "Rúa da Saúde"
+            },
+            {
+              "timingPoint": "HULA",
+              "time": "15:20",
+              "place": "Rúa da Saúde"
+            },
+            {
+              "timingPoint": "HULA",
+              "time": "22:20",
+              "place": "Rúa da Saúde"
             }
           ]
         }
@@ -1655,6 +1884,13 @@
                 "19:50",
                 "20:50"
               ]
+            }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Sindicatos",
+              "time": "20:50",
+              "place": "Rúa da Saúde"
             }
           ]
         }
@@ -1796,6 +2032,13 @@
                 "19:30"
               ]
             }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Av. Magoi (auditorio)",
+              "time": "20:20",
+              "place": "Rúa da Saúde"
+            }
           ]
         }
       ],
@@ -1898,29 +2141,51 @@
               "timingPoint": "Obras Públicas",
               "times": [
                 "07:15",
-                "21:15"
+                "07:45",
+                "21:15",
+                "21:45"
               ]
             },
             {
               "timingPoint": "Veterinaria",
               "times": [
                 "07:35",
-                "21:35"
+                "08:05",
+                "21:35",
+                "22:05"
               ]
             },
             {
               "timingPoint": "Sindicatos",
               "times": [
+                "07:20",
                 "07:50",
+                "21:20",
                 "21:50"
               ]
             },
             {
               "timingPoint": "Piringalla",
               "times": [
+                "07:35",
                 "08:05",
+                "21:35",
                 "22:05"
               ]
+            }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Veterinaria",
+              "time": "22:05",
+              "place": "Sindicatos",
+              "at": "22:20"
+            },
+            {
+              "timingPoint": "Piringalla",
+              "time": "22:05",
+              "place": "Obras Públicas",
+              "at": "22:15"
             }
           ]
         },
@@ -1958,6 +2223,14 @@
                 "08:35",
                 "21:35"
               ]
+            }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Veterinaria",
+              "time": "22:05",
+              "place": "Sindicatos",
+              "at": "22:20"
             }
           ]
         }
@@ -2061,6 +2334,14 @@
                 "21:45"
               ]
             }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Bolaño",
+              "time": "22:00",
+              "place": "A Ponte",
+              "at": "22:15"
+            }
           ]
         },
         {
@@ -2083,6 +2364,14 @@
                 "08:15",
                 "21:15"
               ]
+            }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Bolaño",
+              "time": "22:00",
+              "place": "A Ponte",
+              "at": "22:15"
             }
           ]
         }
@@ -2158,6 +2447,14 @@
                 "21:50"
               ]
             }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Bolaño",
+              "time": "22:00",
+              "place": "A Cheda",
+              "at": "22:20"
+            }
           ]
         },
         {
@@ -2180,6 +2477,14 @@
                 "08:50",
                 "21:50"
               ]
+            }
+          ],
+          "ends": [
+            {
+              "timingPoint": "A Cheda",
+              "time": "21:50",
+              "place": "Bolaño",
+              "at": "22:00"
             }
           ]
         }
@@ -2255,6 +2560,14 @@
                 "22:00"
               ]
             }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Abella",
+              "time": "22:00",
+              "place": "Bolaño",
+              "at": "22:15"
+            }
           ]
         },
         {
@@ -2277,6 +2590,14 @@
                 "08:00",
                 "22:00"
               ]
+            }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Abella",
+              "time": "22:00",
+              "place": "Bolaño",
+              "at": "22:15"
             }
           ]
         }
@@ -2350,6 +2671,14 @@
                 "22:00"
               ]
             }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Ramón Ferreiro (Feminino)",
+              "time": "22:15",
+              "place": "Cementerio",
+              "at": "22:30"
+            }
           ]
         },
         {
@@ -2372,6 +2701,14 @@
                 "08:00",
                 "22:00"
               ]
+            }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Cemiterio San Froilán",
+              "time": "22:00",
+              "place": "Ramón Ferreiro",
+              "at": "22:15"
             }
           ]
         }
@@ -2526,6 +2863,29 @@
                 "18:50"
               ]
             }
+          ],
+          "only": [
+            {
+              "place": "HULA",
+              "runs": [
+                {
+                  "timingPoint": "Sindicatos",
+                  "time": "12:25"
+                },
+                {
+                  "timingPoint": "Sindicatos",
+                  "time": "18:30"
+                },
+                {
+                  "timingPoint": "Bóveda",
+                  "time": "08:20"
+                },
+                {
+                  "timingPoint": "Bóveda",
+                  "time": "16:20"
+                }
+              ]
+            }
           ]
         }
       ],
@@ -2612,6 +2972,13 @@
                 "17:55",
                 "21:45"
               ]
+            }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Calde",
+              "time": "21:45",
+              "place": "Rúa Vilalba"
             }
           ]
         }
@@ -2789,6 +3156,14 @@
                 "22:00"
               ]
             }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Pol. As Gándaras",
+              "time": "22:00",
+              "place": "Bolaño",
+              "at": "22:15"
+            }
           ]
         },
         {
@@ -2811,6 +3186,14 @@
                 "08:30",
                 "21:30"
               ]
+            }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Pol. As Gándaras",
+              "time": "21:30",
+              "place": "Bolaño",
+              "at": "21:45"
             }
           ]
         }
@@ -2898,6 +3281,14 @@
                 "22:00"
               ]
             }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Sindicatos",
+              "time": "22:15",
+              "place": "As Gándaras",
+              "at": "22:30"
+            }
           ]
         },
         {
@@ -2920,6 +3311,14 @@
                 "08:30",
                 "21:30"
               ]
+            }
+          ],
+          "ends": [
+            {
+              "timingPoint": "Sindicatos",
+              "time": "22:15",
+              "place": "As Gándaras",
+              "at": "22:30"
             }
           ]
         }

@@ -47,9 +47,10 @@ up as a live one.
 - Entry points: the QR code printed on 271 poles, a stop or line link shared by someone, a
   search, or the home screen of saved stops.
 - Static site on GitHub Pages. Only two things need a server, both because of CORS: the
-  operator's service notices and the live minutes behind a pole's QR, answered by a Cloudflare
+  service notices of buslugo.com and the minutes behind a pole's QR, answered by a Cloudflare
   Worker. Everything else is computed in the browser.
-- Data comes from buslugo.com (timetables, fares, notices), the council's open data and
+- The timetables and fares are the concessionaire's (Monbus Urbanos), read on buslugo.com, an
+  independent site whose notices are its own; the rest is the council's open data and
   OpenStreetMap (route geometry, ODbL). `DATA.md` records each source and its terms.
 
 ## Capabilities and Constraints

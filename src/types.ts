@@ -54,9 +54,14 @@ export interface BusDirection {
 
 export interface BusService {
   days: DayKind[];
-  /** Set when the operator gives a cadence and prints only the first and last departure. */
+  /** Set when the operator gives a cadence and prints only the first and last departure of each bus. */
   headwayMinutes: number | null;
-  rows: { timingPoint: string; times: string[] }[];
+  /** `stops` where the place is not a stop's name: one of them on each way. */
+  rows: { timingPoint: string; times: string[]; stops?: string[] }[];
+  /** Printed under the timetable: the run that passes a timing point at `time` ends at one of `stops`, short of its route. */
+  ends?: { timingPoint: string; time: string; place: string; at?: string; stops: string[] }[];
+  /** Also there: these runs call at `stops`, and no other does. */
+  only?: { place: string; stops: string[]; runs: { timingPoint: string; time: string }[] }[];
 }
 
 export interface BusLine {

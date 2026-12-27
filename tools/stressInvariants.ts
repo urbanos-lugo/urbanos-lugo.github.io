@@ -127,7 +127,7 @@ console.log(`${probed.toLocaleString('en')} departures probed at the edges of th
 // And the line pages, which read the same timetable a different way.
 for (const line of BUS_LINES) {
   for (const [i, direction] of line.directions.entries()) {
-    const minutes = scheduledDuration(line, i, BUS_STOPS);
+    const minutes = scheduledDuration(line, i, BUS_STOPS)?.minutes;
     if (minutes === undefined) fail('a direction has no buildable run', `${line.id}/${i}`);
     else if (minutes <= 0 || minutes > 180) fail('a direction takes an impossible time', `${line.id}/${i}: ${minutes} min`);
     if (direction.stops.length < 2) fail('a direction has fewer than two stops', `${line.id}/${i}`);

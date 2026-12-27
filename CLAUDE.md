@@ -17,7 +17,7 @@ Tailwind 4 + MapLibre, TypeScript throughout, pnpm, Node >= 22.
 | `tools/` | Everything run from the CLI: the dataset pipeline, the test suite, the stress and reconciliation checks. Never imported by the app. |
 | `data/` | Snapshots the generator reads. Outside `src/` because nothing in the app imports them. |
 | `server.ts` | Express host for local dev and self-hosting. |
-| `worker/index.ts` | The same two endpoints on Cloudflare Workers, for the static deployment. |
+| `worker/index.ts` | What the app itself asks for (notices, a pole's minutes, feedback) on Cloudflare Workers, for the static deployment. |
 | `docs/`, `design/`, `DATA.md` | `docs/`: what a reader is owed, the diagrams, the decisions and the guides for testing by hand on a phone. `design/`: the artboards and the working notes, which the README does not send readers to. `DATA.md`: where every dataset comes from and under what terms. What is still to do is one list: `design/NOTAS-fontes-e-autosuficiencia.md` → «Pendente»; `design/REXISTRO-probas.md` is the log of every round of checks, `docs/DECIDIDO.md` the decisions already taken. |
 
 <important if="you need to run, build, test or regenerate anything">
@@ -203,7 +203,7 @@ worker exists precisely so the two runtimes never reimplement each other. Cloudf
 unreachable for it): ask with `'manual'` and treat a 3xx as the failed read it is.
 
 The app is offline-first and computes everything client-side. Only two things need a
-server, both because of CORS: the operator's service notices and the live minutes behind
+server, both because of CORS: buslugo.com's service notices and the minutes behind
 the pole QR. Anything else you are tempted to fetch at runtime probably belongs in the
 build-time dataset instead.
 

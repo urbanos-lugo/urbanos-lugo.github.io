@@ -7,6 +7,7 @@
  */
 import { existsSync } from 'node:fs';
 import { getDistanceMeters as haversine } from '../src/utils/geo';
+import { anchorIndex } from '../src/utils/schedule';
 import { at, POLE_SEEN_AT_OSM, readJson, writeJson } from './lib';
 
 const raw = readJson(at('data', 'official-raw.json'));
@@ -505,10 +506,47 @@ const lines = raw.lines.map((line: any) => {
     firstDeparture: line.firstDeparture,
     lastDeparture: line.lastDeparture,
     description: `${line.name}. ${line.days}. ${line.frequency}.`,
-    services: line.services || [],
+    services: placed(line.id, line.services, directions),
     directions,
   };
 });
+
+/**
+ * The timetable's places as stops. It prints the ends of a line as the line's own title does --
+ * "Campus", "Ramil", "Tolda" -- which no stop is called, or a stop short of the end is: at "Bóveda" the
+ * 11 was timed at "Barbaín (dir. Bóveda)", and the 13 at the first of the seven stops in As Gándaras. The end of the
+ * line is where it turns, and one bus is not in two places at the minute printed.
+ */
+function placed(id: string, services: any[], directions: { stops: string[] }[]) {
+  const ENDS: Record<string, 0 | -1> = {
+    Campus: 0, Piringalla: 0, 'O Ceao': -1, Ramil: -1, Tolda: -1, Abella: -1, Bóveda: -1, Pías: -1, 'Cemiterio San Froilán': -1, 'Pol. As Gándaras': -1, 'As Gándaras': -1,
+  };
+  // The 6 has no stop called Obras Públicas: the network's own plan writes its last bus in at "Fogar Sta. María", the stop beside it.
+  // And the 5.1 passes two others of Ramón Ferreiro before the one at Fonte do Rei.
+  const ELSEWHERE: Record<string, string> = { '6 Obras Públicas': 's68', '5.1 R. Ferreiro (Fte. Rei)': 's390' };
+  const names = directions.map(({ stops }) => stops.map((s) => (stopById.get(s) as any).name as string));
+  const known = (place: string): string[] | undefined => {
+    const there = ELSEWHERE[`${id} ${place}`];
+    if (there) return [there];
+    if (place in ENDS) return [...new Set(directions.map(({ stops }, way) => stops.at(way ? -1 - ENDS[place] : ENDS[place])!))];
+  };
+  const found = (place: string) => known(place) ?? directions.flatMap(({ stops }, way) => stops[anchorIndex(place, names[way])] ?? []);
+  const sure = (place: string, stops: string[]) => {
+    if (!stops.length) throw new Error(`the ${id}'s timetable names "${place}", which is none of its stops`);
+    return [...new Set(stops)];
+  };
+  return services.map(({ rows, ends, only, ...service }) => ({
+    ...service,
+    rows: rows.map((row: any) => ({ ...row, ...(known(row.timingPoint) ? { stops: known(row.timingPoint) } : {}) })),
+    ...(ends ? { ends: ends.map((e: any) => ({ ...e, stops: sure(e.place, found(e.place)) })) } : {}),
+    // The list of stops stars the ones only some runs call at ("Igrexa Muxa *"); with none starred, the place's own.
+    ...(only ? { only: only.map((o: any) => {
+      const all = [...new Set(directions.flatMap(({ stops }) => stops))].map((s) => stopById.get(s) as any);
+      const starred = all.filter((s) => s.name.endsWith('*'));
+      return { ...o, stops: sure(o.place, (starred.length ? starred : all.filter((s) => s.name.startsWith(o.place))).map((s) => s.id)) };
+    }) } : {}),
+  }));
+}
 
 // A stop nothing serves is dead weight in every list and filter.
 const served = stops.filter((s: any) => s.lines.length > 0);

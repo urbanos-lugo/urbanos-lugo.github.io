@@ -6,8 +6,8 @@
 pasan, en una web ligera que funciona sin cobertura.
 
 > **No es la app oficial.** No está hecha, revisada ni respaldada por AULUSA, Grupo
-> Monbus ni el Concello de Lugo. Lee los horarios que el operador publica en
-> <https://buslugo.com>. Si algo depende de un horario, manda la fuente oficial.
+> Monbus ni el Concello de Lugo. Lee los horarios de la concesionaria, Monbus Urbanos, en
+> <https://buslugo.com>, una web independiente. Si algo depende de un horario, manda la concesionaria.
 
 > [English](README.en.md) · [Galego — documento completo](README.md)
 >

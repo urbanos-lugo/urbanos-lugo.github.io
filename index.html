@@ -10,7 +10,7 @@
     <!-- "Non oficial" leads, because this is the one line a search result or a link
          preview shows, and it used to open with "Horarios oficiais". Under 160 characters
          so it is shown whole; tools/test.ts holds both. -->
-    <meta name="description" content="Non oficial. Liñas, horarios e paradas do autobús urbano de Lugo, cos horarios de buslugo.com e estimacións sempre etiquetadas. Esta rede non publica GPS." />
+    <meta name="description" content="Non oficial. Liñas, horarios e paradas do autobús urbano de Lugo, cos horarios oficiais e estimacións sempre etiquetadas. Esta rede non publica GPS." />
     <!-- Search Console's proof that the site's owner is who asked to see its index reports.
          A public token, not a credential: it sits in the HTML of every verified site. Google
          re-checks it now and then, so losing this line quietly ends the verification. -->
@@ -35,7 +35,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Urbanos de Lugo" />
     <meta property="og:title" content="Urbanos de Lugo | Bus urbano: liñas, horarios e paradas" />
-    <meta property="og:description" content="Non oficial. Liñas, horarios e paradas do autobús urbano de Lugo, cos horarios de buslugo.com e estimacións sempre etiquetadas. Esta rede non publica GPS." />
+    <meta property="og:description" content="Non oficial. Liñas, horarios e paradas do autobús urbano de Lugo, cos horarios oficiais e estimacións sempre etiquetadas. Esta rede non publica GPS." />
     <meta property="og:locale" content="gl_ES" />
     <meta property="og:locale:alternate" content="es_ES" />
     <meta property="og:locale:alternate" content="en_GB" />
@@ -43,8 +43,8 @@
     <link rel="apple-touch-icon" href="%BASE_URL%icon-192.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <!-- No <link> to a font CDN. The faces are declared in src/fonts.css and served from
-         this origin, so the only hosts a visitor's browser contacts are the map's — see
-         PRIVACY.md. That also removes two DNS lookups and two TLS handshakes from the
+         this origin, like the map's tiles, so the only other host a visitor's browser contacts
+         is the API's: see PRIVACY.md. That also removes two DNS lookups and two TLS handshakes from the
          critical path, which is a smaller win than it sounds but not nothing on a phone
          at a bus stop. -->
   </head>

@@ -100,7 +100,7 @@ in the workflows.
   server start time (`src/security/csp.ts`) to digest the single inline theme script for the
   Content Security Policy.
 - **Transport (static site and API worker).** GitHub Pages (`urbanos-lugo.github.io`) serves
-  public static assets under GitHub Pages' managed TLS. The read-only `GET` proxy
+  public static assets under GitHub Pages' managed TLS. The API worker
   (`worker/index.ts`) runs on Cloudflare Workers, so it already terminates hybrid
   post-quantum TLS (`X25519MLKEM768`) and will automatically inherit Cloudflare's
   post-quantum certificates (Merkle Tree Certificates) in 2027 with no application changes.

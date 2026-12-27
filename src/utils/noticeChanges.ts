@@ -281,7 +281,7 @@ export function forecastEnd(alert: ServiceAlert, times = 1): Date | null {
 
 /**
  * Whether a notice has been up for twice what it was to last. The works of 19 October 2026 were to
- * take two weeks; five later the notice was still on the operator's page, and the 7, the 8 and the
+ * take two weeks; five later the notice was still on buslugo.com, and the 7, the 8 and the
  * 9 still struck out of their first stop. Works run late, and so it goes on applying as long
  * again; from there it is over (noticeOver).
  */
@@ -292,7 +292,7 @@ export function outlivedForecast(alert: ServiceAlert, now: Date): boolean {
 
 /**
  * Whether a notice's own days are all behind: one for «los días 3, 4, 5, 9, 10, 11 y 12 de
- * octubre» says nothing of the 13th, however long the operator's page keeps it. A notice
+ * octubre» says nothing of the 13th, however long buslugo.com keeps it. A notice
  * that names no day never ends by this; the council's news is old in a week besides. One up
  * for twice its forecast is over too, Avisos included: told there with a forecast long gone,
  * it read as news of works that had ended weeks before.

@@ -37,11 +37,11 @@ export const en: Dict = {
     textLarge: 'Large',
     close: 'Close menu',
     open: 'Menu',
-    sourceTimetables: 'Official timetables from buslugo.com',
+    sourceTimetables: 'Official Monbus Urbanos timetables',
     sourceGeometry: 'Routes surveyed in OpenStreetMap',
     sourceAddresses: 'House numbers from the Dirección General del Catastro',
     sourceNoGps: 'Times computed, not measured',
-    sourceShort: "Official timetables from buslugo.com. This app's times are computed.",
+    sourceShort: "Official Monbus Urbanos timetables. This app's times are computed.",
     unofficial: 'Unofficial project: not made or endorsed by AULUSA / Monbus or Lugo city council.',
     privacy: 'Your location stays on this device. Not even to trace the walking route.',
     sourceCode: 'Code, licences and privacy',
@@ -154,10 +154,10 @@ export const en: Dict = {
           `With a regional bus before or after, the city bus is included if you change within ${minutes} min (up to 90 on the longest trips). More than 41 regional trips a month earns 15% of the spend back.`,
       },
     },
-    alertsTitle: 'Official service notices for Lugo',
+    alertsTitle: 'Service notices for Lugo',
     alertsSubtitle:
-      'Read from the operator’s own portal, buslugo.com; the time of the last read is at the foot',
-    yourStopsTitle: 'The operator’s notice at your saved stops',
+      'Read from buslugo.com, an independent site; the time of the last read is at the foot',
+    yourStopsTitle: 'The buslugo.com notice at your saved stops',
     faresTitle: 'Fares and the Tarxeta Cidadá',
     faresSubtitle: 'Official prices and travel passes in Lugo (Monbus)',
     notAffiliated: 'Unofficial site, not connected to Monbus or Lugo city council.',
@@ -170,11 +170,11 @@ export const en: Dict = {
     unknownStatusTitle: 'Could not check for notices',
     staleStatusTitle: 'The last check is not recent',
     staleStatusDesc:
-      'This is what the operator said on the date below, not what it says now. Something may have been announced since. Check buslugo.com if the trip matters.',
-    unknownStatusDesc: 'We could not read the operator page. That does not mean everything is fine: it means we do not know. Check buslugo.com if this trip matters.',
+      'This is what buslugo.com said on the date below, not what it says now. Something may have been announced since. Check there if the trip matters.',
+    unknownStatusDesc: 'We could not read buslugo.com. That does not mean everything is fine: it means we do not know. Check there if this trip matters.',
     normalStatusTitle: 'The network is running normally',
     normalStatusDesc:
-      'No incidents, roadworks or temporary diversions have been announced by AULUSA / Monbus.',
+      'No incidents, roadworks or temporary diversions are announced on buslugo.com.',
     nightWindowTitle: 'Night hours',
     nightWindowBody: (first: string, last: string) =>
       `Departures from the first stop run from ${first} to ${last}, depending on the day and the line. There is no regular night bus: check each line's timetable.`,
@@ -186,7 +186,7 @@ export const en: Dict = {
     newsTitle: 'Closures and diversions announced by the council',
     newsSubtitle:
       'Municipal press releases from the last week announcing a closure, a diversion, a restriction or a change to the buses. Not service notices: they may reach the buses, or they may not.',
-    sourceOperator: 'Notice from the operator',
+    sourceOperator: 'Notice from buslugo.com',
     seenAt: (d: string) => `Read on ${d}`,
     sourceConcello: 'Press release from the council',
     readInFull: 'Read the whole thing',
@@ -195,12 +195,12 @@ export const en: Dict = {
       `These notices have not been reviewed for ${months} months. Check the source before relying on them.`,
     phones: 'Information lines',
     portals: 'Reference websites',
-    lastCheck: 'Last official check:',
-    forecastOver: (date: string) => `The operator expected this to be over on ${date} and has not taken it down: it may no longer be so.`,
+    lastCheck: 'Last read:',
+    forecastOver: (date: string) => `The notice expected this to be over on ${date} and is still up: it may no longer be so.`,
     snapshotNotice: (at: string) =>
-      `This was not just checked: it is what the operator said when last read, on ${at}. There is no answer from it right now, so a notice may no longer be current. Check buslugo.com if it affects you.`,
-    source: 'Official source:',
-    checked: (count: number) => (count === 0 ? 'Checked: no notices from the operator' : count === 1 ? 'Checked: 1 notice from the operator' : `Checked: ${count} notices from the operator`),
+      `This was not just checked: it is what buslugo.com said when last read, on ${at}. It is not answering right now, so a notice may no longer be current. Check there if it affects you.`,
+    source: 'Source:',
+    checked: (count: number) => (count === 0 ? 'Checked: no notices on buslugo.com' : count === 1 ? 'Checked: 1 notice on buslugo.com' : `Checked: ${count} notices on buslugo.com`),
   },
 
   planner: {
@@ -211,7 +211,7 @@ export const en: Dict = {
     locating: 'Getting your location…',
     calculate: 'Plan the trip',
     calculating: 'Planning',
-    noticeOnTrip: (lines: string[]) => `These days ${lines.length === 1 ? 'line' : 'lines'} ${lines.join(', ')} ${lines.length === 1 ? 'has' : 'have'} changes, by the operator’s notice`,
+    noticeOnTrip: (lines: string[]) => `These days ${lines.length === 1 ? 'line' : 'lines'} ${lines.join(', ')} ${lines.length === 1 ? 'has' : 'have'} changes, by the buslugo.com notice`,
     swap: 'Swap origin and destination',
     toSr: 'to',
     undoClear: 'Undo',
@@ -354,7 +354,7 @@ export const en: Dict = {
       },
       realtime: {
         q: 'Where do the times come from and why is there no live GPS?',
-        a: 'No public feed publishes GPS positions for Lugo city buses. Every time comes from the timetable published on buslugo.com (HORARIO OFICIAL) or is worked out from it (~ ESTIMADO). Scanning a pole QR also queries that pole’s operator page.',
+        a: 'No public feed publishes GPS positions for Lugo city buses. Every time comes from the official Monbus Urbanos timetable (HORARIO OFICIAL) or is worked out from it (~ ESTIMADO). Scanning a pole QR also queries that pole’s operator page, which has given no minutes since November 2026.',
       },
     },
     notices: [
@@ -459,7 +459,7 @@ export const en: Dict = {
   rules: {
     title: 'On board',
     subtitle:
-      "A summary of the operator's rules, in our words. The full text, and the one that counts, is on their page.",
+      'A summary of the rules buslugo.com publishes, in our words. The full text is on their page.',
     mustTitle: 'You must',
     must: [
       'Notes above €5 are not accepted.',
@@ -478,7 +478,7 @@ export const en: Dict = {
       'Dirty or damage the bus, or make unnecessary noise.',
       'Carry dangerous, explosive or foul-smelling substances.',
     ],
-    sourceLink: "Read the operator's full rules on buslugo.com",
+    sourceLink: 'Read the full rules on buslugo.com',
   },
   qr: {
     close: 'Close the code reader',
@@ -531,7 +531,7 @@ export const en: Dict = {
     nearHint: (metres: number) => `With a stop within ${metres} m. Uses your location, which stays on the device.`,
     nearScope: (metres: number) => `within ${metres} m`,
     withNotices: 'With notices',
-    withNoticesHint: (lines: string[]) => (lines.length ? `The operator has a notice today for ${lines.length === 1 ? 'line' : 'lines'} ${lines.join(', ')}.` : 'No operator notice is in force now.'),
+    withNoticesHint: (lines: string[]) => (lines.length ? `buslugo.com has a notice today for ${lines.length === 1 ? 'line' : 'lines'} ${lines.join(', ')}.` : 'No buslugo.com notice is in force now.'),
     showLines: (count: number) => (count === 1 ? 'Show 1 line' : `Show ${count} lines`),
     count: (count: number) => (count === 1 ? '1 line' : `${count} lines`),
     filtersCount: (count: number) => `Filters · ${count}`,
@@ -549,6 +549,9 @@ export const en: Dict = {
     destination: 'End',
     yourStop: 'Your stop',
     noService: 'No service',
+    notOnThisRun: 'does not call',
+    startsAt: (stop: string, times: string) => `From ${stop}: ${times}`,
+    endsAt: (stop: string, times: string) => `Only as far as ${stop}: ${times}`,
     passed: 'gone',
     nowAt: 'Now',
     codeShort: 'Code',
@@ -572,14 +575,14 @@ export const en: Dict = {
       'How long a whole trip in this direction takes according to the operator\u2019s timetable, first stop to last. It does not allow for delays.',
     routeDurationUnknown: 'No timetable',
     kilometres: (km: string) => `${km} km`,
-    operatorNotice: 'Operator notice',
+    operatorNotice: 'buslugo.com notice',
     seeFullNotice: 'See the whole notice',
-    noticeToday: 'Today, by the operator’s notice',
+    noticeToday: 'Today, by the buslugo.com notice',
     noticeClosedStop: (stop: string, instead?: string) => `Does not stop at ${stop}${instead ? `; temporary stop: ${instead}` : ''}`,
     noticeMovedStop: (stop: string, to: string) => `The ${stop} stop moves to ${to}`,
     approximatePathTitle: 'Approximate path',
     approximatePath:
-      'The path drawn for this direction is approximate and may take a street the bus does not. The stops and times are the official ones.',
+      'The path drawn for this direction is approximate and may take a street the bus does not. The stops and times are the timetable’s.',
     departuresFrom: (origin: string) => `Departures from ${origin}`,
     timesAt: (stop: string) => `Times at ${stop}`,
     showingRun: 'Run shown',
@@ -608,8 +611,8 @@ export const en: Dict = {
     moreActions: 'More for this stop',
     operatorNoticeFor: (lines: string[]) =>
       lines.length === 0
-        ? 'Operator notice about changes to the lines'
-        : `Operator notice for ${lines.length === 1 ? 'line' : 'lines'} ${lines.join(', ')}`,
+        ? 'buslugo.com notice about changes to the lines'
+        : `buslugo.com notice for ${lines.length === 1 ? 'line' : 'lines'} ${lines.join(', ')}`,
     noticeClosedHere: (lines: string[], instead?: string) =>
       `These days ${lines.length === 1 ? 'line' : 'lines'} ${lines.join(', ')} ${lines.length === 1 ? 'does' : 'do'} not stop here${instead ? `. Temporary stop: ${instead}` : ''}`,
     noticeMovedHere: (lines: string[], to: string) => `These days the stop for ${lines.length === 1 ? 'line' : 'lines'} ${lines.join(', ')} moves to ${to}`,
@@ -640,7 +643,7 @@ export const en: Dict = {
     estimatedHint:
       'Worked out from the departure at the terminus plus the measured driving time. The bus reaches this stop a few minutes earlier.',
     positionChecked:
-      'This stop sits where the operator publishes it, cross-checked against OpenStreetMap.',
+      'This stop sits where buslugo.com puts it, cross-checked against OpenStreetMap.',
     stopMapRegion:
       'Map of this stop and the poles near it. The same poles are in the list “Other poles close by”, above the map.',
     stopMapTitle: 'Where this pole is',
@@ -733,7 +736,7 @@ export const en: Dict = {
     kindLabel: 'What would you like to send?',
     problem: 'Problem',
     suggestion: 'Suggestion',
-    serviceNote: 'If a bus did not arrive or you have a complaint about the service, contact buslugo.com; this form is for app errors or suggestions.',
+    serviceNote: 'If a bus did not arrive or you have a complaint about the service, contact Monbus Urbanos, which runs it, or the city council, which owns it: both phone numbers are under Fares. This form is for app errors or suggestions.',
     stopContext: (name: string) => `Attached stop: ${name}`,
     messageLabel: 'Comment',
     messagePlaceholder: 'Tell us what went wrong or what could be improved…',

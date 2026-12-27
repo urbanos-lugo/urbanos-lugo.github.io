@@ -52,8 +52,12 @@ interface ServicePattern {
   days: DayType[];
   /** Minutes between departures, when the operator states a fixed cadence. */
   headwayMinutes: number | null;
-  /** Timing points with their published times (a full grid, or just first and last). */
+  /** Timing points with their published times (a full grid, or just each bus's first and last). */
   rows: { timingPoint: string; times: string[] }[];
+  /** The run that passes a timing point at `time` ends at `place`, short of its route. */
+  ends?: { timingPoint: string; time: string; place: string; at?: string }[];
+  /** `place` is called at by these runs and by no other. */
+  only?: { place: string; runs: { timingPoint: string; time: string }[] }[];
 }
 
 interface RawLine {
@@ -89,14 +93,74 @@ function dayTypesFor(label: string): DayType[] {
   return out.length ? out : ['laborable', 'sabado', 'domingo'];
 }
 
+interface Cell {
+  time: string;
+  /** "*", "**", "(1)": what the line under the table explains. */
+  marks: string[];
+}
+
+/** The line under the table, mark by mark: "*Fin de trayecto en Sindicatos a las 22:15". */
+function notesUnder(rest: string): { mark: string; text: string }[] {
+  const line = strip((rest.match(/^[\s\S]{0,400}?<div style="text-align:right;">([\s\S]*?)<\/div>/) || [, ''])[1]);
+  return [...line.matchAll(/(\*+|\(\d+\))\s*([^*]*?)\s*(?=\*|\(\d+\)|$)/g)].map(([, mark, text]) => ({ mark, text: decode(text) }));
+}
+
+/**
+ * What those notes say of single runs. The table alone says when a bus passes, not that it
+ * stops there for the night: until December 2026 the marks were dropped, and the last 4.2 of the
+ * day, which leaves its passengers by the wall at 22:47, was announced at the hospital at 23:10.
+ */
+function applyNotes(pattern: Omit<ServicePattern, 'rows'>, rows: { timingPoint: string; cells: Cell[] }[], notes: ReturnType<typeof notesUnder>): ServicePattern[] {
+  const END = /^Fin de trayecto en (.+?)(?: a las (\d{1,2}:\d{2}))?$/i;
+  const LISTED = /^Subir[áa] a la Iglesia de (\S+) en sentido (\S+?)-.*? las ([\d:, y]+)$/i;
+  const ends = notes.flatMap(({ mark, text }) => {
+    const [, place, at] = text.match(END) ?? [];
+    // "Sindicados", the 1.1's page writes.
+    return place ? [{ mark, place: place.replace(/^Sindicados$/, 'Sindicatos'), at: at && pad(at) }] : [];
+  });
+  const cells = rows.flatMap(({ timingPoint, cells }) => cells.map((cell) => ({ timingPoint, ...cell })));
+  const only: NonNullable<ServicePattern['only']> = [];
+  let weekendFrom = '';
+  for (const { mark, text } of notes) {
+    const marked = cells.filter((c) => c.marks.includes(mark));
+    const [, place, from, times] = text.match(LISTED) ?? [];
+    const through = text.match(/^Pasa por (.+)$/i)?.[1];
+    if (place) {
+      only.push({ place, runs: times.match(/\d{1,2}:\d{2}/g)!.map((time) => ({ timingPoint: from, time: pad(time) })) });
+      // That note names its own runs, so the same mark on a cell is a slip for the end of service (the 4.1's 22:10).
+      for (const cell of marked) cell.marks = ends.map((e) => e.mark);
+    } else if (through) only.push({ place: through, runs: marked.map(({ timingPoint, time }) => ({ timingPoint, time })) });
+    else if (/^Primera salida s[áa]bados, domingos y festivos$/i.test(text)) weekendFrom = marked[0].time;
+    // "HULA (por Castelo, Sindicatos, Pza. Bretaña, HULA)": a bus that takes another road, which the page's list of stops does not give.
+    else if (/\(por .+\)$/i.test(text)) for (const row of rows) row.cells = row.cells.filter((c) => !c.marks.includes(mark));
+    else if (!END.test(text)) console.warn(`     ! a note under the timetable that nothing reads: "${text}"`);
+  }
+  const build = (days: DayType[], from: string): ServicePattern => {
+    const kept = rows.map((r) => ({ ...r, cells: r.cells.filter((c) => c.time >= from) })).filter((r) => r.cells.length);
+    const ended = cells
+      .filter((c) => c.time >= from && kept.some((r) => r.timingPoint === c.timingPoint && r.cells.some((k) => k.time === c.time)))
+      .flatMap(({ timingPoint, time, marks }) => ends.filter((e) => marks.includes(e.mark)).map(({ place, at }) => ({ timingPoint, time, place, ...(at ? { at } : {}) })));
+    return {
+      days,
+      headwayMinutes: pattern.headwayMinutes,
+      rows: kept.map(({ timingPoint, cells }) => ({ timingPoint, times: cells.map((c) => c.time).sort() })),
+      ...(ended.length ? { ends: ended } : {}),
+      ...(only.length ? { only } : {}),
+    };
+  };
+  if (!weekendFrom) return [build(pattern.days, '')];
+  return [build(pattern.days.filter((d) => d === 'laborable'), ''), build(pattern.days.filter((d) => d !== 'laborable'), weekendFrom)];
+}
+
 /**
  * The operator publishes two shapes of timetable: a full grid, one column per departure,
  * or "primeira / última saída" per day type with the cadence in the header. Reading only
  * the first made a "cada 30 min" line look like it ran twice a day.
  */
-function parseSchedule(html: string, pageDays: string): ServicePattern[] {
+export function parseSchedule(html: string, pageDays: string): ServicePattern[] {
   const table = html.match(/<table class="table table-striped[\s\S]*?<\/table>/);
   if (!table) return [];
+  const notes = notesUnder(html.slice(table.index! + table[0].length));
 
   const rows = [...table[0].matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => m[1]);
   const isFirstLast = /primeira sa[íi]da|primera salida/i.test(rows.slice(0, 2).map(strip).join(' '));
@@ -104,16 +168,18 @@ function parseSchedule(html: string, pageDays: string): ServicePattern[] {
     .map((row) => ({
       timingPoint: decode(strip((row.match(/<th[^>]*>([\s\S]*?)<\/th>/) || [, ''])[1])),
       // Empty cells kept, so column positions stay aligned with the header.
-      cells: [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((c) => {
-        const t = strip(c[1]).match(/(\d{1,2}:\d{2})/);
-        return t ? pad(t[1]) : '';
+      cells: [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((c): Cell | null => {
+        const text = strip(c[1]);
+        const t = text.match(/(\d{1,2}:\d{2})/);
+        return t ? { time: pad(t[1]), marks: text.match(/\*+|\(\d+\)/g) ?? [] } : null;
       }),
     }))
     .filter((r) => r.timingPoint && r.cells.some(Boolean));
+  const given = (cell: Cell | null): cell is Cell => cell !== null;
   if (!dataRows.length) return [];
 
   if (!isFirstLast) {
-    return [{ days: dayTypesFor(pageDays), headwayMinutes: null, rows: dataRows.map((r) => ({ timingPoint: r.timingPoint, times: r.cells.filter(Boolean) })) }];
+    return applyNotes({ days: dayTypesFor(pageDays), headwayMinutes: null }, dataRows.map((r) => ({ timingPoint: r.timingPoint, cells: r.cells.filter(given) })), notes);
   }
 
   // Column labels sit in the second header row ("L-V laborais (cada 30 min.)"), offset by
@@ -138,20 +204,21 @@ function parseSchedule(html: string, pageDays: string): ServicePattern[] {
   for (let k = 0; k < half; k++) {
     const label = labels[k] || pageDays;
     const headway = Number((label.match(/cada\s+(\d+)/i) || [])[1]) || null;
-    // Always the same vehicle's column in every row; the headway fills the other vehicles in.
+    // Every vehicle's columns: with the first one's alone, the 2 and the 6 lost the first bus of
+    // half their timing points and the last of the others.
     const patternRows = dataRows
-      .map((r) => ({ timingPoint: r.timingPoint, times: [r.cells[starts[k]], r.cells[perHalf + starts[k]]].filter(Boolean).sort() }))
-      .filter((r) => r.times.length);
+      .map((r) => ({ timingPoint: r.timingPoint, cells: [starts[k], perHalf + starts[k]].flatMap((from) => r.cells.slice(from, from + sizes[k])).filter(given) }))
+      .filter((r) => r.cells.length);
     if (!patternRows.length) continue;
     // A first and last departure under two headways apart is what a weekday first mated
     // to a weekend first looks like. Loud, not fatal: a page could print a two-run service.
-    const [first, last] = patternRows[0].times;
+    const [first, last] = [patternRows[0].cells[0].time, patternRows[0].cells.at(-1)!.time];
     if (headway && first && last) {
       const at = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
       const span = at(last) - at(first);
       if (span < headway * 2) console.warn(`     ! ${label}: ${first} to ${last} is only ${span} min at a ${headway} min headway — check the column layout`);
     }
-    patterns.push({ days: dayTypesFor(label), headwayMinutes: headway, rows: patternRows });
+    patterns.push(...applyNotes({ days: dayTypesFor(label), headwayMinutes: headway }, patternRows, notes));
   }
   return patterns;
 }

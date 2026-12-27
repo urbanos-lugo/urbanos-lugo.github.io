@@ -971,6 +971,20 @@ resolveu ao facelo (rolda 127). Só no teléfono: o escritorio segue co rail e o
 - **As follas péchanse co botón á vista, co atrás e con Escape; arrastralas non as pecha.** 2.5.7 pide que
   arrastrar non sexa a única maneira, e non se engadiu.
 
+## buslugo.com non é da concesionaria — 27 de decembro de 2026
+
+A propia web dío: é un proxecto independente. O dono do proxecto decidiu corrixilo en toda a app, que a chamaba «portal do operador».
+
+- **Os avisos son «de buslugo.com»**, non do operador nin oficiais: son palabras súas.
+- **«HORARIO OFICIAL» queda.** 445 das 447 horas están no PDF de horarios da concesionaria (`DATA.md`): o horario é o seu, aínda que se lea
+  noutra web, e «o operador publica» segue valendo para as horas.
+- **Un bus ofrécese só ata onde o cadro di que chega, e desde onde sae.** O taboleiro nomea o seu final de verdade («4.2 a Rda. Muralla 163-164») e
+  a ficha márcao cun `*`. Onde o cadro dá máis tempo ca a estrada, as paradas do medio levan a hora máis cedo posible: quen chega cedo agarda, quen chega tarde perde o bus.
+- **As tarifas son «oficiais»**: os cinco prezos son os da web da concesionaria, que buslugo.com repite.
+- **As queixas do servizo van a Monbus Urbanos, que o presta, e ao Concello, que é o titular.** A web da concesionaria pide acudir a ela «para calquera cousa», e o Concello
+  ten un formulario de suxestións e reclamacións. Os teléfonos de Tarifas son os que dan as dúas webs; os de antes non tiñan fonte.
+- **O bloque dos minutos do QR segue no código**, por se o servizo volve; as preguntas frecuentes din que agora non dá minutos.
+
 ## Quedou aberto
 
 - O filete dos bordos a 1,37:1 (arriba).

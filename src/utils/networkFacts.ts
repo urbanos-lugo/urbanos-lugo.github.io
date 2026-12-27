@@ -5,6 +5,7 @@
 import { BUS_LINES, BUS_STOPS } from '../data/transitData';
 import type { BusLine, DayKind } from '../types';
 import { LUGO_LANDMARKS, getNearbyLines } from './places';
+import { reaches } from './arrivals';
 import { buildRuns, formatMinutes, lineRunsOn } from './schedule';
 
 export type KeyDestination = 'hula' | 'campus' | 'train' | 'busStation';
@@ -46,6 +47,8 @@ export function hospitalTimes(way: 'to' | 'from', kind: DayKind) {
       const stop = direction.stops.indexOf(HULA_STOP.id);
       if (stop < 0 || stop === (way === 'to' ? 0 : direction.stops.length - 1)) return [];
       const times = buildRuns(line, index, BUS_STOPS, kind)
+        // Not every 11 to Bóveda goes in by the hospital, and a run that ends there takes nobody from it.
+        .filter((run) => reaches(run, stop) && (way === 'to' || run.to > stop))
         .map((run) => ({ at: run.minutesByStopIndex[stop], published: run.publishedStopIndices.includes(stop) }))
         .sort((a, b) => a.at - b.at);
       return { line, direction, times };
@@ -59,7 +62,7 @@ export function sundayLines(): BusLine[] {
 }
 
 /**
- * Earliest and latest terminus departure across the whole network, a ~ before one worked out
+ * When the first bus of the whole network sets off and the last one, a ~ before one worked out
  * rather than read off the timetable. In December 2026 the earliest was derived (a line whose
  * timetable starts well past its terminus) and went out unmarked, under a name that said "published".
  */
@@ -70,9 +73,8 @@ export function serviceSpan(): { first: string; last: string } {
     for (const kind of ['laborable', 'sabado', 'domingo'] as const) {
       for (let dir = 0; dir < line.directions.length; dir++) {
         for (const run of buildRuns(line, dir, BUS_STOPS, kind)) {
-          const start = run.minutesByStopIndex[0];
-          if (start === undefined) continue;
-          const published = run.publishedStopIndices.includes(0);
+          const start = run.minutesByStopIndex[run.from];
+          const published = run.publishedStopIndices.includes(run.from);
           // At a tie a published time wins: it is the same minute, and that one is a fact.
           if (start < min.at || (start === min.at && published)) min = { at: start, published };
           if (start > max.at || (start === max.at && published)) max = { at: start, published };

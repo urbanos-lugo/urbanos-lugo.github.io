@@ -9,7 +9,7 @@ import { NOTICE_LANG, namesLine } from '../utils/operatorNotices';
 import { atStop, changesNow, runsUntil, type NoticeChanges } from '../utils/noticeChanges';
 import { BUS_LINES, BUS_STOPS, linesByNumber, poleCode, stopById } from '../data/transitData';
 import { busStopsInOrder, getScheduledBuses } from '../utils/vehicles';
-import { directionBoardingAt, networkAtRest } from '../utils/arrivals';
+import { boardsAt, directionBoardingAt, networkAtRest, reaches } from '../utils/arrivals';
 import { ALL_LINES, NEAR_LINE_RADIUS_M, filterLines, isFiltered, lineFacts, type LineFilter } from '../utils/lineFilters';
 import { EmptyState } from './ui/EmptyState';
 import { SectionLabel } from './ui/SectionLabel';
@@ -257,21 +257,26 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
         const lastRun = dayRuns[dayRuns.length - 1];
         return {
           kind,
-          first: formatMinutes(firstRun.minutesByStopIndex[0]),
-          last: formatMinutes(lastRun.minutesByStopIndex[0]),
-          firstDerived: !firstRun.publishedStopIndices.includes(0),
-          lastDerived: !lastRun.publishedStopIndices.includes(0),
+          first: formatMinutes(firstRun.minutesByStopIndex[firstRun.from]),
+          last: formatMinutes(lastRun.minutesByStopIndex[lastRun.from]),
+          firstDerived: !firstRun.publishedStopIndices.includes(firstRun.from),
+          lastDerived: !lastRun.publishedStopIndices.includes(lastRun.from),
         };
       }),
     [currentLine, directionIdx],
   );
   // Opened from a stop on this way, the timetable is read at that stop, and opens on the next bus
   // to reach it: from the terminus's times, a reader halfway along had to add the ride up. Not at
-  // either end: the first is the terminus's own times, and no bus leaves the last.
+  // the first, which is the terminus's own times, nor where every bus ends.
   const fromIndex = fromStopId ? direction.stops.indexOf(fromStopId) : -1;
-  const yourStopIndex = fromIndex > 0 && fromIndex < direction.stops.length - 1 ? fromIndex : null;
-  const timedAt = yourStopIndex ?? 0;
-  const runs = useMemo(() => (isToday ? runsToday : buildRuns(currentLine, directionIdx, BUS_STOPS, day)), [isToday, runsToday, currentLine, directionIdx, day]);
+  const yourStopIndex = fromIndex > 0 && boardsAt(currentLine, directionIdx, fromIndex) ? fromIndex : null;
+  /** Where a run's time is read: at that stop, or where it sets off, which for the day's first may be halfway along. */
+  const timedAt = (run: ScheduledRun) => yourStopIndex ?? run.from;
+  const runs = useMemo(
+    // From a stop, those that can be boarded there: some start past it, end before it or leave it out.
+    () => (isToday ? runsToday : buildRuns(currentLine, directionIdx, BUS_STOPS, day)).filter((r) => yourStopIndex === null || (reaches(r, yourStopIndex) && r.to > yourStopIndex)),
+    [isToday, runsToday, currentLine, directionIdx, day, yourStopIndex],
+  );
 
   /** Set when the reader steps through the timetable by hand; null means "follow the clock". */
   const [pickedRunIndex, setPickedRunIndex] = useState<number | null>(null);
@@ -281,10 +286,10 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
     // Another day has no "now": it opens on its first run.
     if (!isToday) return 0;
     const now = minutesNow();
-    const running = runs.findIndex((r) => r.minutesByStopIndex[0] <= now && r.minutesByStopIndex[r.minutesByStopIndex.length - 1] >= now);
+    const running = runs.findIndex((r) => r.minutesByStopIndex[r.from] <= now && r.minutesByStopIndex[r.to] >= now);
     if (running >= 0) return running;
     // Nothing on the road: the next one out, or the last of the day once it is over.
-    const next = runs.findIndex((r) => r.minutesByStopIndex[0] >= now);
+    const next = runs.findIndex((r) => r.minutesByStopIndex[r.from] >= now);
     return next >= 0 ? next : Math.max(0, runs.length - 1);
   }, [runs, now, isToday]);
   /** The run "agora" goes back to: from a stop, the next one to reach it. */
@@ -324,7 +329,15 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
    * and the directions whose first stop is not a timing point -- were drawn as if printed.
    */
   const derived = (run: ScheduledRun | undefined, stopIndex: number) => !!run && !run.publishedStopIndices.includes(stopIndex);
-  const departures = runs.map((r) => ({ time: formatMinutes(r.minutesByStopIndex[timedAt]), derived: derived(r, timedAt) }));
+  const lastStop = direction.stops.length - 1;
+  const departures = runs.map((r) => ({ time: formatMinutes(r.minutesByStopIndex[timedAt(r)]), derived: derived(r, timedAt(r)), part: r.to < lastStop || (yourStopIndex === null && r.from > 0) }));
+  /** The runs that do only part of the way, by where they start or end. */
+  const partWay = (at: (r: ScheduledRun) => number, whole: number, say: (stop: string, times: string) => string) => {
+    const byStop = new Map<number, string[]>();
+    runs.forEach((r, i) => at(r) !== whole && byStop.set(at(r), [...(byStop.get(at(r)) ?? []), departures[i].time]));
+    return [...byStop].map(([i, times]) => say(stopById(direction.stops[i])?.name ?? '', times.join(', ')));
+  };
+  const partRuns = [...(yourStopIndex === null ? partWay((r) => r.from, 0, t.lines.startsAt) : []), ...partWay((r) => r.to, lastStop, t.lines.endsAt)];
   const yourStop = yourStopIndex !== null ? stopById(direction.stops[yourStopIndex]) : undefined;
   // The notice is about these days, so it marks today's timetable only.
   const skipsYourStop = !!yourStop && isToday && atStop(changes, yourStop, now).skips(currentLine.number);
@@ -376,10 +389,11 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
       <span className="caps-label block text-accent">{t.lines.showingRun}</span>
       <span className="block text-body font-black text-accent font-mono">
         {/* From the stop the timetable is read at, as the chip that picked it says. */}
-        <Approx on={derived(shownRun, timedAt)} inherit />
-        {formatMinutes(shownRun.minutesByStopIndex[timedAt])}
-        <span className="text-accent font-bold text-label ml-1.5" title={t.lines.estimatedHint}>
-          &rarr; ~{formatMinutes(shownRun.minutesByStopIndex[shownRun.minutesByStopIndex.length - 1])}
+        <Approx on={derived(shownRun, timedAt(shownRun))} inherit />
+        {formatMinutes(shownRun.minutesByStopIndex[timedAt(shownRun)])}
+        <span className="text-accent font-bold text-label ml-1.5" title={derived(shownRun, shownRun.to) ? t.lines.estimatedHint : undefined}>
+          &rarr; <Approx on={derived(shownRun, shownRun.to)} inherit />
+          {formatMinutes(shownRun.minutesByStopIndex[shownRun.to])}
         </span>
         {!wide && <ChevronDown className="ml-1 inline h-3 w-3 align-[-0.125em]" aria-hidden="true" />}
       </span>
@@ -404,9 +418,9 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
         <Fact icon={Bus} label={t.lines.serviceHoursToday}>
           {runsToday.length ? (
             <>
-              <Approx on={derived(runsToday[0], 0)} />
-              {formatMinutes(runsToday[0].minutesByStopIndex[0])}–<Approx on={derived(runsToday[runsToday.length - 1], 0)} />
-              {formatMinutes(runsToday[runsToday.length - 1].minutesByStopIndex[0])}
+              <Approx on={derived(runsToday[0], runsToday[0].from)} />
+              {formatMinutes(runsToday[0].minutesByStopIndex[runsToday[0].from])}–<Approx on={derived(runsToday.at(-1), runsToday.at(-1)!.from)} />
+              {formatMinutes(runsToday.at(-1)!.minutesByStopIndex[runsToday.at(-1)!.from])}
             </>
           ) : (
             <span className="font-sans font-semibold">{t.lines.notToday}</span>
@@ -419,7 +433,14 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
           {direction.stops.length}
         </Fact>
         <Fact icon={Clock} label={t.lines.routeDuration} title={t.lines.routeDurationHint}>
-          {duration === undefined ? t.lines.routeDurationUnknown : `${duration} ${t.common.min}`}
+          {duration ? (
+            <>
+              <Approx on={!duration.published} />
+              {duration.minutes} {t.common.min}
+            </>
+          ) : (
+            t.lines.routeDurationUnknown
+          )}
         </Fact>
       </div>
       <dl aria-label={t.lines.serviceByDay} className="inset-panel grid grid-cols-facts gap-x-4 gap-y-2 bg-surface/quiet sm:grid-cols-3">
@@ -869,7 +890,7 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
                 />
                 {/* All of them: two rows of 30 in a box that scrolled on its own hid the rest from a thumb. */}
                 <div id="line-departures" className="flex flex-wrap gap-1.5">
-                  {departures.map(({ time, derived: guessed }, idx) => (
+                  {departures.map(({ time, derived: guessed, part }, idx) => (
                     // The run on show is the one filled in: said as well as drawn.
                     <ChoiceChip
                       key={idx}
@@ -882,9 +903,15 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
                     >
                       <Approx on={guessed} inherit />
                       {time}
+                      {part && '*'}
                     </ChoiceChip>
                   ))}
                 </div>
+                {partRuns.map((said) => (
+                  <p key={said} className="mt-2 text-note text-ink-3">
+                    * {said}
+                  </p>
+                ))}
                 {departures.some((d) => d.derived) && <p className="mt-2 text-note text-ink-3">{yourStop ? t.lines.derivedAtYourStop : t.lines.derivedDepartures}</p>}
               </div>
 
@@ -976,11 +1003,12 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
                     const busHere = isToday && busesThisWay.some((b) => b.nextStopId === stop.id);
                     // The stop the page was opened from, so a route of up to 47 stops is read from where the reader is.
                     const isFrom = stop.id === fromStopId;
-                    const passingMinutes = shownRun?.minutesByStopIndex[idx];
+                    const passingMinutes = shownRun?.minutesByStopIndex[idx] ?? NaN;
                     // A pole the route comes back by is listed once, with both its times, as its board has them.
                     const again = shownRun && callsAt(direction, stop.id, shownRun).find((call) => call.again);
                     // In minutes from now only on today's timetable: on another day's, the time alone.
-                    const relativeMinutes = passingMinutes === undefined || !isToday ? null : Math.round(passingMinutes - minutesNow());
+                    const passes = shownRun !== undefined && reaches(shownRun, idx);
+                    const relativeMinutes = !passes || !isToday ? null : Math.round(passingMinutes - minutesNow());
                     return (
                       <div
                         key={stop.id}
@@ -1040,8 +1068,8 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
                             <div className="flex min-w-0 items-center gap-1 px-2.5 py-1 rounded-tag bg-surface border border-edge text-ink font-mono text-label font-bold">
                               <Clock className="w-3.5 h-3.5 text-accent" />
                               <span>
-                                {passingMinutes === undefined ? (
-                                  <span className="text-ink-3 font-semibold">{t.lines.noService}</span>
+                                {!passes ? (
+                                  <span className="text-ink-3 font-semibold">{shownRun ? t.lines.notOnThisRun : t.lines.noService}</span>
                                 ) : relativeMinutes === null ? (
                                   <span>
                                     <Approx on={derived(shownRun, idx)} title={t.lines.estimatedHint} />
@@ -1063,7 +1091,7 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
                                     {relativeMinutes} min ({formatMinutes(passingMinutes)})
                                   </span>
                                 )}
-                                {passingMinutes !== undefined && derived(shownRun, idx) && <span className="sr-only">, {t.lines.estimatedSr}</span>}
+                                {passes && derived(shownRun, idx) && <span className="sr-only">, {t.lines.estimatedSr}</span>}
                               </span>
                             </div>
                             {again && (

@@ -67,7 +67,7 @@ Antes de empezar: o teléfono en galego ou non, dá igual; a app en galego desde
    parada de destino.
 10. Na portada, «Borrar» as paradas vistas hai pouco: debe anunciarse «Borráronse as
     paradas vistas hai pouco», e o mesmo botón debe dicir agora «Desfacer». Activalo: volven.
-11. Só se hai un aviso do operador que deixa unha parada (Avisos o di): abrir esa parada. A
+11. Só se hai un aviso de buslugo.com que deixa unha parada (Avisos o di): abrir esa parada. A
     saída riscada debe ler «Non para aquí estes días» xunto á hora: o riscado só non se oe.
 
 ## 3. Liñas
@@ -117,21 +117,21 @@ Antes de empezar: o teléfono en galego ou non, dá igual; a app en galego desde
 7. «Vou nesta»: a pantalla da viaxe. A barra de abaixo non debe tapar o control que ten o
    foco. Xa no bus, a marca da seguinte parada late dúas veces cada vez que cambia e queda
    quieta; apuntar se o lector di algo dela (non debería).
-7. Debaixo dunha resposta, «Compartir esta ruta» (ou «Copiar a ligazón desta ruta»): debe
+8. Debaixo dunha resposta, «Compartir esta ruta» (ou «Copiar a ligazón desta ruta»): debe
    dicirse así e, ao copiar, anunciarse «Copiada».
-8. Abrir unha ligazón só co destino, `/ruta/?a=Pazo%20de%20Feiras`: a orixe baleira, e
+9. Abrir unha ligazón só co destino, `/ruta/?a=Pazo%20de%20Feiras`: a orixe baleira, e
    debe lerse que falta («Escribe de onde saes, ou usa a túa localización…»).
 
 ## 6. Avisos e tarifas
 
 1. Avisos: «Comprobar avisos». Debe dicir que está comprobando e, ao rematar, o que
    atopou (cantos avisos, ou que non se puido saber).
-2. Un aviso citado do operador está en castelán: **a voz debe cambiar á castelá** ao
+2. Un aviso citado de buslugo.com está en castelán: **a voz debe cambiar á castelá** ao
    lelo e volver á galega despois. VoiceOver adoita facelo; TalkBack depende do motor de
    voz instalado. Apuntar o que pase.
 3. Cada aviso debe dicir todas as liñas que nomea, sen «+N».
 4. Tarifas: percorrer as tarxetas. Cada prezo debe lerse xunto ao nome do seu billete.
-5. Só se un aviso deixa algunha parada gardada: a caixa «O aviso do operador nas túas
+5. Só se un aviso deixa algunha parada gardada: a caixa «O aviso de buslugo.com nas túas
    paradas gardadas» lese antes dos avisos, e cada parada é un botón co seu nome que abre o
    seu taboleiro.
 
@@ -193,8 +193,8 @@ páxina. Logo inglés: 1.1 e 2.4.
 | 5.3 Calculando e foco á resposta | | | |
 | 5.4 «ata» | | | |
 | 5.5 Borrar e desfacer | | | |
-| 5.7 Compartir a ruta | | | |
-| 5.8 Ligazón só co destino | | | |
+| 5.8 Compartir a ruta | | | |
+| 5.9 Ligazón só co destino | | | |
 | 6.1 Comprobar avisos | | | |
 | 6.2 Voz castelá nos avisos | | | |
 | 6.5 O aviso nas túas paradas | | | |

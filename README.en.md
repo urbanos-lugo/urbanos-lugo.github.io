@@ -6,8 +6,8 @@
 site that works with no signal.
 
 > **This is not the official app.** It is not made, reviewed or endorsed by AULUSA, Grupo
-> Monbus or the Concello de Lugo. It reads the timetables the operator publishes at
-> <https://buslugo.com>. Where a timetable matters, the official source wins.
+> Monbus or the Concello de Lugo. It reads the timetables of the operator, Monbus Urbanos, on
+> <https://buslugo.com>, an independent site. Where a timetable matters, the operator's word wins.
 
 > [Castellano](README.es.md) · [Galego — full document](README.md)
 >

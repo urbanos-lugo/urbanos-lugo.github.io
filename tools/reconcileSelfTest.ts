@@ -8,7 +8,7 @@
  * built for it: the data is corrupted in one specific way, the reconciler is run, and the
  * section that should notice has to be the one that does. The files are restored after.
  */
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { at, ROOT } from './lib';
 
@@ -86,8 +86,8 @@ function sectionsThatFired(output: string): string[] {
 
 function runReconcile(): string {
   try {
-    // Quoted: the repository path carries an accent, and could carry a space.
-    return execSync(`npx tsx "${at('tools', 'reconcile.ts')}"`, { encoding: 'utf8', cwd: ROOT });
+    // Node with tsx's loader: npx went looking for it beside the repository, found nothing, and every fault read as missed.
+    return execFileSync(process.execPath, ['--import', 'tsx', at('tools', 'reconcile.ts')], { encoding: 'utf8', cwd: ROOT });
   } catch (err: any) {
     return String(err.stdout ?? '') + String(err.stderr ?? '');
   }

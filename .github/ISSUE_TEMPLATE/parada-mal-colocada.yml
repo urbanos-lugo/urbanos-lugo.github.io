@@ -9,9 +9,9 @@ body:
         fai falla este formulario. Isto é para cando abres a incidencia por outro lado.
 
 
-        As coordenadas son as que publica o operador en buslugo.com, non estimacións
-        nosas, así que unha diferenza adoita significar unha de dúas cousas: ou o
-        operador ten ese dato mal, ou nós recollémolo mal. Saber cal é o primeiro paso.
+        As coordenadas son as que publica buslugo.com, non estimacións nosas, así que
+        unha diferenza adoita significar unha de dúas cousas: ou esa web ten o dato
+        mal, ou nós recollémolo mal. Saber cal é o primeiro paso.
 
   - type: input
     id: parada

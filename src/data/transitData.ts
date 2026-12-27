@@ -45,7 +45,8 @@ export const stopName = (id: string): string => STOP_BY_ID.get(id)?.name ?? id;
 export const poleCode = (stop: BusStop): string | null => stop.officialToken || null;
 
 /**
- * Fares, exactly as buslugo.com/tarifas publishes them — never inferred. One "bono
+ * Fares, as Monbus Urbanos publishes them (urbanoslugo.com/es/tarifas.html) and
+ * buslugo.com/tarifas repeats, checked on 27 December 2026 — never inferred. One "bono
  * social" of 0,31 € covers youth, university, pensioner, unemployed and disability.
  */
 export const FARES = {

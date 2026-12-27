@@ -82,7 +82,7 @@ export function structuredData(site: string): string {
     description:
       'Liñas, paradas e tempos de paso do autobús urbano de Lugo, cos horarios que publica o operador e as estimacións sempre etiquetadas como tales.',
     disambiguatingDescription:
-      'Proxecto non oficial. Non está feito nin avalado por AULUSA, Grupo Monbus nin o Concello de Lugo: le o cadro horario que o operador publica en buslugo.com.',
+      'Proxecto non oficial. Non está feito nin avalado por AULUSA, Grupo Monbus nin o Concello de Lugo: le o cadro horario do operador en buslugo.com, unha web independente.',
     about: {
       '@type': 'Service',
       name: 'Autobús urbano de Lugo',
@@ -155,18 +155,18 @@ const HEADS: Record<PathLang, { root: PageHead; tabs: Record<Tab, PageHead> }> =
     root: {
       title: 'Urbanos de Lugo | Bus urbano: liñas, horarios e paradas',
       description:
-        'Non oficial. Liñas, horarios e paradas do autobús urbano de Lugo, cos horarios de buslugo.com e estimacións sempre etiquetadas. Esta rede non publica GPS.',
+        'Non oficial. Liñas, horarios e paradas do autobús urbano de Lugo, cos horarios oficiais e estimacións sempre etiquetadas. Esta rede non publica GPS.',
     },
     tabs: {
       stops: {
         title: 'Paradas do bus urbano de Lugo | Urbanos de Lugo',
         description:
-          'Non oficial. Busca unha parada do bus urbano de Lugo e mira que liñas pasan por ela e os seguintes pasos, calculados do cadro horario de buslugo.com.',
+          'Non oficial. Busca unha parada do bus urbano de Lugo e mira que liñas pasan por ela e os seguintes pasos, calculados do cadro horario oficial.',
       },
       lines: {
         title: 'Liñas e horarios do bus urbano de Lugo | Urbanos de Lugo',
         description:
-          'Non oficial. As liñas do bus urbano de Lugo, co percorrido, as paradas de ida e de volta e o horario que publica o operador en buslugo.com.',
+          'Non oficial. As liñas do bus urbano de Lugo, co percorrido, as paradas de ida e de volta e o horario do operador, lido en buslugo.com.',
       },
       map: {
         title: 'Mapa do bus urbano de Lugo | Urbanos de Lugo',
@@ -176,17 +176,17 @@ const HEADS: Record<PathLang, { root: PageHead; tabs: Record<Tab, PageHead> }> =
       plan: {
         title: 'Planificador de ruta en bus por Lugo | Urbanos de Lugo',
         description:
-          'Non oficial. Calcula como ir dun punto a outro de Lugo en bus urbano: que liña coller, onde subir e baixar e canto se tarda, cos horarios de buslugo.com.',
+          'Non oficial. Calcula como ir dun punto a outro de Lugo en bus urbano: que liña coller, onde subir e baixar e canto se tarda, cos horarios oficiais.',
       },
       info: {
         title: 'Avisos do bus urbano de Lugo | Urbanos de Lugo',
         description:
-          'Non oficial. Avisos do servizo do bus urbano de Lugo tal como os publica o operador: desvíos, cortes e cambios de horario, coa hora da última lectura.',
+          'Non oficial. Avisos do servizo do bus urbano de Lugo tal como os publica buslugo.com: desvíos, cortes e cambios de horario, coa hora da última lectura.',
       },
       fares: {
         title: 'Canto custa o bus urbano de Lugo: tarifas | Urbanos de Lugo',
         description:
-          'Non oficial. Tarifas do bus urbano de Lugo tal como as publica buslugo.com: billete ordinario, bono ordinario, bono social e tarxeta TMG.',
+          'Non oficial. Tarifas oficiais do bus urbano de Lugo: billete ordinario, bono ordinario, bono social e tarxeta TMG.',
       },
       settings: {
         title: 'Axustes da app do bus urbano de Lugo | Urbanos de Lugo',
@@ -199,18 +199,18 @@ const HEADS: Record<PathLang, { root: PageHead; tabs: Record<Tab, PageHead> }> =
     root: {
       title: 'Urbanos de Lugo | Bus urbano: líneas, horarios y paradas',
       description:
-        'No oficial. Líneas, horarios y paradas del autobús urbano de Lugo, con horarios de buslugo.com y estimaciones siempre marcadas. Esta red no publica GPS.',
+        'No oficial. Líneas, horarios y paradas del autobús urbano de Lugo, con los horarios oficiales y estimaciones siempre marcadas. Esta red no publica GPS.',
     },
     tabs: {
       stops: {
         title: 'Paradas del bus urbano de Lugo | Urbanos de Lugo',
         description:
-          'No oficial. Busca una parada del bus urbano de Lugo y mira qué líneas pasan por ella y los próximos pasos, calculados del horario de buslugo.com.',
+          'No oficial. Busca una parada del bus urbano de Lugo y mira qué líneas pasan por ella y los próximos pasos, calculados del horario oficial.',
       },
       lines: {
         title: 'Líneas y horarios del bus urbano de Lugo | Urbanos de Lugo',
         description:
-          'No oficial. Las líneas del bus urbano de Lugo, con el recorrido, las paradas de ida y de vuelta y el horario que publica el operador en buslugo.com.',
+          'No oficial. Las líneas del bus urbano de Lugo, con el recorrido, las paradas de ida y de vuelta y el horario del operador, leído en buslugo.com.',
       },
       map: {
         title: 'Mapa del bus urbano de Lugo | Urbanos de Lugo',
@@ -220,17 +220,17 @@ const HEADS: Record<PathLang, { root: PageHead; tabs: Record<Tab, PageHead> }> =
       plan: {
         title: 'Planificador de rutas en bus por Lugo | Urbanos de Lugo',
         description:
-          'No oficial. Calcula cómo ir de un punto a otro de Lugo en bus urbano: qué línea coger, dónde subir y bajar y cuánto se tarda, con horarios de buslugo.com.',
+          'No oficial. Calcula cómo ir de un punto a otro de Lugo en bus urbano: qué línea coger, dónde subir y bajar y cuánto se tarda, con los horarios oficiales.',
       },
       info: {
         title: 'Avisos del bus urbano de Lugo | Urbanos de Lugo',
         description:
-          'No oficial. Avisos del bus urbano de Lugo tal como los publica el operador: desvíos, cortes y cambios de horario, con la hora de la última lectura.',
+          'No oficial. Avisos del bus urbano de Lugo tal como los publica buslugo.com: desvíos, cortes y cambios de horario, con la hora de la última lectura.',
       },
       fares: {
         title: 'Tarifas del bus urbano de Lugo | Urbanos de Lugo',
         description:
-          'No oficial. Tarifas del bus urbano de Lugo tal como las publica buslugo.com: billete ordinario, bono ordinario, bono social y tarjeta TMG.',
+          'No oficial. Tarifas oficiales del bus urbano de Lugo: billete ordinario, bono ordinario, bono social y tarjeta TMG.',
       },
       settings: {
         title: 'Ajustes de la app del bus urbano de Lugo | Urbanos de Lugo',
@@ -243,18 +243,18 @@ const HEADS: Record<PathLang, { root: PageHead; tabs: Record<Tab, PageHead> }> =
     root: {
       title: 'Urbanos de Lugo | Lugo city bus: lines, timetables and stops',
       description:
-        'Unofficial. Lines, timetables and stops of the Lugo city bus, with the buslugo.com timetables and estimates always labelled. This network publishes no GPS.',
+        'Unofficial. Lines, timetables and stops of the Lugo city bus, with the official timetables and estimates always labelled. This network publishes no GPS.',
     },
     tabs: {
       stops: {
         title: 'Lugo city bus stops | Urbanos de Lugo',
         description:
-          'Unofficial. Find a Lugo city bus stop and see which lines call there and the next departures, worked out from the buslugo.com timetable.',
+          'Unofficial. Find a Lugo city bus stop and see which lines call there and the next departures, worked out from the official timetable.',
       },
       lines: {
         title: 'Lugo city bus lines and timetables | Urbanos de Lugo',
         description:
-          'Unofficial. The Lugo city bus lines, with the route, the stops each way and the timetable the operator publishes on buslugo.com.',
+          'Unofficial. The Lugo city bus lines, with the route, the stops each way and the operator’s timetable, read from buslugo.com.',
       },
       map: {
         title: 'Lugo city bus map | Urbanos de Lugo',
@@ -264,17 +264,17 @@ const HEADS: Record<PathLang, { root: PageHead; tabs: Record<Tab, PageHead> }> =
       plan: {
         title: 'Lugo city bus journey planner | Urbanos de Lugo',
         description:
-          'Unofficial. Work out how to cross Lugo by city bus: which line to take, where to get on and off and how long it takes, from the buslugo.com timetables.',
+          'Unofficial. Work out how to cross Lugo by city bus: which line to take, where to get on and off and how long it takes, from the official timetables.',
       },
       info: {
         title: 'Lugo city bus service notices | Urbanos de Lugo',
         description:
-          'Unofficial. Lugo city bus service notices as the operator publishes them: diversions, closures and timetable changes, with the time they were last read.',
+          'Unofficial. Lugo city bus service notices as buslugo.com publishes them: diversions, closures and timetable changes, with the time they were last read.',
       },
       fares: {
         title: 'Lugo city bus fares | Urbanos de Lugo',
         description:
-          'Unofficial. Lugo city bus fares as buslugo.com publishes them: single ticket, ordinary pass, social pass and the TMG card.',
+          'Unofficial. The official Lugo city bus fares: single ticket, ordinary pass, social pass and the TMG card.',
       },
       settings: {
         title: 'Lugo city bus app settings | Urbanos de Lugo',
@@ -293,15 +293,15 @@ const HEADS: Record<PathLang, { root: PageHead; tabs: Record<Tab, PageHead> }> =
 const LINE_HEADS: Record<PathLang, (label: string, line: LinePage) => PageHead> = {
   gl: (label, line) => ({
     title: `Liña ${label} do bus de Lugo: horario e paradas`,
-    description: `Non oficial. Liña ${line.number} do bus urbano de Lugo, ${line.name}: percorrido, paradas e horario de buslugo.com.`,
+    description: `Non oficial. Liña ${line.number} do bus urbano de Lugo, ${line.name}: percorrido, paradas e horario oficial.`,
   }),
   es: (label, line) => ({
     title: `Línea ${label} del bus de Lugo: horario y paradas`,
-    description: `No oficial. Línea ${line.number} del bus urbano de Lugo, ${line.name}: recorrido, paradas y horario de buslugo.com.`,
+    description: `No oficial. Línea ${line.number} del bus urbano de Lugo, ${line.name}: recorrido, paradas y horario oficial.`,
   }),
   en: (label, line) => ({
     title: `Lugo city bus line ${label}: timetable and stops`,
-    description: `Unofficial. Lugo city bus line ${line.number}, ${line.name}: route, stops and timetable from buslugo.com.`,
+    description: `Unofficial. Lugo city bus line ${line.number}, ${line.name}: route, stops and official timetable.`,
   }),
 };
 
@@ -312,15 +312,15 @@ const LINE_HEADS: Record<PathLang, (label: string, line: LinePage) => PageHead> 
 const HULA_HEADS: Record<PathLang, PageHead> = {
   gl: {
     title: 'Bus ao HULA de Lugo: liñas e horarios do autobús',
-    description: 'Non oficial. Como ir en autobús urbano ao Hospital Lucus Augusti (HULA) de Lugo e volver: que liñas van e a que horas, co horario de buslugo.com.',
+    description: 'Non oficial. Como ir en autobús urbano ao Hospital Lucus Augusti (HULA) de Lugo e volver: que liñas van e a que horas, co horario oficial.',
   },
   es: {
     title: 'Bus al HULA de Lugo: líneas y horarios del autobús',
-    description: 'No oficial. Cómo ir en autobús urbano al Hospital Lucus Augusti (HULA) de Lugo y volver: qué líneas van y a qué horas, con el horario de buslugo.com.',
+    description: 'No oficial. Cómo ir en autobús urbano al Hospital Lucus Augusti (HULA) de Lugo y volver: qué líneas van y a qué horas, con el horario oficial.',
   },
   en: {
     title: 'Bus to the HULA hospital in Lugo: lines and timetable',
-    description: 'Unofficial. How to get to the Lucus Augusti hospital (HULA) in Lugo by city bus and back: which lines go and when, from the buslugo.com timetable.',
+    description: 'Unofficial. How to get to the Lucus Augusti hospital (HULA) in Lugo by city bus and back: which lines go and when, from the official timetable.',
   },
 };
 

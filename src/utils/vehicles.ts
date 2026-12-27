@@ -6,7 +6,7 @@ import { BUS_STOPS, BUS_LINES, stopById } from '../data/transitData';
 import { ScheduledBus } from '../types';
 import { getDistanceMeters } from './geo';
 import { MINUTES_PER_DAY, buildRuns, dayKind, handoverMinutes, lineRunsOn, minutesNow } from './schedule';
-import { occupancyAt } from './arrivals';
+import { destinationOf, occupancyAt } from './arrivals';
 
 /**
  * Cumulative metres along a path, per vertex, cached per path. OSM geometry is spaced by
@@ -90,9 +90,9 @@ export function getScheduledBuses(now: Date = new Date()): ScheduledBus[] {
 
       buildRuns(line, dirIndex, BUS_STOPS, today).forEach((run, runIndex) => {
         const times = run.minutesByStopIndex;
-        const start = times[0];
-        const end = times[times.length - 1];
-        if (start === undefined || end === undefined || end <= start) return;
+        const start = times[run.from];
+        const end = times[run.to];
+        if (end <= start) return;
 
         // Same day arc, so a run that crosses midnight still counts.
         let t = nowMinutes;
@@ -102,20 +102,25 @@ export function getScheduledBuses(now: Date = new Date()): ScheduledBus[] {
         if (t < start || t >= drawnUntil) return;
 
         // Progress follows the scheduled passing times, so the bus slows where the timetable says.
-        let stopIndex = 0;
-        while (stopIndex < times.length - 2 && times[stopIndex + 1] < t) stopIndex++;
+        let stopIndex = run.from;
+        const after = (i: number) => {
+          do i++; while (!Number.isFinite(times[i]) && i < run.to);
+          return i;
+        };
+        let nextIndex = after(stopIndex);
+        while (nextIndex < run.to && times[nextIndex] < t) [stopIndex, nextIndex] = [nextIndex, after(nextIndex)];
         const legStart = times[stopIndex];
-        const legEnd = times[stopIndex + 1];
+        const legEnd = times[nextIndex];
         const legFrac = legEnd > legStart ? (t - legStart) / (legEnd - legStart) : 0;
 
-        const nextStopId = direction.stops[Math.min(stopIndex + 1, direction.stops.length - 1)];
+        const nextStopId = direction.stops[nextIndex];
         const nextStop = stopById(nextStopId);
 
         let pos: { lat: number; lng: number; bearing: number };
         if (hasGeometry) {
           const idx = direction.stopPathIndex;
           const pathStart = idx[stopIndex] ?? 0;
-          const pathEnd = idx[stopIndex + 1] ?? path.length - 1;
+          const pathEnd = idx[nextIndex] ?? path.length - 1;
           // The leg's progress in metres of road, not vertices.
           const cum = cumulativeMetres(path);
           const total = cum[cum.length - 1];
@@ -134,7 +139,7 @@ export function getScheduledBuses(now: Date = new Date()): ScheduledBus[] {
           lineNumber: line.number,
           lineColor: line.color,
           direction: direction.id,
-          destination: direction.destination,
+          destination: destinationOf(direction, run),
           currentLat: pos.lat,
           currentLng: pos.lng,
           bearing: pos.bearing,

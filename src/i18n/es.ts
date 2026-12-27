@@ -26,11 +26,11 @@ export const es: Dict = {
     textLarge: 'Grande',
     close: 'Cerrar menú',
     open: 'Menú',
-    sourceTimetables: 'Horarios oficiales de buslugo.com',
+    sourceTimetables: 'Horarios oficiales de Monbus Urbanos',
     sourceGeometry: 'Trazado levantado en OpenStreetMap',
     sourceAddresses: 'Números de portal de la Dirección General del Catastro',
     sourceNoGps: 'Horas calculadas, no medidas',
-    sourceShort: 'Horarios oficiales de buslugo.com. Las horas de esta app son calculadas.',
+    sourceShort: 'Horarios oficiales de Monbus Urbanos. Las horas de esta app son calculadas.',
     unofficial: 'Proyecto no oficial: ni AULUSA / Monbus ni el Ayuntamiento de Lugo lo hacen ni lo avalan.',
     privacy: 'Tu ubicación no sale de este dispositivo. Ni siquiera para trazar el camino a pie.',
     sourceCode: 'Código, licencias y privacidad',
@@ -143,10 +143,10 @@ export const es: Dict = {
           `Con un bus metropolitano antes o después, el urbano va incluido si cambias dentro de los ${minutes} min (hasta 90 en los viajes más largos). Más de 41 viajes metropolitanos al mes devuelven el 15% del gasto.`,
       },
     },
-    alertsTitle: 'Avisos oficiales e incidencias en Lugo',
+    alertsTitle: 'Avisos e incidencias en Lugo',
     alertsSubtitle:
-      'Leídos del portal del operador, buslugo.com; la hora de la última lectura va al pie',
-    yourStopsTitle: 'El aviso del operador en tus paradas guardadas',
+      'Leídos en buslugo.com, una web independiente; la hora de la última lectura va al pie',
+    yourStopsTitle: 'El aviso de buslugo.com en tus paradas guardadas',
     faresTitle: 'Tarifas y Tarjeta Ciudadana',
     faresSubtitle: 'Precios oficiales y títulos de transporte en Lugo (Monbus)',
     notAffiliated: 'Web no oficial, sin relación con Monbus ni con el Ayuntamiento de Lugo.',
@@ -159,11 +159,11 @@ export const es: Dict = {
     unknownStatusTitle: 'No se pudo comprobar si hay avisos',
     staleStatusTitle: 'La última comprobación ya tiene tiempo',
     staleStatusDesc:
-      'Esto es lo que decía el operador en la fecha de abajo, no lo que dice ahora. Pudo anunciarse algo después. Consulta buslugo.com si vas a hacer un trayecto importante.',
-    unknownStatusDesc: 'No conseguimos leer la página del operador. Eso no quiere decir que todo esté bien: quiere decir que no lo sabemos. Consulta buslugo.com si vas a hacer un trayecto importante.',
+      'Esto es lo que decía buslugo.com en la fecha de abajo, no lo que dice ahora. Pudo anunciarse algo después. Compruébalo allí si vas a hacer un trayecto importante.',
+    unknownStatusDesc: 'No conseguimos leer buslugo.com. Eso no quiere decir que todo esté bien: quiere decir que no lo sabemos. Compruébalo allí si vas a hacer un trayecto importante.',
     normalStatusTitle: 'Red de transporte operando con total normalidad',
     normalStatusDesc:
-      'No hay incidencias, obras ni desvíos temporales activos comunicados oficialmente por AULUSA / Monbus.',
+      'No hay incidencias, obras ni desvíos temporales activos en buslugo.com.',
     nightWindowTitle: 'Franja horaria nocturna',
     nightWindowBody: (first: string, last: string) =>
       `Las salidas de cabecera van de las ${first} a las ${last}, según el día y la línea. No hay bus nocturno regular: mira el horario de cada línea.`,
@@ -175,7 +175,7 @@ export const es: Dict = {
     newsTitle: 'Cortes y desvíos anunciados por el Concello',
     newsSubtitle:
       'Notas de prensa municipales de la última semana que anuncian un corte, un desvío, una restricción o un cambio en los buses. No son avisos del servicio: pueden afectar a los buses, o no.',
-    sourceOperator: 'Aviso del operador',
+    sourceOperator: 'Aviso de buslugo.com',
     seenAt: (d: string) => `Leído el ${d}`,
     sourceConcello: 'Nota de prensa del Concello',
     readInFull: 'Leer la noticia completa',
@@ -184,12 +184,12 @@ export const es: Dict = {
       `Estos avisos llevan ${months} meses sin revisar. Comprueba en la fuente antes de fiarte de ellos.`,
     phones: 'Teléfonos de atención',
     portals: 'Portales de referencia',
-    lastCheck: 'Última verificación oficial:',
-    forecastOver: (date: string) => `El operador preveía que terminase el ${date} y todavía no lo ha retirado: puede que ya no siga así.`,
+    lastCheck: 'Última lectura:',
+    forecastOver: (date: string) => `El aviso preveía que terminase el ${date} y sigue publicado: puede que ya no siga así.`,
     snapshotNotice: (at: string) =>
-      `Esto no se acaba de comprobar: es lo que decía el operador en la última lectura, el ${at}. Ahora mismo no hay respuesta suya, así que un aviso puede ya no estar vigente. Comprueba en buslugo.com si te afecta.`,
-    source: 'Fuente oficial:',
-    checked: (count: number) => (count === 0 ? 'Comprobado: el operador no tiene avisos' : count === 1 ? 'Comprobado: 1 aviso del operador' : `Comprobado: ${count} avisos del operador`),
+      `Esto no se acaba de comprobar: es lo que decía buslugo.com en la última lectura, el ${at}. Ahora mismo no responde, así que un aviso puede ya no estar vigente. Compruébalo allí si te afecta.`,
+    source: 'Fuente:',
+    checked: (count: number) => (count === 0 ? 'Comprobado: buslugo.com no tiene avisos' : count === 1 ? 'Comprobado: 1 aviso en buslugo.com' : `Comprobado: ${count} avisos en buslugo.com`),
   },
 
   planner: {
@@ -200,7 +200,7 @@ export const es: Dict = {
     locating: 'Obteniendo la ubicación…',
     calculate: 'Calcular ruta',
     calculating: 'Calculando',
-    noticeOnTrip: (lines: string[]) => `Estos días hay cambios en ${lines.length === 1 ? 'la línea' : 'las líneas'} ${lines.join(', ')}, según el aviso del operador`,
+    noticeOnTrip: (lines: string[]) => `Estos días hay cambios en ${lines.length === 1 ? 'la línea' : 'las líneas'} ${lines.join(', ')}, según el aviso de buslugo.com`,
     swap: 'Invertir origen y destino',
     toSr: 'hasta',
     undoClear: 'Deshacer',
@@ -343,7 +343,7 @@ export const es: Dict = {
       },
       realtime: {
         q: '¿De dónde salen los horarios y por qué no hay GPS en directo?',
-        a: 'Ninguna fuente pública ofrece la posición GPS de los autobuses urbanos de Lugo. Todas las horas proceden del horario publicado en buslugo.com (HORARIO OFICIAL) o se calculan a partir de él (~ ESTIMADO). Al escanear el QR de un poste también se consulta la página de pasos de ese poste.',
+        a: 'Ninguna fuente pública ofrece la posición GPS de los autobuses urbanos de Lugo. Todas las horas proceden del horario oficial de Monbus Urbanos (HORARIO OFICIAL) o se calculan a partir de él (~ ESTIMADO). Al escanear el QR de un poste también se consulta la página de pasos de ese poste, que no da minutos desde noviembre de 2026.',
       },
     },
     notices: [
@@ -448,7 +448,7 @@ export const es: Dict = {
   rules: {
     title: 'Normas a bordo',
     subtitle:
-      'Resumen de lo que publica el operador, con nuestras palabras. El texto completo, y el que manda, está en su página.',
+      'Resumen de la normativa que publica buslugo.com, con nuestras palabras. El texto completo está en su página.',
     mustTitle: 'Hay que',
     must: [
       'No se aceptan billetes de más de 5 €.',
@@ -520,7 +520,7 @@ export const es: Dict = {
     nearHint: (metres: number) => `Con una parada a menos de ${metres} m. Usa tu ubicación, que no sale del dispositivo.`,
     nearScope: (metres: number) => `a menos de ${metres} m`,
     withNotices: 'Con avisos',
-    withNoticesHint: (lines: string[]) => (lines.length ? `Hoy hay aviso del operador para ${lines.length === 1 ? 'la línea' : 'las líneas'} ${lines.join(', ')}.` : 'Ahora no hay ningún aviso del operador en vigor.'),
+    withNoticesHint: (lines: string[]) => (lines.length ? `Hoy hay aviso en buslugo.com para ${lines.length === 1 ? 'la línea' : 'las líneas'} ${lines.join(', ')}.` : 'Ahora no hay ningún aviso de buslugo.com en vigor.'),
     showLines: (count: number) => (count === 1 ? 'Ver 1 línea' : `Ver ${count} líneas`),
     count: (count: number) => (count === 1 ? '1 línea' : `${count} líneas`),
     filtersCount: (count: number) => `Filtros · ${count}`,
@@ -538,6 +538,9 @@ export const es: Dict = {
     destination: 'Destino',
     yourStop: 'Tu parada',
     noService: 'Sin servicio',
+    notOnThisRun: 'no pasa',
+    startsAt: (stop: string, times: string) => `Desde ${stop}: ${times}`,
+    endsAt: (stop: string, times: string) => `Solo hasta ${stop}: ${times}`,
     passed: 'pasó',
     nowAt: 'Ahora',
     codeShort: 'Cód.',
@@ -561,14 +564,14 @@ export const es: Dict = {
       'Cuánto tarda un viaje entero de este sentido según el cuadro horario del operador, de la primera parada a la última. No contempla retrasos.',
     routeDurationUnknown: 'Sin horario',
     kilometres: (km: string) => `${km} km`,
-    operatorNotice: 'Aviso del operador',
+    operatorNotice: 'Aviso de buslugo.com',
     seeFullNotice: 'Ver el aviso completo',
-    noticeToday: 'Hoy, según el aviso del operador',
+    noticeToday: 'Hoy, según el aviso de buslugo.com',
     noticeClosedStop: (stop: string, instead?: string) => `No para en ${stop}${instead ? `; parada provisional: ${instead}` : ''}`,
     noticeMovedStop: (stop: string, to: string) => `La parada ${stop} se traslada a ${to}`,
     approximatePathTitle: 'Trazado aproximado',
     approximatePath:
-      'El trazado de este sentido en el mapa es aproximado y puede ir por alguna calle por la que el bus no pasa. Las paradas y los horarios son los oficiales.',
+      'El trazado de este sentido en el mapa es aproximado y puede ir por alguna calle por la que el bus no pasa. Las paradas y las horas son las del horario.',
     departuresFrom: (origin: string) => `Salidas desde ${origin}`,
     timesAt: (stop: string) => `Pasos por ${stop}`,
     showingRun: 'Expedición mostrada',
@@ -597,8 +600,8 @@ export const es: Dict = {
     moreActions: 'Más acciones de la parada',
     operatorNoticeFor: (lines: string[]) =>
       lines.length === 0
-        ? 'Aviso del operador sobre cambios en las líneas'
-        : `Aviso del operador para ${lines.length === 1 ? 'la línea' : 'las líneas'} ${lines.join(', ')}`,
+        ? 'Aviso de buslugo.com sobre cambios en las líneas'
+        : `Aviso de buslugo.com para ${lines.length === 1 ? 'la línea' : 'las líneas'} ${lines.join(', ')}`,
     noticeClosedHere: (lines: string[], instead?: string) =>
       `Estos días ${lines.length === 1 ? 'la línea' : 'las líneas'} ${lines.join(', ')} no ${lines.length === 1 ? 'para' : 'paran'} aquí${instead ? `. Parada provisional: ${instead}` : ''}`,
     noticeMovedHere: (lines: string[], to: string) => `Estos días la parada ${lines.length === 1 ? 'de la línea' : 'de las líneas'} ${lines.join(', ')} se traslada a ${to}`,
@@ -629,7 +632,7 @@ export const es: Dict = {
     estimatedHint:
       'Estimación a partir de la salida de cabecera y del tiempo de recorrido medido. Llega unos minutos antes.',
     positionChecked:
-      'La posición de esta parada es la que publica el operador, contrastada con OpenStreetMap.',
+      'La posición de esta parada es la que publica buslugo.com, contrastada con OpenStreetMap.',
     stopMapRegion:
       'Mapa de esta parada y de los postes que tiene cerca. Los mismos postes están en la lista «Otros postes aquí cerca», encima del mapa.',
     stopMapTitle: 'Dónde está este poste',
@@ -724,7 +727,7 @@ export const es: Dict = {
     kindLabel: '¿Qué quieres enviar?',
     problem: 'Problema',
     suggestion: 'Sugerencia',
-    serviceNote: 'Si un bus no pasó o es una queja del servicio, hay que acudir a buslugo.com; aquí se arregla lo que falla o falta en la app.',
+    serviceNote: 'Si un bus no pasó o es una queja del servicio, hay que acudir a Monbus Urbanos, que lo presta, o al Concello, que es el titular: los teléfonos están en Tarifas. Aquí se arregla lo que falla o falta en la app.',
     stopContext: (name: string) => `Parada adjunta: ${name}`,
     messageLabel: 'Comentario',
     messagePlaceholder: 'Cuenta qué pasó o qué echaste en falta…',

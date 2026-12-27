@@ -11,10 +11,10 @@ import { NotAffiliated } from './ui/Provenance';
 import { SectionLabel } from './ui/SectionLabel';
 import { SectionTitle } from './ui/SectionTitle';
 
-/** Where somebody can check any of this: the operator's own site, and an independent reader of the same timetables. */
+/** Where somebody can check any of this: two independent sites that publish the same timetables. */
 const PORTALS = [
   { href: 'https://buslugo.com', label: 'buslugo.com' },
-  // urbanoslugo.com is gone: it redirects off HTTPS, which browsers refuse to follow.
+  // Not urbanoslugo.com, the operator's own: it redirects off HTTPS, which browsers refuse to follow.
   { href: 'https://tpgalicia.github.io/urban/lugo', label: 'TP Galicia (GitHub)' },
 ];
 
@@ -165,8 +165,8 @@ export function FaresView({ onOpenLine, onOpenHospital, onOpenFeedback }: { onOp
                 <Phone className="w-4 h-4 text-accent shrink-0 mt-0.5" />
                 <div>
                   <div className="font-bold text-ink">{t.fares.phones}</div>
-                  <div className="mt-0.5">Concello de Lugo - Mobilidade: 982 29 74 00</div>
-                  <div>Monbus Lugo: 982 24 16 00</div>
+                  <div className="mt-0.5">Concello de Lugo, Tráfico e Transportes: 010 / 982 29 73 50</div>
+                  <div>Monbus Urbanos: 982 29 29 00</div>
                 </div>
               </div>
               <div className="inset-panel flex items-start gap-3">
