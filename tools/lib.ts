@@ -77,12 +77,26 @@ export const POLE_SEEN_AT_OSM: Record<string, string> = {
     'imagery, looked at on 21 September 2026.',
 };
 
+interface Placed {
+  node: number;
+  at: [number, number];
+  stop?: string;
+}
+const numbered = (listings: number[], pole: Placed) => Object.fromEntries(listings.map((ps) => [ps, pole]));
+
 /**
- * Poles the operator lists with no coordinates, by its own number, and the OpenStreetMap node that is each of them:
- * the same name, on the same line's route, between the same two stops. Read from the importers' copies of 20 August
- * and 22 November 2026. The one with a `stop` is a pole the dataset already has, listed again by another line.
+ * Poles buslugo.com lists with no coordinates or with another pole's, by the operator's number, and the OpenStreetMap node
+ * that is each of them: the same name, on the same line's route, between the same two stops. Read from the importers' copies
+ * of 20 August and 22 November 2026. The one with a `stop` is a pole the dataset already has, listed again by another line.
  */
-export const UNPINNED_AT_OSM: Record<number, { node: number; at: [number, number]; stop?: string }> = {
+export const PLACED_AT_OSM: Record<number, Placed> = {
+  // Two poles with one pin between them.
+  ...numbered([1, 84, 169, 252], { node: 11124295717, at: [42.991652, -7.5439321] }),
+  ...numbered([83, 167, 334], { node: 3282453438, at: [42.9916321, -7.5438155] }),
+  // Two poles with each other's pin: the Catastro has number 102 where the page puts the track to Castelo.
+  ...numbered([635, 735, 798, 1033], { node: 11178311841, at: [43.0115937, -7.5336015] }),
+  ...numbered([636, 736, 797, 1032], { node: 11178311842, at: [43.0119073, -7.531507] }),
+  2001: { node: 11142670005, at: [42.9997202, -7.5477608] },
   739: { node: 7862645057, at: [43.0128912, -7.5220654], stop: 's1044' },
   1070: { node: 11238397381, at: [42.9565195, -7.5908106] },
   1071: { node: 11238397382, at: [42.9621077, -7.5884733] },

@@ -8,8 +8,8 @@
 import { existsSync } from 'node:fs';
 import { getDistanceMeters as haversine } from '../src/utils/geo';
 import { anchorIndex } from '../src/utils/schedule';
-import { at, POLE_SEEN_AT_OSM, readJson, UNPINNED_AT_OSM, writeJson } from './lib';
-import { itinerary, timetable } from './putRight';
+import { at, PLACED_AT_OSM, POLE_SEEN_AT_OSM, readJson, writeJson } from './lib';
+import { itinerary, NAMES, timetable, UNLISTED } from './putRight';
 
 const raw = readJson(at('data', 'official-raw.json'));
 // Optional: written by tools/importStopAmenities.ts from OpenStreetMap surveys.
@@ -252,9 +252,10 @@ function categoryFor(line: any): string {
 
 // ---- stops -------------------------------------------------------------------
 
-/** Where a listing stands: the operator's pin or, where it gives none, the surveyed pole. */
-const standsAt = (s: any): [number, number] | undefined => s.coords ?? (UNPINNED_AT_OSM[s.ps]?.stop ? undefined : UNPINNED_AT_OSM[s.ps]?.at);
-const located = raw.stops.filter((s: any) => standsAt(s));
+const listings: any[] = [...raw.stops, ...Object.values(UNLISTED)].map((s: any) => ({ ...s, name: NAMES[s.ps] ?? s.name }));
+/** Where a listing stands: the operator's pin or, where it gives none or another pole's, the surveyed pole. */
+const standsAt = (s: any): [number, number] | undefined => (PLACED_AT_OSM[s.ps]?.stop ? undefined : (PLACED_AT_OSM[s.ps]?.at ?? s.coords));
+const located = listings.filter((s) => standsAt(s));
 
 // The operator numbers a stop once per line and direction, so one pole shows up under many
 // `ps` ids (one interchange appears 20 times). Collapse by identity: the live-panel token
@@ -288,7 +289,7 @@ for (const s of located) {
       lat,
       lng,
       samples: 0,
-      ...(s.coords ? {} : { positionSource: 'osm' as const }),
+      ...(PLACED_AT_OSM[s.ps] ? { positionSource: 'osm' as const } : {}),
       lines: [] as string[], // filled from the itineraries below: one source of truth
       zone: '',
       // null = nobody has surveyed it. The dataset used to invent step-free access and no shelter.
@@ -314,20 +315,20 @@ for (const s of located) {
   stop.lng = (stop.lng * stop.samples + lng) / (stop.samples + 1);
   stop.samples++;
   if (s.name !== stop.name && !stop.aliases.includes(s.name)) stop.aliases.push(s.name);
-  stop.officialIds.push(s.ps);
+  if (!UNLISTED[s.ps]) stop.officialIds.push(s.ps);
   canonicalByPs.set(s.ps, stop.id);
 }
 
 /**
  * Twelve poles are published with no coordinates. One carries the live-panel token of a pole
  * already here, and is that pole listed again on another itinerary; the rest are where
- * UNPINNED_AT_OSM says. Dropping them cost line 13's return the busiest interchange in the
+ * PLACED_AT_OSM says. Dropping them cost line 13's return the busiest interchange in the
  * city and four more stops, and the bus from Calde six. tools/test.ts pins the count.
  */
 let dropped = 0;
-for (const s of raw.stops) {
+for (const s of listings) {
   if (canonicalByPs.has(s.ps)) continue;
-  const pole = (s.token && byToken.get(s.token)) || clusters.find((c) => c.id === UNPINNED_AT_OSM[s.ps]?.stop);
+  const pole = (s.token && byToken.get(s.token)) || clusters.find((c) => c.id === PLACED_AT_OSM[s.ps]?.stop);
   if (!pole) {
     dropped++;
     continue;
@@ -429,6 +430,9 @@ const lines = raw.lines.map((line: any) => {
     const dirId = i === 0 ? 'ida' : 'volta';
     const { listed, turnsAt } = itinerary(line.id, i, dir.stops);
     const geo = routeMap.get(`${line.id}|${dirId}`);
+    // A stop put in at either end is where it starts or where it goes.
+    const endAt = (end: { ps: number; added: boolean }, said: string): string => (end.added ? listings.find((s) => s.ps === end.ps).name : said);
+    const destination = endAt(listed.at(-1)!, dir.destination);
 
     // Map the itinerary's per-line ids onto the collapsed physical stops. The router was
     // fed only the stops that had coordinates, so its arrays are indexed against THAT
@@ -492,7 +496,8 @@ const lines = raw.lines.map((line: any) => {
 
     // Distances follow whatever line is drawn; times keep the speed OSRM measured on that
     // corridor and apply it to the real length. OSM maps where a bus goes, not how long it takes.
-    const drawn = surveyed || turnsAt;
+    // So are they on a car's route once a stop is put in, which the router has no leg for.
+    const drawn = surveyed || turnsAt || listed.some(({ added }) => added);
     const legMeters: number[] = drawn ? stopPathIndex.slice(0, -1).map((v, k) => Math.round(pathLength(path, v, stopPathIndex[k + 1]))) : osrmMeters;
     const metresPerSecond = sum(osrmSeconds) > 0 ? sum(osrmMeters) / sum(osrmSeconds) : 6;
     const legSeconds: number[] = drawn
@@ -504,9 +509,9 @@ const lines = raw.lines.map((line: any) => {
 
     return {
       id: dirId,
-      name: `Sentido ${dir.destination}`,
-      origin: dir.origin,
-      destination: dir.destination,
+      name: `Sentido ${destination}`,
+      origin: endAt(listed[0], dir.origin),
+      destination,
       stops: stopIds,
       ...(again.length ? { again } : {}),
       geometrySource: surveyed ? 'osm' : geo ? 'osrm' : 'straight',
@@ -518,17 +523,19 @@ const lines = raw.lines.map((line: any) => {
     };
   });
 
+  // The page's own title, but for a line whose first stop is put right.
+  const name = `${directions[0].origin} - ${directions[0].destination}`;
   return {
     id: line.id,
     number: line.number,
-    name: line.name,
+    name,
     color,
     category: categoryFor(line),
     days: line.days,
     frequency: line.frequency,
     firstDeparture: line.firstDeparture,
     lastDeparture: line.lastDeparture,
-    description: `${line.name}. ${line.days}. ${line.frequency}.`,
+    description: `${name}. ${line.days}. ${line.frequency}.`,
     services: placed(line.id, timetable(line.id, line.services), directions),
     directions,
   };

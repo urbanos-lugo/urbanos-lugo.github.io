@@ -987,6 +987,11 @@ A propia web dío: é un proxecto independente. O dono do proxecto decidiu corri
   ten un formulario de suxestións e reclamacións. Os teléfonos de Tarifas son os que dan as dúas webs; os de antes non tiñan fonte.
 - **O bloque dos minutos do QR segue no código**, por se o servizo volve; as preguntas frecuentes din que agora non dá minutos.
 
+## As follas das marquesiñas mandan sobre buslugo.com — 28 de decembro de 2026
+
+O dono do proxecto sinalou que o PDF oficial de liñas e horarios é o que está impreso nas marquesiñas. É a fonte máis fiable despois do que o Concello ou o operador anuncien máis tarde; buslugo.com, as viaxes de Moovit e OSM veñen
+detrás. O PDF é de abril de 2023: onde un anuncio posterior o cambiou, vale o anuncio.
+
 ## Quedou aberto
 
 - O filete dos bordos a 1,37:1 (arriba).

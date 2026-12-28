@@ -37,6 +37,10 @@ in the PDF of lines and timetables that Monbus Urbanos S.A. links from its own s
 19:50 at Sindicatos the PDF prints as 20:25, out of step with its own hourly row, and on the
 5.2, whose 13:30 at Av. Américas the PDF gives as the end of the trip and not in the row. The
 PDF is three years old, so it says where the times come from, not that nothing has changed since.
+Its pages are the ones posted in the shelters, so what it prints comes before the page, and only what was announced
+later comes before it. On 28 December 2026 its 24 diagrams were read beside the app, stop by stop: the same stops, in the
+same order and way, but for some renamed poles, what is under «Where the page is put right» and one stop of the 11 to
+Pías, «A Brea», which the page has and neither the PDF nor OSM do: kept until somebody sees whether it is there.
 
 A third document has the tables of nine lines in full (1.2, 1.4, 3.1, 3.2, 5.1, 5.2, 5DS, 5ES and 12): the
 second amendment of the contract between the council and Monbus Urbanos, signed on 5 July 2022 and
@@ -70,6 +74,13 @@ Each of these stands on two sources at least; the stops and the 5.2's hour are i
 | 1.2, way out | no stop at Rúa Industria (Arenal) | after Rúa Industria (esq. R. Vidro) | contract, PDF, OSM, trips |
 | 10, way out | no stop at Polígono Louzaneta (Monbus) | there | PDF, OSM, trips |
 | 11 from Bóveda | no stop at Estda. Fonsagrada (nova variante) | there | PDF, OSM, trips |
+| 3.1 and 3.2, way back | Avda. Madrid 306 (Casa María), the pole of the way out | the one across the avenue, «enfte. Casa María» | contract, PDF, OSM, trips |
+| 5DS, 5.1, 5.2 and 11 to Bóveda, way out | Estda. Fonsagrada 102 and pista Castelo de abaixo with each other's pin; on the 5.2 and the 11, in the other order too | the pins changed over, Castelo first | OSM and the Catastro's door 102; contract, PDF, trips |
+| 1.1, 1.2 and 1.4, way out | starts at Opuesto Piscina Pedreiras, with the pin of As Pedreiras | starts at As Pedreiras, where it comes back to; two poles, ten metres apart | contract (213 and 215), PDF, OSM, trips |
+| 2, way out | no stop at Xardín dos Conservatorios | there | PDF, OSM |
+| 11 to Calde, way out | no stop at Ronda do Carme 52 | there, at the pole the 5DS, the 5.2 and the 7 use | PDF, OSM |
+| 6, way back | «Pintor Corredoira (Politécnico)», the name of the pole across the street | «(enfte. Politécnico)» | PDF, OSM, trips |
+| 7, way back | ends at Rúa Montevideo 7 | on to Bolaño Ribadeneira, where it starts | PDF, OSM, trips; the page's own heading |
 | 5.2 and 5DS, way back | on to Ramón Ferreiro (Feminino) | turning one crossing before it | council, February 2026; trips |
 | 1.2, weekends | by Benigno Rivera | by Avda. Infanta Elena, like the 1.4 | council, February 2026; trips |
 | 3.2, weekdays | never past Torre de Núñez | on to Nadela at 08:00, 13:00, 15:00 and 18:00 | council, February 2026; trips |
@@ -81,10 +92,10 @@ the 5ES's 22:20, and the 5.2's 20:30 is in the column of Avda. Américas. This f
 At Nadela the 3.2 is at 25 past, as in the list of trips and in what El Progreso wrote of the agreement; the council's own
 note says half past, and of two hours a reader is better off with the earlier. Two hours the tables print stand
 elsewhere than their label suggests, by the same list: the 3.2's «Tolda», on its way back, is A Tolda (Cruce pista
-Bosende) and not the line's end, and the 11's «Nadela» is that end, in Santa Comba.
+Bosende), which the PDF prints in bold there, and not the line's end, and the 11's «Nadela» is that end, in Santa Comba.
 
-Two stops the PDF and OSM have and neither the page nor the December trips do are left out: the 2 at «Xardín dos
-Conservatorios» and the 11 to Calde at Ronda do Carme 52.
+The two stops only the PDF and OSM have, the 2's and the 11's, are not in the December trips. They are shipped because the PDF
+is what the shelters say (`docs/DECIDIDO.md`). «Xardín dos Conservatorios» is on no line of the page, so the operator's number for it is not known.
 
 The marks beside the times are carried too, read from the line under each table: where a day's last
 trips end, the only trips that go in by Muxa (4.1) or the hospital (the 11 to Bóveda), and the first
@@ -100,7 +111,7 @@ The **fares** are the concessionaire's too: the five prices here are the ones on
 They ship as `src/data/stops.json` and `src/data/lines.json`,
 which `tools/buildDataset.ts` generates from `data/official-raw.json`, the snapshot
 `tools/importOfficialData.ts` takes of those pages. `stops.json` also carries each pole's
-shelter and bench, and one coordinate, from OpenStreetMap; both are covered below.
+shelter and bench, and seventeen coordinates, from OpenStreetMap; both are covered below.
 
 - **Status:** published for public consultation. No licence is stated on the source
   and no data-reuse agreement has been granted to this project.
@@ -121,9 +132,10 @@ shelter and bench, and one coordinate, from OpenStreetMap; both are covered belo
   it reads the pages a passenger reads, at the rate a passenger would, identifies itself
   in its User-Agent, links back to the source on every screen, and points anyone who needs
   certainty at the operator.
-- **Coordinates are buslugo.com's, with twelve exceptions, all of them OSM's.** Ten are poles that site lists
-  with none: four of the 13's in Rúa Venancio Senra and six of the 11's on the way back from Calde. Each is
-  at the OSM node with its name on that line's surveyed route (`UNPINNED_AT_OSM` in `tools/lib.ts`).
+- **Coordinates are buslugo.com's, with seventeen exceptions, all of them OSM's.** Ten are poles that site lists
+  with none: four of the 13's in Rúa Venancio Senra and six of the 11's on the way back from Calde. Four have
+  another pole's pin there, and one is not there at all (the table above). Each is
+  at the OSM node with its name on that line's surveyed route (`PLACED_AT_OSM` in `tools/lib.ts`).
   Every other pole's position is read from that site's page for it. Of the other two exceptions, for one,
   "Estda. Nova Santiago (Monte Segade)", that page places the pin five metres from the
   previous stop of the same direction and 1.1 km from the pole OpenStreetMap surveys under
@@ -133,7 +145,7 @@ shelter and bench, and one coordinate, from OpenStreetMap; both are covered belo
   touching it. The other, "Rúa Industria (Aula 9)", was looked at on Street View: the pole
   stands on the north pavement where OSM puts it, 43 m from buslugo.com's pin, and the stop
   takes the OSM node's position (listed with what was seen in `POLE_SEEN_AT_OSM`,
-  `tools/lib.ts`); the imagery only confirmed it, and no coordinate comes from it. Those twelve
+  `tools/lib.ts`); the imagery only confirmed it, and no coordinate comes from it. Those seventeen
   coordinates are OSM data and carry ODbL and its attribution like the rest of
   `data/stop-amenities.json`, where they are recorded; `tools/test.ts` holds the list at
   those two.

@@ -29,7 +29,7 @@ const MUTATIONS: Mutation[] = [
     // "Stop position" alone also matches the OSM section, which would mask this result.
     section: 'Stop position vs the coordinate',
     apply: (stops) => {
-      const stop = stops.find((s) => s.officialIds?.length)!;
+      const stop = stops.find((s) => s.officialIds?.length && s.positionSource !== 'osm')!;
       stop.lat += 0.0018; // ~200 m north
       return stop.name;
     },

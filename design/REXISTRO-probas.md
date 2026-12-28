@@ -8989,3 +8989,39 @@ súas paradas, do 22 de decembro de 2026. Leuse para contrastar, e só se puxo o
   catro, 1.152 (eran 1.702). O planificador, 2.271 preguntas contra unha busca independente: ningunha resposta mellorable. E o tempo, coas dúas versións alternadas, o mesmo.
 - **Queda sabido**: tres treitos debúxanse rectos, porque ningunha fonte ten a súa estrada: a volta da 4.1 sen Muxa (30 m fóra da rúa) e a 11 de Bóveda sen o HULA, nos dous sentidos (ata 78 m).
 - **Comprobado:** as cinco portas (233 comprobacións, 26 de política) e a auditoría do navegador enteira, en Chromium, sen ningún fallo. Unha comprobación nova mira que cada expedición pare nas súas paradas e en ningunha outra, e `check:deep`, que cada viaxe do planificador liste as da súa expedición.
+
+## Rolda 146: o aviso fixo da cabeceira, a volta da 7 e as follas das marquesiñas — 28 de decembro de 2026
+
+A comprobación dos luns pediu volver ler o único aviso estrutural, o das liñas 7, 8, 9 e 12: pasaran 39 días. O que di segue sendo certo, e o texto non cambia.
+
+- **A cabeceira en Bolaño Ribadeneira**: de alí saen as catro nas páxinas de buslugo.com, que a comprobación semanal volveu ler hoxe e casan co conxunto de datos; e nas viaxes que amosa Moovit, do 22 de decembro.
+- **A entrada pola Porta do Bispo Odoario**: a volta das catro pasa por ela (0,0 m entre o trazado e a porta, os dous de OSM) e sobe por Rúa Montevideo, coma na nota da volta ao casco (5 de setembro de 2025).
+- **O Hospital Quirónsalud, a carón**: a súa web dá Montevideo 23; no noso conxunto de lugares está a 61 m da porta.
+- **A saída pola Porta de San Fernando**: a ida das catro pasa por ela (0,0 m), e é a que nomea o aviso de obras de buslugo.com. As oito direccións teñen o mesmo trazado, punto por punto, ca na revisión de novembro.
+- **Sen saber**: se as obras de outubro nesa porta remataron cando se dixo. Anunciáronse dúas semanas desde o 19; non se atopou nota da reapertura, a lista de avisos do Concello saíu baleira, e buslugo.com aínda ten o seu
+  publicado. As viaxes de decembro levan o percorrido de sempre, pero son o horario, non o que se viu na rúa.
+- O README dicía aínda que este aviso falaba das obras; esa frase saíra na rolda 117. `NOTICES_REVIEWED_ON` pasa ao 28 de decembro.
+
+**A volta da 7 remata en Bolaño Ribadeneira**, onde sae: 12 paradas e non 11, e o destino é ese. A lista de buslugo.com para en Rúa Montevideo 7, aínda que titula o sentido «A Ponte - Casco Histórico (Bolaño)». O PDF oficial debúxaa pechada,
+coma a 8, e OSM e as viaxes de decembro lévana ata alí; «Pendente» dicía que só o dicían as viaxes. Foi a única liña que cambiou ao rexenerar con ela: 427 paradas, 24 liñas e 48 sentidos, coma antes. Unha comprobación nova vai de A Ponte a Bolaño na 7.
+O cadro xa imprimía a chegada (sae de A Ponte ás 7:15, está en Bolaño ás 7:30) e non se usaba, por non haber alí parada: xa son 31 os sentidos con hora impresa nos dous extremos (eran 30), e 643 as paradas entre dúas horas do cadro (eran 631; 645 co que segue).
+As horas das outras once paradas da volta, nun laborable, non cambian. Como ningunha outra liña remata só nun sentido, a proba do «Rúa Montevideo» dos avisos fai a 7 curta ela mesma, coma na páxina.
+
+**As 24 follas do PDF, parada a parada.** O PDF é o que vai posto nas marquesiñas, así que se leron os debuxos enteiros ao lado da app, en orde e sentido. Ata aquí comparáranse as horas e os nomes, non a orde nin a beira. Fóra da 7, dos postes que
+mudaron de nome e do que o Concello cambiou en febreiro, non coincidían seis cousas. Cinco corrixíronse, co si do dono:
+
+- **3.1 e 3.2, volta**: mandaban á beira contraria da avenida en Casa María. O poste de enfronte xa o tiña a 11 de Santa Comba.
+- **Estda. Fonsagrada 102 e pista Castelo de abaixo** (5DS, 5.1, 5.2 e 11 a Bóveda): cada unha tiña o pin da outra, a 179 e 186 m. O portal 102 do Catastro queda a 33 m de onde a app dicía Castelo. O código do poste, `imEB`, segue
+  co nome que lle dá a páxina, Castelo: ningunha fonte di en cal dos dous está pegado.
+- **As Pedreiras e Opuesto Piscina Pedreiras** (1.1, 1.2, 1.3 e 1.4): son dous postes, a 10 m, e a app tiña un. A ida da 1.1, da 1.2 e da 1.4 sae do primeiro, onde remata a volta. O código `gJRz` é o de As Pedreiras. Quen tivese gardada a
+  parada queda coa segunda, onde paran as catro liñas.
+- **6, volta**: «Pintor Corredoira (enfte. Politécnico)»; chamábase igual ca o poste de enfronte.
+- **2 en Xardín dos Conservatorios e 11 a Calde en Ronda do Carme 52**: están no PDF e en OSM, non en buslugo.com nin nas viaxes de decembro. A segunda é un poste que xa estaba, das 5DS, 5.2 e 7.
+
+A sexta, «A Brea» da 11 a Pías, queda en «Pendente». De 427 a **429 paradas**: unha pola de As Pedreiras que se separa e outra polo xardín; os códigos seguen sendo 275 e as posicións de OSM pasan de 12 a 17. `reconcile` non atopa diferenzas coas
+páxinas gardadas. O PDF pon en grosa «A Tolda (cr. pista Bosende)» na volta da 3.2: é a «Tolda» que se deducira na rolda 145.
+
+Dúas cousas saíron ao pasar as portas, e non ao ler o diff: a volta da 3.2, que se debuxa coa ruta dun coche, quedaba cun tramo de menos ao cambiarlle unha parada (`check:deep`; agora mídese sobre o trazado, coma nas outras), e o título da 1.1,
+da 1.2 e da 1.4 seguía dicindo «Opuesto Piscina Pedreiras» (mirando a app; agora sae de onde comeza e remata a liña).
+
+- **Comprobado:** as cinco portas (234 comprobacións, 26 de política), `reconcile` e a súa autoproba, e na app construída as páxinas da 1.1, da 2 e da 3.1. A auditoría do navegador non se pasou aquí: pásaa o CI ao subir.

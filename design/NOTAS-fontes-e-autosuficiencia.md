@@ -311,10 +311,9 @@ datos estean mal, e facer fallar a semana por iso ensina a todo o mundo a ignora
 8. **A 5ES das 14:35** (roldas 142 e 145): sae do HULA «por Castelo, Sindicatos, Pza. Bretaña», o contrato ponna coas do persoal do
    hospital e nas viaxes de decembro de 2026 non está. Non se amosa. Preguntar no 010 ou a Monbus Urbanos.
 9. **O que só di unha fonte** (rolda 145), a lista de viaxes que amosa Moovit, e por iso non se puxo: a última da 6, ás 22:05, por Camiño Real 61 ata Rda. Muralla 118;
-   a volta da 7, que remataría en Bolaño Ribadeneira 13; a das 21:45 da 11 desde Calde, sen as aldeas; a volta da 11 de Santa Comba pola N-VI, sen
+   a das 21:45 da 11 desde Calde, sen as aldeas; a volta da 11 de Santa Comba pola N-VI, sen
    Conturiz, Vilar nin Bosende; as voltas da 5.2, todas ata Rúa da Saúde, e a primeira volta da 3.2, ás 7:30, desde A Tolda. Preguntar no 010, ou subir ao bus.
-10. **Dúas paradas que o PDF oficial e OSM dan e nin buslugo.com nin esas viaxes teñen** (roldas 144 e 145): a 2 en «Xardín dos Conservatorios» e a 11 a Calde en Ronda do Carme 52.
-   Non se amosan. Mirar no poste, ou preguntar.
+10. **«A Brea», da 11 a Pías** (rolda 146): buslugo.com ten esa parada entre A Brea 14 e Tirimol, e nin o PDF das marquesiñas nin OSM a teñen; as viaxes de Moovit só dan unha «A Brea», sen número. Amósase ata que alguén o mire alí.
 11. **O 24 e o 31 de decembro** (rolda 144): non se atopou ningún horario especial publicado para Lugo, e a app amosa o do día que son. Se o Concello ou o operador o publican, vai como aviso.
 
 ## Feito dende que se escribiu isto

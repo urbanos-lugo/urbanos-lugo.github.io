@@ -128,7 +128,7 @@ const ABBREVIATIONS: [RegExp, string][] = [
 /**
  * One comparable form for both the query and the thing searched: accents and punctuation
  * go, street types become one spelling, linking words go. When nothing is left (a query
- * of only dropped words) the plain form stands, or "de" would match all 427 stops.
+ * of only dropped words) the plain form stands, or "de" would match all 429 stops.
  */
 const searchForm = remembering((str: string): string => {
   const plain = normalizeText(str);

@@ -379,6 +379,16 @@
     "bench": true,
     "tactilePaving": null
   },
+  "s83": {
+    "shelter": false,
+    "bench": false,
+    "tactilePaving": false,
+    "position": [
+      42.9916321,
+      -7.5438155
+    ],
+    "osmNode": 3282453438
+  },
   "s120": {
     "shelter": false,
     "bench": null,
@@ -2083,5 +2093,15 @@
       -7.5489226
     ],
     "osmNode": 11220651644
+  },
+  "s2001": {
+    "shelter": false,
+    "bench": null,
+    "tactilePaving": null,
+    "position": [
+      42.9997202,
+      -7.5477608
+    ],
+    "osmNode": 11142670005
   }
 }

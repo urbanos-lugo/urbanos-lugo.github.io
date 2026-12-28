@@ -17,7 +17,7 @@ import { BUS_LINES, BUS_STOPS } from '../src/data/transitData';
 import { metresBetween as distance } from '../src/utils/geo';
 import { parseLine, stopsByPs } from './importOfficialData';
 import { at, fold, percentile, readJson, sleep } from './lib';
-import { itinerary, timetable } from './putRight';
+import { itinerary, NAMES, timetable, UNLISTED } from './putRight';
 
 const CACHE = at('.cache', 'official');
 const UA = 'Mozilla/5.0 (compatible; UrbanosLugoOpenData/1.0)';
@@ -84,7 +84,7 @@ const nameOf = (id: string) => stopById.get(id)?.name ?? id;
 const lineOf = (parsed: any) => BUS_LINES.find((l) => l.id === parsed.id);
 /** The stops a page lists for a way once put right (tools/putRight.ts), and ours without those it cannot have: the runs that go another way, some of them or at weekends, are not on it (buildDataset.ts). */
 function bothLists(parsed: any, line: (typeof BUS_LINES)[number], i: number, poleOf: Map<number, string>): { published: string[]; shipped: string[] } {
-  const published = [...new Set(itinerary(line.id, i, parsed.directions[i].stops).listed.flatMap(({ ps, stays }) => (stays && poleOf.get(ps)) || []))];
+  const published = [...new Set(itinerary(line.id, i, parsed.directions[i].stops).listed.flatMap(({ ps, stays }) => (stays && (UNLISTED[ps] ? `s${ps}` : poleOf.get(ps))) || []))];
   const elsewhere = new Set(line.services.flatMap((s) => (s.only ?? []).flatMap((o) => (o.way === line.directions[i].id ? o.stops : []))));
   return { published, shipped: line.directions[i].stops.filter((id) => published.includes(id) || !elsewhere.has(id)) };
 }
@@ -143,7 +143,7 @@ async function main(): Promise<void> {
     }
     const stop = stopById.get(canonical)!;
     const d = distance(stop.lat, stop.lng, coords[0], coords[1]);
-    // The one stop placed away from the operator's pin on purpose (buildDataset.ts) is
+    // A stop placed away from the operator's pin on purpose (buildDataset.ts) is
     // expected to disagree with its page: reported, not flagged.
     if ((stop as any).positionSource === 'osm') {
       console.log(`  ${stop.name}: ${Math.round(d)} m from its page for ps=${ps}, by design (positionSource: osm)`);
@@ -234,7 +234,7 @@ async function main(): Promise<void> {
   // same pole across its own ids, and the build shows the majority.
   const namesOfPole = new Map<string, Set<string>>();
   for (const [ps, canonical] of canonicalOf) {
-    const name = stopsByPs.get(ps)?.name;
+    const name = NAMES[ps] ?? stopsByPs.get(ps)?.name;
     if (name) namesOfPole.set(canonical, (namesOfPole.get(canonical) ?? new Set()).add(name));
   }
   let renamed = 0;

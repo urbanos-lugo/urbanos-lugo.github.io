@@ -376,7 +376,7 @@ export function TransitMap({ selectedStop, focus = 'line', place = null, selecte
           <div className={`h-map-viewport relative z-0 w-full overflow-hidden bg-surface card:rounded-card card:border card:border-edge card:shadow-raised ${tappedStop || linesHere ? 'map-sheet-up' : ''}`}>
             <div ref={containerRef} className="w-full h-full" />
 
-            {/* The scope, not the one line picked out of it: the layer keeps the rest faint underneath. The stops narrow to the pick: 427 dots is clutter. */}
+            {/* The scope, not the one line picked out of it: the layer keeps the rest faint underneath. The stops narrow to the pick: 429 dots is clutter. */}
             <RouteLayer
               map={geometryReady ? map : null}
               styled={styled}

@@ -231,7 +231,7 @@ function buildLeg(lang: Lang, candidateLineIds: string[], fromStop: BusStop, toS
   return { arrivalMinutes: arriveTime, arrivalPrecision, segments, totalWaitMinutes: waitMinutes, isServiceActive: departure.isServiceActive, serviceNotice: departure.serviceNotice, daysAhead: departure.daysAhead };
 }
 
-/** What stands a short walk from a stop depends on the network alone: worked out once. Keyed by stop, so it cannot outgrow the 427. */
+/** What stands a short walk from a stop depends on the network alone: worked out once. Keyed by stop, so it cannot outgrow the 429. */
 const nearbyCache = new Map<string, [BusStop, number][]>();
 
 /** The other poles within a transfer's walk of `stop`, in dataset order, with the metres. */
