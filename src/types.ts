@@ -44,6 +44,8 @@ export interface BusDirection {
   pathCoordinates: [number, number][]; // [lat, lng] polyline along the real streets
   /** Index into pathCoordinates for each stop, so the path can be sliced per leg. */
   stopPathIndex: number[];
+  /** Another road, that only some runs take: -1 for a stop that is not on it, here and in the usual one's. */
+  branch?: { path: [number, number][]; stopPathIndex: number[] };
   /** 'osm' is the surveyed itinerary; 'osrm' a car's route between stops, which detours where a bus does not. */
   geometrySource?: 'osm' | 'osrm' | 'straight';
   /** Real road metres and free-flow seconds between consecutive stops. */
@@ -60,8 +62,8 @@ export interface BusService {
   rows: { timingPoint: string; times: string[]; stops?: string[] }[];
   /** Printed under the timetable: the run that passes a timing point at `time` ends at one of `stops`, short of its route. */
   ends?: { timingPoint: string; time: string; place: string; at?: string; stops: string[] }[];
-  /** Also there: these runs call at `stops`, and no other does. */
-  only?: { place: string; stops: string[]; runs: { timingPoint: string; time: string }[] }[];
+  /** Also there: these runs, by where they set off and when, call at `stops`, and no other does; on one way alone where it says so. `at` is the minute at the last of them. */
+  only?: { place: string; way?: DirectionId; stops: string[]; runs: { timingPoint: string; time: string; at?: string }[] }[];
 }
 
 export interface BusLine {
@@ -163,6 +165,10 @@ interface SegmentFields {
   durationMinutes: number;
   instruction: string;
   stopsCount?: number;
+  /** The stops the bus calls at in between: not every run of a way does at all of them. */
+  via?: string[];
+  /** Where that bus ends, which is not always where its way does. */
+  towards?: string;
   departureTime?: string;
   arrivalTime?: string;
 }

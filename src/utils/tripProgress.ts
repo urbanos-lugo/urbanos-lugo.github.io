@@ -16,7 +16,7 @@ import { getNextLineDeparture } from './arrivals';
 
 /**
  * How close counts as having reached a stop: wider than the vehicle, since a bus pulls in
- * beside the pole and a phone in a pocket is not a survey instrument. Nine of the 1,147
+ * beside the pole and a phone in a pocket is not a survey instrument. Ten of the 1,161
  * consecutive pairs sit closer than this; there the count can drop a stop early and
  * corrects itself at the next pole. The alert is untouched, it fires at ALARM_RADIUS_M.
  */
@@ -71,18 +71,17 @@ function currentBusLeg(plan: RoutePlanResult, seen: ReadonlySet<string>): number
   return legs[legs.length - 1];
 }
 
-/** The stops of a bus leg, boarding to alighting, off the direction the plan rides; its two ends if that fails. */
-function legStops(plan: RoutePlanResult, segmentIndex: number): { id: string; name: string }[] {
-  const segment = plan.segments[segmentIndex];
-  const from = segment?.fromStop;
-  const to = segment?.toStop;
-  if (!from || !to) return [];
+/** The stops of a bus leg, boarding to alighting: those its bus calls at, or, in a trip kept from before the plan said, every one of the way's; its two ends if that fails. */
+export function legStops(segment: TripSegment | undefined): string[] {
+  const from = segment?.fromStop?.id;
+  const to = segment?.toStop?.id;
+  if (!segment || !from || !to) return [];
+  if (segment.via) return [from, ...segment.via, to];
   const direction = segment.line?.directions.find((d) => d.id === segment.directionId) ?? segment.line?.directions[0];
   const ids = direction?.stops ?? [];
-  const start = ids.indexOf(from.id);
-  const end = ids.indexOf(to.id);
-  if (start === -1 || end === -1 || end <= start) return [from, to].map(({ id, name }) => ({ id, name }));
-  return ids.slice(start, end + 1).map((id) => ({ id, name: stopName(id) }));
+  const start = ids.indexOf(from);
+  const end = ids.indexOf(to);
+  return start === -1 || end <= start ? [from, to] : ids.slice(start, end + 1);
 }
 
 /**
@@ -93,7 +92,7 @@ function legStops(plan: RoutePlanResult, segmentIndex: number): { id: string; na
 export function tripProgress(plan: RoutePlanResult, fix: TripFix | null, seen: ReadonlySet<string> = new Set()): TripProgress {
   const segmentIndex = currentBusLeg(plan, seen);
   const alighting = plan.segments[segmentIndex]?.toStop;
-  const stops = legStops(plan, segmentIndex);
+  const stops = legStops(plan.segments[segmentIndex]).map((id) => ({ id, name: stopName(id) }));
 
   // What was already behind before this fix.
   const before = stops.reduce((last, stop, i) => (seen.has(stop.id) ? i : last), -1);

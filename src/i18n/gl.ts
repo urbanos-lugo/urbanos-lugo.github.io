@@ -613,9 +613,10 @@ export const gl = {
     noService: 'Sen servizo',
     /** At a stop the run shown leaves out: it starts past it, ends before it, or does not go in. */
     notOnThisRun: 'non pasa',
-    /** Under the departures, the ones that do only part of the way. */
+    /** Under the departures, the ones that do only part of the way, or go on past where the others end. */
     startsAt: (stop: string, times: string) => `Desde ${stop}: ${times}`,
     endsAt: (stop: string, times: string) => `Só ata ${stop}: ${times}`,
+    goesOnTo: (stop: string, times: string) => `Seguen ata ${stop}: ${times}`,
     passed: 'pasou',
     nowAt: 'Agora',
     codeShort: 'Cód.',

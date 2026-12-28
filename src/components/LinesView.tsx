@@ -329,15 +329,21 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
    * and the directions whose first stop is not a timing point -- were drawn as if printed.
    */
   const derived = (run: ScheduledRun | undefined, stopIndex: number) => !!run && !run.publishedStopIndices.includes(stopIndex);
-  const lastStop = direction.stops.length - 1;
-  const departures = runs.map((r) => ({ time: formatMinutes(r.minutesByStopIndex[timedAt(r)]), derived: derived(r, timedAt(r)), part: r.to < lastStop || (yourStopIndex === null && r.from > 0) }));
-  /** The runs that do only part of the way, by where they start or end. */
-  const partWay = (at: (r: ScheduledRun) => number, whole: number, say: (stop: string, times: string) => string) => {
+  /** Where most of the day's runs start or end: a way that a few go further along is as long as theirs, and most would be «part of the way». */
+  const usually = (at: (r: ScheduledRun) => number, whole: number) => {
+    const times = (stop: number) => runs.filter((r) => at(r) === stop).length;
+    return runs.map(at).reduce((best, stop) => (times(stop) > times(best) ? stop : best), whole);
+  };
+  const usualStart = usually((r) => r.from, 0);
+  const usualEnd = usually((r) => r.to, direction.stops.length - 1);
+  const departures = runs.map((r) => ({ time: formatMinutes(r.minutesByStopIndex[timedAt(r)]), derived: derived(r, timedAt(r)), part: r.to !== usualEnd || (yourStopIndex === null && r.from !== usualStart) }));
+  /** The runs that start or end elsewhere than most, by where. */
+  const partWay = (at: (r: ScheduledRun) => number, whole: number, say: (at: number) => (stop: string, times: string) => string) => {
     const byStop = new Map<number, string[]>();
     runs.forEach((r, i) => at(r) !== whole && byStop.set(at(r), [...(byStop.get(at(r)) ?? []), departures[i].time]));
-    return [...byStop].map(([i, times]) => say(stopById(direction.stops[i])?.name ?? '', times.join(', ')));
+    return [...byStop].map(([i, times]) => say(i)(stopById(direction.stops[i])?.name ?? '', times.join(', ')));
   };
-  const partRuns = [...(yourStopIndex === null ? partWay((r) => r.from, 0, t.lines.startsAt) : []), ...partWay((r) => r.to, lastStop, t.lines.endsAt)];
+  const partRuns = [...(yourStopIndex === null ? partWay((r) => r.from, usualStart, () => t.lines.startsAt) : []), ...partWay((r) => r.to, usualEnd, (end) => (end > usualEnd ? t.lines.goesOnTo : t.lines.endsAt))];
   const yourStop = yourStopIndex !== null ? stopById(direction.stops[yourStopIndex]) : undefined;
   // The notice is about these days, so it marks today's timetable only.
   const skipsYourStop = !!yourStop && isToday && atStop(changes, yourStop, now).skips(currentLine.number);
@@ -997,8 +1003,9 @@ export function LinesView({ selectedLine, lineOpen, hospitalOpen, onOpenHospital
                   {direction.stops.map((stopId, idx) => {
                     const stop = stopById(stopId);
                     if (!stop) return null;
-                    const isFirst = idx === 0;
-                    const isLast = idx === direction.stops.length - 1;
+                    // Of the run on show: some start past the way's first stop, or go no further than one before its last.
+                    const isFirst = idx === (shownRun?.from ?? 0);
+                    const isLast = idx === (shownRun?.to ?? direction.stops.length - 1);
                     // Where the timetable puts a bus now, which another day's timetable does not show.
                     const busHere = isToday && busesThisWay.some((b) => b.nextStopId === stop.id);
                     // The stop the page was opened from, so a route of up to 47 stops is read from where the reader is.

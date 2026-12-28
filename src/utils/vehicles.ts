@@ -4,7 +4,7 @@
  */
 import { BUS_STOPS, BUS_LINES, stopById } from '../data/transitData';
 import { ScheduledBus } from '../types';
-import { getDistanceMeters } from './geo';
+import { getDistanceMeters, roadFor } from './geo';
 import { MINUTES_PER_DAY, buildRuns, dayKind, handoverMinutes, lineRunsOn, minutesNow } from './schedule';
 import { destinationOf, occupancyAt } from './arrivals';
 
@@ -84,10 +84,6 @@ export function getScheduledBuses(now: Date = new Date()): ScheduledBus[] {
     const handover = handoverMinutes(line, BUS_STOPS, today);
 
     line.directions.forEach((direction, dirIndex) => {
-      // Without the geometry chunk a bus still has a schedule and a next stop; it just sits on that stop.
-      const path = direction.pathCoordinates;
-      const hasGeometry = path && path.length >= 2 && direction.stopPathIndex?.length === direction.stops.length;
-
       buildRuns(line, dirIndex, BUS_STOPS, today).forEach((run, runIndex) => {
         const times = run.minutesByStopIndex;
         const start = times[run.from];
@@ -117,16 +113,15 @@ export function getScheduledBuses(now: Date = new Date()): ScheduledBus[] {
         const nextStop = stopById(nextStopId);
 
         let pos: { lat: number; lng: number; bearing: number };
-        if (hasGeometry) {
-          const idx = direction.stopPathIndex;
-          const pathStart = idx[stopIndex] ?? 0;
-          const pathEnd = idx[nextIndex] ?? path.length - 1;
+        const road = roadFor(direction, stopIndex, nextIndex);
+        if (road) {
           // The leg's progress in metres of road, not vertices.
-          const cum = cumulativeMetres(path);
+          const cum = cumulativeMetres(road.path);
+          const [legFrom, legTo] = [cum[road.stopPathIndex[stopIndex]], cum[road.stopPathIndex[nextIndex]]];
           const total = cum[cum.length - 1];
-          const metres = cum[pathStart] + (cum[pathEnd] - cum[pathStart]) * legFrac;
-          pos = pointOnPath(path, total > 0 ? metres / total : 0);
+          pos = pointOnPath(road.path, total > 0 ? (legFrom + (legTo - legFrom) * legFrac) / total : 0);
         } else {
+          // Straight from one stop to the next where no road is known, or before the geometry chunk is in.
           const from = stopById(direction.stops[stopIndex]);
           const to = nextStop || from;
           if (!from || !to) return;

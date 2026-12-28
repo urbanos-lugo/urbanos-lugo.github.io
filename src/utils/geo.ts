@@ -3,6 +3,8 @@
  * need unrounded metres and everything in the app wants whole ones.
  */
 
+import type { BusDirection } from '../types';
+
 const EARTH_RADIUS_M = 6371e3;
 const toRad = (deg: number) => (deg * Math.PI) / 180;
 
@@ -17,6 +19,16 @@ export function metresBetween(lat1: number, lon1: number, lat2: number, lon2: nu
 /** The same, rounded to the metre. */
 export const getDistanceMeters = (lat1: number, lon1: number, lat2: number, lon2: number): number =>
   Math.round(metresBetween(lat1, lon1, lat2, lon2));
+
+/**
+ * The road from one stop a run calls at to the next, by their places in the way's list: the usual one, the one only some
+ * runs take, or none where the run leaves out a stop the usual one goes out of its way for. None too before it is loaded.
+ */
+export function roadFor({ pathCoordinates: path, stopPathIndex, branch }: BusDirection, from: number, to: number): NonNullable<BusDirection['branch']> | null {
+  const on = (at: number[] | undefined) => !!at && at[from] >= 0 && at[to] >= 0;
+  if (on(stopPathIndex)) return stopPathIndex.slice(from + 1, to).some((v) => v >= 0) ? null : { path, stopPathIndex };
+  return branch && on(branch.stopPathIndex) ? branch : null;
+}
 
 /**
  * As far as a map goes, [lng, lat] south-west and north-east: some 10 km past the last stop each

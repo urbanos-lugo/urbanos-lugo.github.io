@@ -2,6 +2,7 @@ import { Bus, ChevronDown, Clock, Footprints } from 'lucide-react';
 import { useT } from '../../i18n';
 import type { BusLine, BusStop, TripSegment } from '../../types';
 import { stopById, stopName } from '../../data/transitData';
+import { legStops } from '../../utils/tripProgress';
 import { LineBadge } from '../ui/LineBadge';
 import { Approx, Provenance } from '../ui/Provenance';
 import { NameStack } from '../ui/NameStack';
@@ -38,10 +39,7 @@ function StopRow({ label, time, estimated = false, stop, onSelect }: { label: st
 function BusStep({ seg, onSelectStop, onSelectLine }: { seg: TripSegment & { line: BusLine } } & Omit<ItineraryProps, 'segments'>) {
   const t = useT();
   const direction = seg.line.directions.find((d) => d.id === seg.directionId);
-  const all = direction?.stops ?? [];
-  const from = all.indexOf(seg.fromStop?.id ?? '');
-  const to = all.indexOf(seg.toStop?.id ?? '');
-  const between = from >= 0 && to > from ? all.slice(from + 1, to) : [];
+  const between = legStops(seg).slice(1, -1);
   const count = seg.stopsCount ?? between.length + 1;
   return (
     <div>
@@ -58,7 +56,7 @@ function BusStep({ seg, onSelectStop, onSelectLine }: { seg: TripSegment & { lin
               <span aria-hidden="true" className="text-ink-3">
                 →{' '}
               </span>
-              {direction?.destination ?? seg.line.name}
+              {seg.towards ?? direction?.destination ?? seg.line.name}
             </>
           }
         />

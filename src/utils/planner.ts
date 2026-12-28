@@ -3,13 +3,12 @@
  * Pure functions over the shipped dataset, no React and no DOM.
  */
 import { BUS_LINES, BUS_STOPS, FARES, lineById, stopById } from '../data/transitData';
-import { directionLabel } from './serviceLabels';
 import { Lang, translations } from '../i18n/translations';
 import { BusDirection, BusStop, BusLine, DayKind, Precision, RoutePlanResult, TripFare, TripSegment } from '../types';
 import { getDistanceMeters } from './geo';
-import { MINUTES_PER_DAY, buildRuns, dayKind, formatMinutes, parseTimeToMinutes, secondsOfLeg, type ScheduledRun } from './schedule';
+import { MINUTES_PER_DAY, buildRuns, dayKind, formatMinutes, legBetween, parseTimeToMinutes, type ScheduledRun } from './schedule';
 import { LocationResolution, estimateWalk, getNearbyStops, resolveLocationQuery } from './places';
-import { LineDeparture, getNextLineDeparture, nextRun, reaches, runsPassing } from './arrivals';
+import { LineDeparture, destinationOf, getNextLineDeparture, nextRun, reaches, runsPassing } from './arrivals';
 
 /** How long to allow for changing bus: two minutes on a printed connecting time, four on an interpolated one. */
 export const TRANSFER_BUFFER_MIN = 2;
@@ -93,15 +92,21 @@ function indexIn(direction: BusDirection, stopId: string): number {
   return index.get(stopId) ?? -1;
 }
 
-/** Real in-vehicle time and distance between two stops of one direction, from the measured road legs. */
-function rideBetween(direction: BusDirection, fromIndex: number, toIndex: number): { minutes: number; meters: number; stopsCount: number } {
+/** Real in-vehicle time and distance between two stops of one direction, from the measured road legs, and the stops that run calls at in between. */
+function rideBetween(direction: BusDirection, fromIndex: number, toIndex: number, run?: ScheduledRun): { minutes: number; meters: number; via: string[] } {
   let seconds = 0;
   let meters = 0;
-  for (let i = fromIndex; i < toIndex; i++) {
-    seconds += secondsOfLeg(direction.legSeconds, i);
-    meters += direction.legMeters?.[i] ?? 400;
+  let last = fromIndex;
+  const via: string[] = [];
+  for (let i = fromIndex + 1; i <= toIndex; i++) {
+    if (run && !reaches(run, i)) continue;
+    const leg = legBetween(direction, last, i, stopById(direction.stops[last]), stopById(direction.stops[i]));
+    seconds += leg.seconds;
+    meters += leg.meters;
+    last = i;
+    if (i < toIndex) via.push(direction.stops[i]);
   }
-  return { minutes: Math.max(1, Math.round(seconds / 60)), meters: Math.round(meters), stopsCount: Math.max(1, toIndex - fromIndex) };
+  return { minutes: Math.max(1, Math.round(seconds / 60)), meters: Math.round(meters), via };
 }
 
 interface Boarding {
@@ -181,8 +186,10 @@ function buildLeg(lang: Lang, candidateLineIds: string[], fromStop: BusStop, toS
   const option = pickBestBoarding(lang, candidateLineIds, fromStop.id, toStop.id, readyAt, now);
   if (!option) return null;
   const { line, direction, departure } = option;
-  const ride = rideBetween(direction, indexIn(direction, fromStop.id), indexIn(direction, toStop.id));
-  if (isNotWorthBoarding(ride.stopsCount)) return null;
+  const ride = rideBetween(direction, indexIn(direction, fromStop.id), indexIn(direction, toStop.id), departure.run);
+  const stopsCount = ride.via.length + 1;
+  if (isNotWorthBoarding(stopsCount)) return null;
+  const towards = departure.run ? destinationOf(direction, departure.run) : direction.destination;
 
   const t = translations(lang).engine;
   const segments: TripSegment[] = [];
@@ -195,7 +202,7 @@ function buildLeg(lang: Lang, candidateLineIds: string[], fromStop: BusStop, toS
       durationMinutes: waitMinutes,
       departureTime: formatMinutes(waitStart),
       arrivalTime: formatMinutes(departure.departureMinutes),
-      instruction: hubLabel ? t.transferAt(fromStop.name, line.number) : t.waitAt(fromStop.name, line.number, direction.destination),
+      instruction: hubLabel ? t.transferAt(fromStop.name, line.number) : t.waitAt(fromStop.name, line.number, towards),
     });
   }
 
@@ -213,10 +220,12 @@ function buildLeg(lang: Lang, candidateLineIds: string[], fromStop: BusStop, toS
     // Read off the printed ends, so the duration and the two times beside it agree; where
     // the timetable puts two stops in the same minute the leg is allowed to say 0.
     durationMinutes: Math.round(arriveTime) - Math.round(boardTime),
-    stopsCount: ride.stopsCount,
+    stopsCount,
+    via: ride.via,
+    towards,
     departureTime: formatMinutes(boardTime),
     arrivalTime: formatMinutes(arriveTime),
-    instruction: t.board(line.number, directionLabel(direction, lang), formatMinutes(boardTime), toStop.name, ride.stopsCount, (ride.meters / 1000).toFixed(1), formatMinutes(arriveTime)),
+    instruction: t.board(line.number, translations(lang).service.towards(towards), formatMinutes(boardTime), toStop.name, stopsCount, (ride.meters / 1000).toFixed(1), formatMinutes(arriveTime)),
   });
 
   return { arrivalMinutes: arriveTime, arrivalPrecision, segments, totalWaitMinutes: waitMinutes, isServiceActive: departure.isServiceActive, serviceNotice: departure.serviceNotice, daysAhead: departure.daysAhead };

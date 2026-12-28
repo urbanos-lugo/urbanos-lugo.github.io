@@ -212,23 +212,23 @@ export function RouteLayer({ map, styled, lines, visibleLineIds, emphasisLineIds
         if (!dir.pathCoordinates || dir.pathCoordinates.length < 2) return;
         const key = `${line.id}/${dirIndex}`;
         traced.set(key, { line, dir });
-        features.push({
-          type: 'Feature',
-          properties: {
-            key,
-            color: line.color,
-            weight: muted ? DRAW.route.muted : subject ? DRAW.route.subject : DRAW.route.network,
-            opacity: muted ? DRAW.route.mutedOpacity : subject ? DRAW.route.subjectOpacity : DRAW.route.networkOpacity,
-            volta: dirIndex === 1,
-            subject,
-            lane,
-            half: lane + 0.5,
-            // Emphasised over the network rather than under it.
-            order: isEmphasised ? 1 : 0,
-            label: `<div class="font-sans text-label"><b>${escapeHtml(t.lines.lineLabel(line.number))}</b><br/>${escapeHtml(directionLabel(dir, lang))}</div>`,
-          },
-          geometry: { type: 'LineString', coordinates: dir.pathCoordinates.map(([lat, lng]) => [lng, lat]) },
-        });
+        const properties = {
+          key,
+          color: line.color,
+          weight: muted ? DRAW.route.muted : subject ? DRAW.route.subject : DRAW.route.network,
+          opacity: muted ? DRAW.route.mutedOpacity : subject ? DRAW.route.subjectOpacity : DRAW.route.networkOpacity,
+          volta: dirIndex === 1,
+          subject,
+          lane,
+          half: lane + 0.5,
+          // Emphasised over the network rather than under it.
+          order: isEmphasised ? 1 : 0,
+          label: `<div class="font-sans text-label"><b>${escapeHtml(t.lines.lineLabel(line.number))}</b><br/>${escapeHtml(directionLabel(dir, lang))}</div>`,
+        };
+        // And the road only some of its runs take.
+        for (const road of [dir.pathCoordinates, ...(dir.branch ? [dir.branch.path] : [])]) {
+          features.push({ type: 'Feature', properties, geometry: { type: 'LineString', coordinates: road.map(([lat, lng]) => [lng, lat]) } });
+        }
       });
     }
     tracedRef.current = traced;

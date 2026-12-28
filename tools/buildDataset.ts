@@ -9,6 +9,7 @@ import { existsSync } from 'node:fs';
 import { getDistanceMeters as haversine } from '../src/utils/geo';
 import { anchorIndex } from '../src/utils/schedule';
 import { at, POLE_SEEN_AT_OSM, readJson, UNPINNED_AT_OSM, writeJson } from './lib';
+import { itinerary, timetable } from './putRight';
 
 const raw = readJson(at('data', 'official-raw.json'));
 // Optional: written by tools/importStopAmenities.ts from OpenStreetMap surveys.
@@ -406,6 +407,13 @@ const stopById = new Map(stops.map((s: any) => [s.id, s]));
 
 // ---- lines -------------------------------------------------------------------
 
+/** A road without what lies between its first pass by a corner and its last. */
+function turnedAt(path: [number, number][], corner: [number, number]): [number, number][] {
+  const passes = path.flatMap((v, k) => (haversine(v[0], v[1], ...corner) < 20 ? [k] : []));
+  if (passes.length < 2) throw new Error(`no road turns at ${corner}`);
+  return [...path.slice(0, passes[0] + 1), ...path.slice(passes.at(-1))];
+}
+
 const routeMap = new Map<string, any>(routes.map((r: any) => [`${r.lineId}|${r.direction}`, r]));
 /** 5 decimals is ~1 m, plenty for a drawn polyline, and roughly halves the payload. */
 const round = (p: [number, number][]) => p.map(([lat, lng]) => [Number(lat.toFixed(5)), Number(lng.toFixed(5))] as [number, number]);
@@ -419,6 +427,7 @@ const lines = raw.lines.map((line: any) => {
 
   const directions = line.directions.map((dir: any, i: number) => {
     const dirId = i === 0 ? 'ida' : 'volta';
+    const { listed, turnsAt } = itinerary(line.id, i, dir.stops);
     const geo = routeMap.get(`${line.id}|${dirId}`);
 
     // Map the itinerary's per-line ids onto the collapsed physical stops. The router was
@@ -430,14 +439,16 @@ const lines = raw.lines.map((line: any) => {
     let stopIds: string[] = [];
     let geoPos = -1;
     const twice: { stop: string; after: string; before: string | undefined }[] = [];
-    dir.stops.forEach((ps: number, at: number) => {
+    listed.forEach(({ ps, added, stays }, at) => {
       const canonical = canonicalByPs.get(ps);
       if (!canonical) return; // no coordinates: the router never saw it either
-      const routed = routedPs.has(ps);
+      // What is put in was never sent to the router; what is taken out was, and its arrays still count it.
+      const routed = !added && routedPs.has(ps);
       if (routed) geoPos++;
+      if (!stays) return;
       // Kept once, or the leg indices break; a pole the route comes back by is noted on the side.
       if (stopIds.includes(canonical)) {
-        twice.push({ stop: canonical, after: stopIds[stopIds.length - 1], before: dir.stops.slice(at + 1).map((next: number) => canonicalByPs.get(next)).find(Boolean) });
+        twice.push({ stop: canonical, after: stopIds[stopIds.length - 1], before: listed.slice(at + 1).map((next) => canonicalByPs.get(next.ps)).find(Boolean) });
         return;
       }
       if (routed) kept.push(geoPos);
@@ -471,7 +482,8 @@ const lines = raw.lines.map((line: any) => {
       return [{ stop, after, share: Number((to / (to + from || 1)).toFixed(2)) }];
     });
 
-    const path: [number, number][] = surveyed ? round(surveyed.path) : geo ? round(geo.path) : dirStops.map((st: any) => [st.lat, st.lng] as [number, number]);
+    const road: [number, number][] = surveyed ? round(surveyed.path) : geo ? round(geo.path) : dirStops.map((st: any) => [st.lat, st.lng] as [number, number]);
+    const path = turnsAt ? turnedAt(road, turnsAt) : road;
     const stopPathIndex = surveyed || geo ? stopVertices(path, dirStops) : [];
 
     // geo arrays are indexed by the original itinerary; re-slice them to the kept stops.
@@ -480,9 +492,10 @@ const lines = raw.lines.map((line: any) => {
 
     // Distances follow whatever line is drawn; times keep the speed OSRM measured on that
     // corridor and apply it to the real length. OSM maps where a bus goes, not how long it takes.
-    const legMeters: number[] = surveyed ? stopPathIndex.slice(0, -1).map((v, k) => Math.round(pathLength(path, v, stopPathIndex[k + 1]))) : osrmMeters;
+    const drawn = surveyed || turnsAt;
+    const legMeters: number[] = drawn ? stopPathIndex.slice(0, -1).map((v, k) => Math.round(pathLength(path, v, stopPathIndex[k + 1]))) : osrmMeters;
     const metresPerSecond = sum(osrmSeconds) > 0 ? sum(osrmMeters) / sum(osrmSeconds) : 6;
-    const legSeconds: number[] = surveyed
+    const legSeconds: number[] = drawn
       ? legMeters.map((m, k) => {
           const leg = routedLeg[k];
           return Math.round(!reordered && osrmMeters[leg] > 0 ? (osrmSeconds[leg] * m) / osrmMeters[leg] : m / metresPerSecond);
@@ -516,10 +529,95 @@ const lines = raw.lines.map((line: any) => {
     firstDeparture: line.firstDeparture,
     lastDeparture: line.lastDeparture,
     description: `${line.name}. ${line.days}. ${line.frequency}.`,
-    services: placed(line.id, line.services, directions),
+    services: placed(line.id, timetable(line.id, line.services), directions),
     directions,
   };
 });
+
+// ---- the runs that go another way ---------------------------------------------
+
+/** The road a way takes from one of its stops to another, where it calls on it, and how fast the bus goes. */
+function roadOf(direction: any, first: string, last: string) {
+  const [a, b] = [direction.stops.indexOf(first), direction.stops.indexOf(last)];
+  const start = direction.stopPathIndex[a];
+  return {
+    road: direction.pathCoordinates.slice(start, direction.stopPathIndex[b] + 1) as [number, number][],
+    calls: new Map<string, number>(direction.stops.slice(a, b + 1).map((id: string, k: number) => [id, direction.stopPathIndex[a + k] - start])),
+    pace: sum(direction.legMeters) / sum(direction.legSeconds),
+  };
+}
+
+/** Puts on a way of a line, at `at` in its list, the stops only some of its runs call at, and the road they take to them. */
+function branch(line: any, direction: any, at: number, added: string[], { road, calls, pace }: ReturnType<typeof roadOf>): void {
+  const stops: string[] = direction.stops.toSpliced(at, 0, ...added);
+  const onRoad = stops.map((id) => calls.get(id) ?? -1);
+  const legs: number[] = [];
+  for (let i = Math.max(at - 1, 0); i < Math.min(at + added.length, stops.length - 1); i++) {
+    const [a, b] = [stopById.get(stops[i]), stopById.get(stops[i + 1])] as any[];
+    // Where the other road meets the usual one's list no run goes from the one stop to the next, and nothing reads the leg.
+    legs.push(Math.round(onRoad[i] >= 0 && onRoad[i + 1] >= 0 ? pathLength(road, onRoad[i], onRoad[i + 1]) : haversine(a.lat, a.lng, b.lat, b.lng)));
+  }
+  const replaced = at > 0 && at < direction.stops.length ? 1 : 0;
+  direction.legMeters.splice(Math.max(at - 1, 0), replaced, ...legs);
+  direction.legSeconds.splice(Math.max(at - 1, 0), replaced, ...legs.map((m) => Math.round(m / pace)));
+  direction.stopPathIndex.splice(at, 0, ...added.map(() => -1));
+  direction.stops = stops;
+  direction.branch = { path: road, stopPathIndex: onRoad };
+  const order = (id: string) => raw.lines.findIndex((l: any) => l.id === id);
+  for (const id of added) {
+    const stop: any = stopById.get(id);
+    if (!stop.lines.includes(line.id)) stop.lines = [...stop.lines, line.id].sort((a, b) => order(a) - order(b));
+  }
+}
+
+/**
+ * What the council decided on 18 February 2026 and the operator's own feed carried in December, which the page this is read
+ * from has not taken in. At weekends and on holidays the 1.2 goes where the 1.4 always does, by Avda. Infanta Elena.
+ */
+{
+  const [line, other] = ['1.2', '1.4'].map((id) => lines.find((l: any) => l.id === id));
+  const [weekdays, weekend] = line.services;
+  line.directions.forEach((direction: any, i: number) => {
+    const usual: string[] = direction.stops.filter((id: string) => !other.directions[i].stops.includes(id));
+    const added: string[] = other.directions[i].stops.filter((id: string) => !direction.stops.includes(id));
+    const theirs: string[] = other.directions[i].stops;
+    const [before, after] = [theirs[theirs.indexOf(added[0]) - 1], theirs[theirs.indexOf(added.at(-1)!) + 1]];
+    branch(line, direction, direction.stops.indexOf(after), added, roadOf(other.directions[i], before, after));
+    (weekdays.only ??= []).push({ place: 'Avda. Infanta Elena', way: direction.id, stops: added, runs: [] });
+    (weekend.only ??= []).push({ place: 'Benigno Rivera', way: direction.id, stops: usual, runs: [] });
+  });
+}
+
+/**
+ * And four times a weekday the 3.2 goes on to Nadela, the way the 11 to Santa Comba does. Nobody prints when it is at either
+ * end: the feed has it at Torre de Núñez at 24 past and in Nadela at 25, as the paper that asked the council does.
+ */
+{
+  const line = lines.find((l: any) => l.id === '3.2');
+  const [ida, volta] = line.directions;
+  const [torre, nadela] = ['s482', 's1111'];
+  const on: any = lines.find((l: any) => l.id === '11-Santa Comba').directions[0];
+  const there = roadOf(on, torre, nadela);
+  const beyond = on.stops.slice(on.stops.indexOf(torre) + 1, on.stops.indexOf(nadela) + 1);
+  const home = roadOf(volta, torre, volta.stops[1]);
+  branch(line, ida, ida.stops.length, beyond, there);
+  const back = [...there.road].reverse();
+  branch(line, volta, 0, [nadela], { ...there, road: [...back, ...home.road], calls: new Map([[nadela, 0], [volta.stops[1], back.length + home.calls.get(volta.stops[1])!]]) });
+
+  const at = (hour: number, minute: string) => `${String(hour).padStart(2, '0')}:${minute}`;
+  const hours = Array.from({ length: 15 }, (_, i) => i + 7); // Tolda's, 07:30 to 21:30
+  const only = (goOn: number[]) => [
+    { place: 'Nadela', way: 'ida', stops: beyond, runs: goOn.map((h) => ({ timingPoint: 'Sindicatos', time: at(h, '00'), at: at(h, '25') })) },
+    { place: 'Nadela', way: 'volta', stops: [nadela], runs: goOn.map((h) => ({ timingPoint: 'Tolda', time: at(h, '30'), at: at(h, '25') })) },
+    { place: ida.destination, way: 'ida', stops: [torre], runs: hours.map((h) => ({ timingPoint: 'Sindicatos', time: at(h, '00'), ...(goOn.includes(h) ? {} : { at: at(h, '24') }) })) },
+    { place: ida.destination, way: 'volta', stops: [torre], runs: hours.filter((h) => !goOn.includes(h)).map((h) => ({ timingPoint: 'Tolda', time: at(h, '30'), at: at(h, '24') })) },
+  ];
+  const [every] = line.services;
+  line.services = [
+    { ...every, days: ['laborable'], only: only([8, 13, 15, 18]) },
+    { ...every, days: ['sabado', 'domingo'], only: only([]) },
+  ];
+}
 
 /**
  * The timetable's places as stops. It prints the ends of a line as the line's own title does --
@@ -535,7 +633,9 @@ function placed(id: string, services: any[], directions: { stops: string[] }[]) 
   // And the 5.1 passes two others of Ramón Ferreiro before the one at Fonte do Rei.
   // Montirón is the pole the council's contract with the operator writes as "Rúa Virxe da Esperanza fte. al nº 3, dir. Montirón",
   // the only one it gives that name; the road gets the 3.1 there within a minute of the printed time, both ways.
-  const ELSEWHERE: Record<string, string> = { '6 Obras Públicas': 's68', '5.1 R. Ferreiro (Fte. Rei)': 's390', '3.1 Montirón': 's417', '3.2 Montirón': 's417' };
+  // And the 3.2 is at "Tolda" at half past on its way back, at the one stop of A Tolda there: the operator's feed starts it there.
+  // The 11's "Nadela" is the end of the line past it: held at Nadela both ways, the one bus left Santa Comba six minutes before it got there.
+  const ELSEWHERE: Record<string, string> = { '6 Obras Públicas': 's68', '5.1 R. Ferreiro (Fte. Rei)': 's390', '3.1 Montirón': 's417', '3.2 Montirón': 's417', '3.2 Tolda': 's431', '11-Santa Comba Nadela': 's1113' };
   const names = directions.map(({ stops }) => stops.map((s) => (stopById.get(s) as any).name as string));
   const known = (place: string): string[] | undefined => {
     const there = ELSEWHERE[`${id} ${place}`];
@@ -565,12 +665,13 @@ const served = stops.filter((s: any) => s.lines.length > 0);
 const orphaned = stops.length - served.length;
 
 // Route geometry is 92% of the line data and only needed once a map is on screen, so it ships as its own file.
-const geometry: Record<string, { path: [number, number][]; stopPathIndex: number[] }> = {};
+type Road = { path: [number, number][]; stopPathIndex: number[] };
+const geometry: Record<string, Road & { branch?: Road }> = {};
 const slimLines = lines.map((line: any) => ({
   ...line,
   directions: line.directions.map((dir: any) => {
-    const { pathCoordinates, stopPathIndex, ...rest } = dir;
-    if (stopPathIndex?.length) geometry[`${line.id}|${dir.id}`] = { path: pathCoordinates, stopPathIndex };
+    const { pathCoordinates, stopPathIndex, branch: other, ...rest } = dir;
+    if (stopPathIndex?.length) geometry[`${line.id}|${dir.id}`] = { path: pathCoordinates, stopPathIndex, ...(other ? { branch: other } : {}) };
     return rest;
   }),
 }));

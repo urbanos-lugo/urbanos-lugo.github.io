@@ -680,7 +680,7 @@ const RIDE_COUNTERS = `
 
 /** A trip planned by the app's own engine, stored the way the page stores it, and the street it rides along. */
 async function plannedRide(): Promise<{ packed: string; path: [number, number][] } | null> {
-  const [{ BUS_STOPS, lineById }, { planTrips }, { packTrip, startTrip }] = await Promise.all([
+  const [{ BUS_STOPS }, { planTrips }, { legStops, packTrip, startTrip }] = await Promise.all([
     import('../src/data/transitData'),
     import('../src/utils/planner'),
     import('../src/utils/tripProgress'),
@@ -692,10 +692,8 @@ async function plannedRide(): Promise<{ packed: string; path: [number, number][]
   // the screen sat waiting for it, and the minute measured was a different screen's minute.
   const plan = planTrips(from.name, to.name, { now: PINNED_AT }).find((p) => p.segments.some((s) => s.type === 'bus'));
   const leg = plan?.segments.find((s) => s.type === 'bus');
-  const direction = leg?.line && lineById(leg.line.id)?.directions.find((d) => d.id === leg.directionId);
-  if (!plan || !leg?.fromStop || !leg.toStop || !direction) return null;
-  const ids = direction.stops.slice(direction.stops.indexOf(leg.fromStop.id), direction.stops.indexOf(leg.toStop.id) + 1);
-  const poles = ids.map((id) => BUS_STOPS.find((s) => s.id === id)).filter((s) => s !== undefined);
+  if (!plan || !leg) return null;
+  const poles = legStops(leg).map((id) => BUS_STOPS.find((s) => s.id === id)).filter((s) => s !== undefined);
   // Ten fixes between consecutive poles: a bus a little quicker than a real one, so a minute passes stops.
   const path: [number, number][] = [];
   for (let i = 0; i + 1 < poles.length; i++) {

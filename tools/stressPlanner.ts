@@ -15,7 +15,7 @@
  */
 import { BUS_STOPS } from '../src/data/transitData';
 import { planTrips, TRANSFER_BUFFER_MIN, TRANSFER_BUFFER_ESTIMATED_MIN } from '../src/utils/planner';
-import { dayKind, lineRunsOn } from '../src/utils/schedule';
+import { buildRuns, dayKind, formatMinutes, lineRunsOn } from '../src/utils/schedule';
 import { violations } from './lib';
 
 const { fail, report } = violations('every journey held together', 'inconsistent journey');
@@ -97,7 +97,15 @@ for (const [day, pairs] of DAYS) {
             const toIndex = direction.stops.indexOf(seg.toStop.id);
             if (fromIndex === -1 || toIndex === -1) fail('a bus segment boards or alights at a stop its direction does not visit', `${where}: ${seg.line?.id}/${seg.directionId} ${seg.fromStop.name} -> ${seg.toStop.name}`);
             else if (fromIndex >= toIndex) fail('a bus segment rides its direction backwards', `${where}: ${seg.line?.id}/${seg.directionId} ${seg.fromStop.name} (${fromIndex}) -> ${seg.toStop.name} (${toIndex})`);
-            else if (seg.stopsCount !== undefined && seg.stopsCount !== toIndex - fromIndex) fail('a bus segment counts a different number of stops than its direction has between them', `${where}: says ${seg.stopsCount}, direction has ${toIndex - fromIndex}`);
+            else if (seg.line) {
+              // Those of the very bus: some runs of a way leave out stops others call at. One of tomorrow's is of either kind of day.
+              const way = seg.line.directions.indexOf(direction);
+              const called = (['laborable', 'sabado', 'domingo'] as const).flatMap((day) => (plan.isServiceActive && day !== kind ? [] : buildRuns(seg.line!, way, BUS_STOPS, day)))
+                .filter((run) => formatMinutes(run.minutesByStopIndex[fromIndex]) === seg.departureTime && Number.isFinite(run.minutesByStopIndex[toIndex]))
+                .map((run) => direction.stops.filter((_, i) => i > fromIndex && i < toIndex && Number.isFinite(run.minutesByStopIndex[i])).join());
+              if (!called.includes(seg.via?.join() ?? '')) fail('a bus segment lists stops its bus does not call at', `${where}: ${seg.line.id} at ${seg.departureTime} by ${seg.via}, not ${called.join(' or ')}`);
+              if (seg.stopsCount !== (seg.via?.length ?? 0) + 1) fail('a bus segment counts a different number of stops than it lists', `${where}: says ${seg.stopsCount}, lists ${seg.via?.length}`);
+            }
           }
           // A line that does not run today may still be offered (tomorrow's first buses for
           // a reader asking late) but never as a live plan: marked inactive, and saying why.

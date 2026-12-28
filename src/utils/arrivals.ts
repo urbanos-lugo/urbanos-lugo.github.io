@@ -100,7 +100,7 @@ export function directionBoardingAt(line: BusLine, stopId: string): number {
 }
 
 /** Where a run is going: the last bus of some lines ends at the wall, and "to HULA" would put somebody on it who has no way back. */
-export const destinationOf = (direction: BusDirection, run: ScheduledRun): string => (run.to < direction.stops.length - 1 ? stopName(direction.stops[run.to]) : direction.destination);
+export const destinationOf = (direction: BusDirection, run: ScheduledRun): string => run.towards ?? (run.to < direction.stops.length - 1 ? stopName(direction.stops[run.to]) : direction.destination);
 
 /** Next arrivals at a stop; an empty board outside the service window rather than invented buses. */
 export function getArrivalsForStop(stopIdOrCode: string, now: Date = new Date()): { stop: BusStop | undefined; arrivals: StopArrival[] } {
@@ -256,6 +256,8 @@ export interface LineDeparture {
   /** When that same run reaches `toStopId`, and whether the operator prints it. */
   arrivalMinutes?: number;
   arrivalPrecision?: Precision;
+  /** The run itself; none where the line does not come here at all. */
+  run?: ScheduledRun;
   /** Which day the departure is on, counted from `now`'s date: 0 today, 1 tomorrow. */
   daysAhead: number;
 }
@@ -395,6 +397,7 @@ export function getNextLineDeparture(
       // Read off the very run being boarded, so the arrival honours every printed timing point.
       arrivalMinutes: toIndex > stopIndex ? Math.round(run.minutesByStopIndex[toIndex] + offset) : undefined,
       arrivalPrecision: run.publishedStopIndices.includes(toIndex) ? 'published' : 'estimated',
+      run,
       daysAhead: day,
     };
   }

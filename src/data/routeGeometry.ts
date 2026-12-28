@@ -1,13 +1,13 @@
 /**
- * Road geometry for every line direction, fetched only when a map needs it: 478 KB, about
- * eleven times the rest of the line data, and nothing outside the map views reads it.
+ * Road geometry for every line direction, fetched only when a map needs it: 520 KB, and nothing outside the map views reads it.
  * Once loaded it is written back onto BUS_LINES so `dir.pathCoordinates` keeps working:
  * a deliberate one-time hydration, never changed afterwards.
  */
 import { useEffect, useState } from 'react';
+import type { BusDirection } from '../types';
 import { BUS_LINES } from './transitData';
 
-export type RouteGeometry = Record<string, { path: [number, number][]; stopPathIndex: number[] }>;
+export type RouteGeometry = Record<string, { path: [number, number][]; stopPathIndex: number[]; branch?: BusDirection['branch'] }>;
 
 /** Put the street geometry onto the lines. The tools call this too, since Node loads no lazy chunk. */
 export function applyRouteGeometry(geometry: RouteGeometry): void {
@@ -17,6 +17,7 @@ export function applyRouteGeometry(geometry: RouteGeometry): void {
       if (!entry) continue;
       direction.pathCoordinates = entry.path;
       direction.stopPathIndex = entry.stopPathIndex;
+      direction.branch = entry.branch;
     }
   }
 }

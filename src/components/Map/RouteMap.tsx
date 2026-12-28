@@ -7,6 +7,8 @@ import { CloseButton, Notice } from '../ui/controls';
 import { useFollowMe } from './useFollowMe';
 import { STREET_ZOOM, useHold } from './useHold';
 import { escapeHtml } from '../../utils/html';
+import { roadFor } from '../../utils/geo';
+import { legStops } from '../../utils/tripProgress';
 import { BusStop, RoutePlanResult, TripSegment } from '../../types';
 import { LUGO_CENTER, stopById } from '../../data/transitData';
 import { useRouteGeometry } from '../../data/routeGeometry';
@@ -185,17 +187,12 @@ export function RouteMap({ plan, origin, destination, walkPaths = {}, focusSegme
       if (segment.type !== 'bus' || !segment.line || !segment.fromStop || !segment.toStop) return;
       const emphasised = legIsFocused(index);
       const direction = segment.line.directions.find((d) => d.id === segment.directionId) || segment.line.directions[0];
-      const from = direction.stops.indexOf(segment.fromStop.id);
-      const to = direction.stops.indexOf(segment.toStop.id);
-      const start = direction.stopPathIndex?.[from];
-      const end = direction.stopPathIndex?.[to];
-      const slice: [number, number][] =
-        start !== undefined && end !== undefined && end > start
-          ? direction.pathCoordinates.slice(start, end + 1)
-          : [
-              [segment.fromStop.lat, segment.fromStop.lng],
-              [segment.toStop.lat, segment.toStop.lng],
-            ];
+      const ridden = legStops(segment).flatMap((id) => stopById(id) ?? []);
+      const slice = ridden.slice(1).flatMap((to, i): [number, number][] => {
+        const [a, b] = [ridden[i], to].map((stop) => direction.stops.indexOf(stop.id));
+        const road = roadFor(direction, a, b);
+        return road && road.stopPathIndex[b] > road.stopPathIndex[a] ? road.path.slice(road.stopPathIndex[a], road.stopPathIndex[b] + 1) : [[ridden[i].lat, ridden[i].lng], [to.lat, to.lng]];
+      });
 
       if (previous) {
         const walkEmphasised = walkIntoIsFocused(index);
@@ -214,13 +211,9 @@ export function RouteMap({ plan, origin, destination, walkPaths = {}, focusSegme
       pin(slice[0], segment.line.color, segment.line.number.slice(0, 3), `${t.planner.board} ${segment.fromStop.name}`, emphasised, segment.fromStop);
 
       // Where the ride calls and where it is left, as the neutral stop dot every map uses: a dot in the line's colour on a line of that colour is a bump, not a stop.
-      for (let i = from + 1; i <= to && emphasised; i++) {
-        const stop = stopById(direction.stops[i]);
-        if (!stop) continue;
-        calls.push({ type: 'Feature', properties: { label: escapeHtml(stop.name), id: stop.id }, geometry: { type: 'Point', coordinates: [stop.lng, stop.lat] } });
-        if (i < to) called.push(stop);
-      }
       if (emphasised) {
+        for (const stop of ridden.slice(1)) calls.push({ type: 'Feature', properties: { label: escapeHtml(stop.name), id: stop.id }, geometry: { type: 'Point', coordinates: [stop.lng, stop.lat] } });
+        called.push(...ridden.slice(1, -1));
         ends.push(segment.fromStop, segment.toStop);
         boards.add(segment.fromStop.id);
       }

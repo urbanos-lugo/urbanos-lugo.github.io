@@ -17,6 +17,7 @@ import { BUS_LINES, BUS_STOPS } from '../src/data/transitData';
 import { metresBetween as distance } from '../src/utils/geo';
 import { parseLine, stopsByPs } from './importOfficialData';
 import { at, fold, percentile, readJson, sleep } from './lib';
+import { itinerary, timetable } from './putRight';
 
 const CACHE = at('.cache', 'official');
 const UA = 'Mozilla/5.0 (compatible; UrbanosLugoOpenData/1.0)';
@@ -81,6 +82,12 @@ function publishedCoords(html: string): [number, number] | null {
 const stopById = new Map(BUS_STOPS.map((s) => [s.id, s]));
 const nameOf = (id: string) => stopById.get(id)?.name ?? id;
 const lineOf = (parsed: any) => BUS_LINES.find((l) => l.id === parsed.id);
+/** The stops a page lists for a way once put right (tools/putRight.ts), and ours without those it cannot have: the runs that go another way, some of them or at weekends, are not on it (buildDataset.ts). */
+function bothLists(parsed: any, line: (typeof BUS_LINES)[number], i: number, poleOf: Map<number, string>): { published: string[]; shipped: string[] } {
+  const published = [...new Set(itinerary(line.id, i, parsed.directions[i].stops).listed.flatMap(({ ps, stays }) => (stays && poleOf.get(ps)) || []))];
+  const elsewhere = new Set(line.services.flatMap((s) => (s.only ?? []).flatMap((o) => (o.way === line.directions[i].id ? o.stops : []))));
+  return { published, shipped: line.directions[i].stops.filter((id) => published.includes(id) || !elsewhere.has(id)) };
+}
 const km = (order: string[]) => {
   let total = 0;
   for (let k = 1; k < order.length; k++) {
@@ -207,15 +214,14 @@ async function main(): Promise<void> {
       flag(`the site publishes line ${parsed.number}, the app does not have it`);
       continue;
     }
-    parsed.directions.forEach((rawDir: any, i: number) => {
+    parsed.directions.forEach((_: unknown, i: number) => {
       const dir = line.directions[i];
       if (!dir) return flag(`line ${line.number} is missing direction ${i}`);
       // Compared as sets: the order is repaired on purpose where the page contradicts the
       // surveyed route, and checked against OSM instead.
-      const published = new Set(rawDir.stops.map((ps: number) => canonicalOf.get(ps)).filter(Boolean) as string[]);
-      const shipped = new Set(dir.stops);
-      for (const id of published) if (!shipped.has(id)) flag(`line ${line.number}/${dir.id}: the site lists "${nameOf(id)}", we do not`);
-      for (const id of shipped) if (!published.has(id)) flag(`line ${line.number}/${dir.id}: we list "${nameOf(id)}", the site does not`);
+      const { published, shipped } = bothLists(parsed, line, i, canonicalOf);
+      for (const id of published) if (!shipped.includes(id)) flag(`line ${line.number}/${dir.id}: the site lists "${nameOf(id)}", we do not`);
+      for (const id of shipped) if (!published.includes(id)) flag(`line ${line.number}/${dir.id}: we list "${nameOf(id)}", the site does not`);
     });
   }
   for (const line of BUS_LINES) {
@@ -253,11 +259,10 @@ async function main(): Promise<void> {
   for (const parsed of reparsed) {
     const line = lineOf(parsed);
     if (!line) continue;
-    parsed.directions.forEach((rawDir: any, i: number) => {
+    parsed.directions.forEach((_: unknown, i: number) => {
       const dir = line.directions[i];
       if (!dir) return;
-      const published = [...new Set(rawDir.stops.map((ps: number) => canonicalOf.get(ps)).filter(Boolean) as string[])];
-      const shipped = dir.stops;
+      const { published, shipped } = bothLists(parsed, line, i, canonicalOf);
       if (published.length !== shipped.length) return; // a set difference, already flagged
 
       // How many stops changed hands, not how many indices shifted: the length less the
@@ -306,11 +311,20 @@ async function main(): Promise<void> {
 
   rule('Timetables vs the operator pages');
   let changed = 0;
-  // Less the stops the generator found for the places the page names.
-  const asPrinted = (services: unknown) => JSON.stringify(services ?? [], (key, value) => (key === 'stops' ? undefined : value));
+  // Less what the generator adds: the stops of the places the page names, and the runs that go another way, for which a
+  // table the page prints once for every day may be here once for each kind.
+  const asPrinted = (services: any[]) => {
+    const byTable = new Map<string, string[]>();
+    for (const { days, only, ...rest } of services ?? []) {
+      const marked = only?.filter((o: any) => !o.way);
+      const table = JSON.stringify({ ...rest, ...(marked?.length ? { only: marked } : {}) }, (key, value) => (key === 'stops' ? undefined : value));
+      byTable.set(table, [...(byTable.get(table) ?? []), ...days]);
+    }
+    return JSON.stringify([...byTable]);
+  };
   for (const parsed of reparsed) {
     const line = lineOf(parsed);
-    if (line && asPrinted(parsed.services) !== asPrinted((line as any).services)) {
+    if (line && asPrinted(timetable(line.id, parsed.services)) !== asPrinted(line.services)) {
       changed++;
       flag(`line ${line.number}: the timetable on the page differs from the one we ship`);
     }

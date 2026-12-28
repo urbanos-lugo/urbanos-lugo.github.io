@@ -53,7 +53,7 @@ const PLACE_ZOOM = 16;
 
 const fitLines = (map: MapLibre, ids: string[], duration?: number) => {
   const bounds = new LngLatBounds();
-  for (const id of ids) for (const direction of lineById(id)?.directions ?? []) for (const [lat, lng] of direction.pathCoordinates ?? []) bounds.extend([lng, lat]);
+  for (const id of ids) for (const direction of lineById(id)?.directions ?? []) for (const [lat, lng] of [...(direction.pathCoordinates ?? []), ...(direction.branch?.path ?? [])]) bounds.extend([lng, lat]);
   const room = DRAW.fit.network;
   if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: { top: room, left: room, bottom: room + DRAW.fit.credit, right: room + DRAW.fit.zoomBar }, maxZoom: STOP_ZOOM, duration });
 };

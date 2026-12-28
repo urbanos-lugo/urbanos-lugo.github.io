@@ -537,6 +537,7 @@ export const es: Dict = {
     notOnThisRun: 'no pasa',
     startsAt: (stop: string, times: string) => `Desde ${stop}: ${times}`,
     endsAt: (stop: string, times: string) => `Solo hasta ${stop}: ${times}`,
+    goesOnTo: (stop: string, times: string) => `Siguen hasta ${stop}: ${times}`,
     passed: 'pasó',
     nowAt: 'Ahora',
     codeShort: 'Cód.',

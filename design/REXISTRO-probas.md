@@ -8967,3 +8967,25 @@ Concello publica nos seus datos abertos (segunda modificación, xullo de 2022) s
 - **Comprobado:** as cinco portas (232 comprobacións, 26 de política). A que mira que cada minuto impreso estea no seu sitio admitía Montirón como excepción, e xa non admite ningunha; co motor
   de antes e os datos novos, a 3.2 volve quedar fóra do minuto. A das paradas sen coordenadas pedía que once quedasen fóra; agora pide que cada unha estea no seu nodo, no trazado da liña e
   despois da parada que o operador lista antes.
+
+## Rolda 145: o que quedaba en dúbida — 28 de decembro de 2026
+
+As dúbidas das roldas 142 e 144, cada unha buscada en máis sitios. O que as resolveu foi unha fonte que non se mirara: Moovit amosa a rede como «Urbanos de Lugo (Monbus)», con todas as viaxes e as
+súas paradas, do 22 de decembro de 2026. Leuse para contrastar, e só se puxo o que di polo menos outra fonte (`DATA.md`, «Where the page is put right»). Dela soa saen dúas cousas: o poste da «Tolda» da 3.2 e o seu minuto en Torre de Núñez.
+
+- **O acordo de febreiro está en marcha**: a 3.2 segue ata Nadela ás 08:00, 13:00, 15:00 e 18:00 dos laborables; a 1.2 vai por Infanta Elena a fin de semana; a 5.2 e a 5DS dan a volta un cruce antes de Feminino.
+- **Das cinco paradas, tres**: a 1.2 en Rúa Industria (Arenal), a 10 no Polígono Louzaneta (Monbus) e a 11 de volta de Bóveda na nova variante. A 2 en Xardín dos Conservatorios e a 11 a Calde en Ronda do
+  Carme 52 non están nas viaxes de decembro, e quedan fóra.
+- **A 5.1**: as tres paradas que a páxina lista ao principio da volta son da ida. Din onde van os seus propios números, que seguen os da ida. Ata aquí pasábanse para o final da volta, onde o bus non para.
+- **O remate da 5.2**, un erro de lectura da rolda 144: a nota da Rúa da Saúde está no contrato baixo as 22:20 da 5ES, e as 20:30 da 5.2, na columna de Avda. Américas, coma no PDF. A última viaxe chega agora alí.
+- **Dúas horas mal postas**, tamén lectura de aquí e non do papel, que só di «Tolda» e «Nadela»: as :30 da 3.2 son na Cruce pista Bosende, cinco paradas máis aló do que se poñían na volta, así que a app dicía pasar seis minutos
+  máis tarde do que pasa; e a hora de Nadela da 11 é a do remate en Santa Comba, de onde o bus saía, segundo a app, seis minutos antes de chegar.
+- **A 5ES das 14:35**: o contrato ponna coas viaxes do persoal do hospital, e en decembro non está. Segue sen amosarse. **O 24 e o 31**: nada publicado.
+- **Viaxes que van por outro sitio**: ata aquí unha expedición só podía saltar paradas. Agora un sentido pode levar un treito que só fan algunhas (`branch`), co seu trazado; o destino, o número de paradas e o paso a paso son os desa
+  viaxe. Na ficha da 3.2, «Só ata Nadela» dicía o contrario do que é: agora, «Seguen ata». O texto viuse mal no navegador, non nas comprobacións.
+- **`reconcile`** daría cada luns estas diferenzas por fallos. As correccións están nun só ficheiro (`tools/putRight.ts`), que len a build e a comparación; `reconcile:selftest`, 5 de 5, e a orde das paradas, 48 de 48 (eran 47).
+  `validate:times` sumaba as paradas da semana e as da fin de semana na 1.2, e daba 16 minutos de máis.
+- **Medido**: das 2.172 horas do papel, 2.169 ao minuto (eran 2.166); as tres que faltan son a 5ES das 14:35, unha por tipo de día. Contra as viaxes de Moovit, 30.309 pasos: a un minuto ou menos, 16.637 (eran 15.705); a máis de
+  catro, 1.152 (eran 1.702). O planificador, 2.271 preguntas contra unha busca independente: ningunha resposta mellorable. E o tempo, coas dúas versións alternadas, o mesmo.
+- **Queda sabido**: tres treitos debúxanse rectos, porque ningunha fonte ten a súa estrada: a volta da 4.1 sen Muxa (30 m fóra da rúa) e a 11 de Bóveda sen o HULA, nos dous sentidos (ata 78 m).
+- **Comprobado:** as cinco portas (233 comprobacións, 26 de política) e a auditoría do navegador enteira, en Chromium, sen ningún fallo. Unha comprobación nova mira que cada expedición pare nas súas paradas e en ningunha outra, e `check:deep`, que cada viaxe do planificador liste as da súa expedición.

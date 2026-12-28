@@ -37,7 +37,7 @@ import { asAddress, findDoor, type AddressStreet } from '../src/utils/addresses'
 import { parishOf, sameStreet, tidyName as tidyStreet } from './importAddresses';
 import { LANGS, translations } from '../src/i18n';
 import type { DayKind, RoutePlanResult, ServiceAlert, TripSegment } from '../src/types';
-import { tripProgress, rememberPassed, AT_STOP_RADIUS_M, MISSED_AFTER_MIN, BOARDING_SOON_MIN, boardingIsNow, startTrip, advanceTrip, tripPhase, currentLeg, legTimes, shouldAskIfMissed, confirmBoarded, missedBus, packTrip, unpackTrip, TRIP_KEPT_MIN } from '../src/utils/tripProgress';
+import { legStops, tripProgress, rememberPassed, AT_STOP_RADIUS_M, MISSED_AFTER_MIN, BOARDING_SOON_MIN, boardingIsNow, startTrip, advanceTrip, tripPhase, currentLeg, legTimes, shouldAskIfMissed, confirmBoarded, missedBus, packTrip, unpackTrip, TRIP_KEPT_MIN } from '../src/utils/tripProgress';
 import { ALARM_RADIUS_M, notify, subscribePosition, watchForStop } from '../src/services/stopAlarm';
 import { poleCode, FARES, linesByNumber } from '../src/data/transitData';
 import { parseSchedule } from './importOfficialData';
@@ -57,7 +57,7 @@ import { HULA, LANG_PREFIX, PATHS, SLUGS, isCrawler, lineSlug, parsePath, pathFo
 import { fetchWalkingPath, hopFromOrigin, walkHopKey, walkHopsOf, type WalkPaths } from '../src/services/walkingPath';
 import { correctionFor, measuredSteps, rankMeasured, withMeasuredWalk } from '../src/components/planner/walkCorrection';
 import { projectOnto, routeOnFoot } from '../src/utils/walkRouter';
-import { AROUND_LUGO, TILE_ZOOMS, accuracyCircle, headingFromOrientation, metresBetween, turnToward } from '../src/utils/geo';
+import { AROUND_LUGO, TILE_ZOOMS, accuracyCircle, headingFromOrientation, metresBetween, roadFor, turnToward } from '../src/utils/geo';
 import { giveWay, nameAt, nameBox, namedAt, placeNames, placeOn, sideOf } from '../src/components/Map/nameLayout';
 import { DRAW } from '../src/components/Map/palette';
 import { syncOfficialAlerts } from '../src/services/alertSyncService';
@@ -271,10 +271,14 @@ ok('a stop never sits further along the route than the next one', () => {
   for (const line of BUS_LINES) {
     for (const dir of line.directions) {
       if (!dir.stopPathIndex?.length) continue;
-      for (let i = 1; i < dir.stopPathIndex.length; i++) {
-        assert(dir.stopPathIndex[i] >= dir.stopPathIndex[i - 1], `${line.id}/${dir.id}: stop ${i} sits at vertex ${dir.stopPathIndex[i]}, behind stop ${i - 1} at ${dir.stopPathIndex[i - 1]}`);
+      // On the usual road and on the one only some runs take, and every stop on one of the two.
+      const roads = [{ path: dir.pathCoordinates, stopPathIndex: dir.stopPathIndex }, ...(dir.branch ? [dir.branch] : [])];
+      for (const { path, stopPathIndex } of roads) {
+        const on = stopPathIndex.flatMap((v, i) => (v < 0 ? [] : [{ v, i }]));
+        on.slice(1).forEach(({ v, i }, k) => assert(v >= on[k].v, `${line.id}/${dir.id}: stop ${i} sits at vertex ${v}, behind stop ${on[k].i} at ${on[k].v}`));
+        assert(on.at(-1)!.v <= path.length - 1, `${line.id}/${dir.id} indexes a vertex the polyline does not have`);
       }
-      assert(Math.max(...dir.stopPathIndex) <= dir.pathCoordinates.length - 1, `${line.id}/${dir.id} indexes a vertex the polyline does not have`);
+      dir.stops.forEach((id, i) => assert(roads.some(({ stopPathIndex }) => stopPathIndex[i] >= 0), `${line.id}/${dir.id}: ${stopName(id)} is on no road drawn for it`));
     }
   }
 });
@@ -320,12 +324,11 @@ ok('every drawn bus stays on its own route', () => {
     for (const bus of fleet) {
       const line = BUS_LINES.find((l) => l.id === bus.lineId)!;
       const dir = line.directions.find((d) => d.id === bus.direction)!;
-      const path = dir.pathCoordinates;
       const nearest = Math.min(
-        ...path.slice(1).map(([lat, lng], i) => {
+        ...[dir.pathCoordinates, dir.branch?.path ?? []].flatMap((path) => path.slice(1).map(([lat, lng], i) => {
           const p = projectOnto(bus.currentLat, bus.currentLng, path[i][0], path[i][1], lat, lng);
           return getDistanceMeters(p.lat, p.lng, bus.currentLat, bus.currentLng);
-        }),
+        })),
       );
       assert(nearest < 5, `line ${bus.lineNumber} is ${Math.round(nearest)} m off its route at ${hour}:25`);
     }
@@ -458,7 +461,7 @@ ok('every stop sits on the route drawn for its line', () => {
       let adrift = 0;
       dir.stopPathIndex?.forEach((v, i) => {
         const stop = BUS_STOPS.find((s) => s.id === dir.stops[i]);
-        const vertex = dir.pathCoordinates?.[v];
+        const vertex = v < 0 ? dir.branch?.path[dir.branch.stopPathIndex[i]] : dir.pathCoordinates?.[v];
         if (!stop || !vertex) return;
         const off = getDistanceMeters(vertex[0], vertex[1], stop.lat, stop.lng);
         offsets.push(off);
@@ -891,6 +894,55 @@ ok('a bus is offered as far as the timetable takes it, and from where it sets of
   };
   assert.deepEqual(calls('4.1', BUS_STOPS.filter((stop) => /Muxa.*\*$/.test(stop.name)).map((stop) => stop.id)), [0, 5], 'runs of the 4.1 into Muxa');
   assert.deepEqual(calls('11-Igrexa de Bóveda', BUS_STOPS.filter((stop) => stop.name.startsWith('HULA')).map((stop) => stop.id)), [2, 2], 'runs of the 11 to Bóveda by the hospital');
+});
+
+ok('a line whose runs do not all go the same way has each stop of each run, and no other', () => {
+  // Since February 2026 the 3.2 goes on to Nadela four times a weekday and the 1.2 goes by Avda. Infanta Elena at weekends.
+  // The operator's page says neither: nobody in Nadela was offered those four buses, and at Benigno Rivera one was announced
+  // on Sundays that goes by another street.
+  const line = (id: string) => BUS_LINES.find((l) => l.id === id)!;
+  const runs = (id: string, way: number, kind: DayKind) => buildRuns(line(id), way, BUS_STOPS, kind).map((run) => {
+    const { stops } = line(id).directions[way];
+    const time = (stop: string) => (Number.isFinite(run.minutesByStopIndex[stops.indexOf(stop)]) ? formatMinutes(run.minutesByStopIndex[stops.indexOf(stop)]) : undefined);
+    return { time, start: formatMinutes(run.minutesByStopIndex[run.from]), towards: destinationOf(line(id).directions[way], run), calls: stops.filter((stop) => time(stop)) };
+  });
+  const [torre, nadela, tolda] = ['s482', 's1111', 's431'];
+  const beyond = (kind: DayKind) => runs('3.2', 0, kind).filter((run) => run.towards === 'Nadela').map((run) => [run.start, run.time(nadela)]);
+  assert.deepEqual(beyond('laborable'), [['08:00', '08:25'], ['13:00', '13:25'], ['15:00', '15:25'], ['18:00', '18:25']], 'the 3.2 that go on to Nadela');
+  assert.deepEqual([beyond('sabado'), beyond('domingo')], [[], []], 'at weekends none does');
+  for (const run of runs('3.2', 0, 'laborable')) assert(!!run.time(nadela) === (run.towards === 'Nadela') && (run.time(torre) || run.start === '22:00'), `the 3.2 of ${run.start} to ${run.towards}`);
+  const back = runs('3.2', 1, 'laborable');
+  assert.deepEqual(back.filter((run) => run.time(nadela)).map((run) => run.start), ['08:25', '13:25', '15:25', '18:25'], 'and from there');
+  // "Tolda" at half past is A Tolda on the way back: at the first stop of the way, five sooner, the bus was announced six minutes after it had gone.
+  for (const run of back) assert(run.time(tolda)?.endsWith(':30') && !run.time(torre) === !!run.time(nadela), `the 3.2 back of ${run.start} is at A Tolda at ${run.time(tolda)}`);
+  for (const way of [0, 1]) {
+    const usual = runs('1.4', way, 'laborable').at(3)!.calls;
+    for (const kind of ['sabado', 'domingo'] as const) assert.deepEqual(runs('1.2', way, kind).at(3)!.calls.toSorted(), usual.toSorted(), `the 1.2 on a ${kind} goes where the 1.4 does`);
+    const weekday = runs('1.2', way, 'laborable').at(3)!.calls;
+    assert(weekday.includes('s30') || weekday.includes('s53'), 'on weekdays the 1.2 goes by the N-VI');
+    assert(!weekday.includes(way ? 's217' : 's198'), 'and not by Avda. Infanta Elena');
+  }
+  assert.equal(runs('5.2', 1, 'laborable').at(-1)!.time(line('5.2').directions[1].stops.at(-1)!), '20:30', 'the last 5.2 goes all the way');
+  // One bus goes and comes back: held at "Nadela" both ways, it left Santa Comba six minutes before it got there.
+  const [there, home] = [0, 1].map((way) => runs('11-Santa Comba', way, 'laborable'));
+  there.forEach((run, i) => assert(run.time('s1113')! <= home[i].start, `the 11 is at Santa Comba at ${run.time('s1113')} and leaves it at ${home[i].start}`));
+
+  // A ride counts, lists and draws the stops its own bus calls at.
+  const [plan] = planTrips('Nadela (enfte. Centro Saúde)', 'Rda. Muralla 56 (Sindicatos)', { now: new Date(2026, 11, 16, 8, 15) });
+  const leg = plan.segments.find((seg) => seg.type === 'bus')!;
+  assert(leg.line?.id === '3.2' && leg.departureTime === '08:25' && !leg.via!.includes(torre) && leg.stopsCount === leg.via!.length + 1, `from Nadela at 08:15: ${leg.line?.id} at ${leg.departureTime}`);
+  assert.deepEqual(legStops(leg), [nadela, ...leg.via!, leg.toStop!.id], 'the companion follows the same stops');
+  const [out] = planTrips('Rda. Muralla 56 (Sindicatos)', 'Nadela (enfte. Centro Saúde)', { now: new Date(2026, 11, 16, 12, 55) });
+  assert(out.segments.some((seg) => seg.type === 'bus' && seg.line?.id === '3.2' && seg.towards === 'Nadela' && seg.arrivalTime === '13:25'), 'and it says where it goes');
+  // Drawn along a road but where the 4.1 leaves Muxa out and the 11 the hospital, one each way.
+  const straight = new Set<string>();
+  for (const { id, directions } of BUS_LINES) directions.forEach((direction, d) => {
+    for (const kind of ['laborable', 'domingo'] as const) for (const run of buildRuns(line(id), d, BUS_STOPS, kind)) {
+      const calls = direction.stops.flatMap((_, i) => (Number.isFinite(run.minutesByStopIndex[i]) ? [i] : []));
+      calls.slice(1).forEach((to, k) => roadFor(direction, calls[k], to) ?? straight.add(`${id}/${direction.id}`));
+    }
+  });
+  assert.deepEqual([...straight].sort(), ['11-Igrexa de Bóveda/ida', '11-Igrexa de Bóveda/volta', '4.1/volta'], 'the ways with a leg on no road');
 });
 
 ok('asked about tomorrow at the minute a bus leaves, the answer is that bus', () => {
@@ -1652,9 +1704,10 @@ ok('the trip companion counts stops against the list, and never backwards', () =
   assert(end.stopsRemaining === 0, `${end.stopsRemaining} stops left while standing at the last one`);
   assert(end.metresToAlighting !== null && end.metresToAlighting < AT_STOP_RADIUS_M, 'the distance is wrong at the pole');
 
-  // The radius is wider than nine of the published gaps, and that is known rather than
-  // tuned away; what must not happen is the count growing quietly after a re-import. The ninth
-  // is the two sides of one road, where the 5.1 turns round between them.
+  // The radius is wider than ten of the published gaps, and that is known rather than
+  // tuned away; what must not happen is the count growing quietly after a re-import. One is
+  // the two sides of one road, where the 5.1 turns round between them, and two are the poles
+  // either side of the crossing where the 5.2 and the 5DS turn since they stopped going on past it.
   let tight = 0;
   for (const line of BUS_LINES) {
     for (const direction of line.directions) {
@@ -1665,7 +1718,7 @@ ok('the trip companion counts stops against the list, and never backwards', () =
       }
     }
   }
-  assert(tight <= 9, `${tight} consecutive pairs are closer than the ${AT_STOP_RADIUS_M} m radius, up from 9`);
+  assert(tight <= 10, `${tight} consecutive pairs are closer than the ${AT_STOP_RADIUS_M} m radius, up from 10`);
 
   // Six directions double back along their own avenue, so two stops far apart in the list
   // sit within the radius of each other. Taking the furthest in range ticked nine stops at
@@ -4342,6 +4395,11 @@ ok('a line\u2019s trip time comes from the timetable, not from a road model', ()
       const { minutes: scheduled, published } = scheduledDuration(line, i, BUS_STOPS) ?? {};
       // Printed at both ends, it is the timetable's: the 11 is given 25 minutes to Pías, a car 27.
       if (published) continue;
+      // So it is here, under another name: the "Nadela" of 10:00 is the end of the line, 15 minutes after 09:45. A car takes 17.
+      if (line.id === '11-Santa Comba' && i === 0) {
+        assert(scheduled === 15, `the 11 to Santa Comba takes ${scheduled} min, and the timetable gives it 15`);
+        continue;
+      }
       assert(scheduled !== undefined, `${line.id} direction ${i} has a timetable this app cannot build a run from`);
       const freeFlow = direction.legSeconds.reduce((a, b) => a + b, 0) / 60;
       assert(
@@ -4841,8 +4899,8 @@ ok('the published timing points still anchor as many stops as they can', () => {
 
   assert(directions === 48, `${directions} directions have a weekday pattern, not 48`);
   assert(anchored === 30, `${anchored} directions are anchored at both ends, not 30 — run pnpm validate:times`);
-  assert(bracketed === 619, `${bracketed} stops have their time pinned at both ends, not 619`);
-  assert(extrapolated === 576, `${extrapolated} stops sit beyond the last published point, not 576`);
+  assert(bracketed === 631, `${bracketed} stops have their time pinned at both ends, not 631`);
+  assert(extrapolated === 578, `${extrapolated} stops sit beyond the last published point, not 578`);
 });
 
 ok('a line runs on the days the operator says it runs, and on no others', () => {
@@ -4878,11 +4936,24 @@ ok('a line runs on the days the operator says it runs, and on no others', () => 
   assert(everyDay === 16, `${everyDay} lines run every day in the scrape, not 16`);
 });
 
-ok('every stop the operator lists is on the route, but for a pole its line lists twice', () => {
+ok('every stop the operator lists is on the route, but for a pole its line lists twice and where its page is put right', () => {
   // The audit reported directions whose halves differ with no way to tell a one-way itinerary
   // from lost stops. Rebuilt from the scrape, every listed stop is kept or is a pole the way
   // already has; it found a fourteen-line pole missing from line 13's return. Eleven more were
   // counted here as impossible to place, until each was found surveyed in OSM.
+  // Where the page has a way wrong or out of date (DATA.md) the difference is these poles, and no other.
+  const PUT_RIGHT: Record<string, { more?: string[]; less?: string[] }> = {
+    '1.2/ida': { more: ['s197', 's198', 's37'] },
+    '1.2/volta': { more: ['s33', 's216', 's217', 's218', 's219'] },
+    '3.2/ida': { more: ['s1107', 's1108', 's1109', 's1110', 's1111'] },
+    '3.2/volta': { more: ['s1111'] },
+    '5DS/volta': { less: ['s71'] },
+    '5.1/ida': { more: ['s712', 's713', 's73'] },
+    '5.1/volta': { less: ['s73', 's713', 's712'] },
+    '5.2/volta': { less: ['s71'] },
+    '10/ida': { more: ['s1078'] },
+    '11-Igrexa de Bóveda/volta': { more: ['s643'] },
+  };
   const raw = JSON.parse(read('data/official-raw.json'));
   const source = new Map<string, { directions: { stops: number[] }[] }>((raw.lines as { id: string; directions: { stops: number[] }[] }[]).map((l) => [l.id, l]));
 
@@ -4914,8 +4985,9 @@ ok('every stop the operator lists is on the route, but for a pole its line lists
 
       // 5.1's return has its order repaired against the surveyed itinerary, so the built sequence
       // is a permutation of the scrape's; everywhere else the two agree exactly.
-      const sameSet = kept.length === direction.stops.length && kept.every((id) => direction.stops.includes(id));
-      assert(sameSet, `${line.number}/${direction.id}: the scrape gives ${kept.length} stops, the dataset has ${direction.stops.length}`);
+      const { more = [], less = [] } = PUT_RIGHT[`${line.id}/${direction.id}`] ?? {};
+      assert.deepEqual(direction.stops.filter((id) => !kept.includes(id)).sort(), more.sort(), `${line.number}/${direction.id}: stops the scrape does not give`);
+      assert.deepEqual(kept.filter((id) => !direction.stops.includes(id)).sort(), less.sort(), `${line.number}/${direction.id}: stops of the scrape that are lost`);
     });
   }
 
@@ -5414,7 +5486,7 @@ await okAsync('asked to be there by a time, the first answer is in time on the w
 
   // Walking it all has no bus to miss: with no time left to set off sooner, it arrives later.
   const [campus, magoi] = ['Intercentros Campus Universitario USC', 'Avenida de Magoi'].map((name) => ({ ...resolveLocationQuery(name)!, name }));
-  const [onFoot] = planTrips(campus.name, magoi.name, { now: new Date(2026, 10, 24, 22, 20), arriveBy: 22 * 60 + 48 });
+  const onFoot = planTrips(campus.name, magoi.name, { now: new Date(2026, 10, 24, 22, 20), arriveBy: 22 * 60 + 48 }).find((plan) => plan.segments.every((seg) => seg.type === 'walk'))!;
   const walked = { [walkHopKey([campus.lat, campus.lng], [magoi.lat, magoi.lng])]: await routeOnFoot([campus.lat, campus.lng], [magoi.lat, magoi.lng]) };
   const walk = withMeasuredWalk(onFoot, correctionFor(onFoot, { origin: campus, destination: magoi }, walked));
   assert(walk.reachable && !walk.lateBy && walk.arrival === '22:48' && walk.durationMinutes === 28, `a walk there in time reads ${JSON.stringify(walk)}`);

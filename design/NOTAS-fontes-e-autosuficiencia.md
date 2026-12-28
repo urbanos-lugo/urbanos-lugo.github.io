@@ -308,12 +308,13 @@ datos estean mal, e facer fallar a semana por iso ensina a todo o mundo a ignora
    onde van os buses e a rede en Google Maps, que pide un GTFS. Se sae, cambia «ningún dato en directo».
 7. **Pasar as gardadas a outro móbil, cunha cámara de verdade** (rolda 118): o lector da app e a cámara do
    sistema. No navegador só se probaron abrir a ligazón e pegala.
-8. **Dúas cousas do cadro que non se saben ler** (rolda 142): por onde vai a 5ES das 14:35, que
-   sae do HULA «por Castelo, Sindicatos, Pza. Bretaña» e non se amosa; e en que sentido pasa o ramal de Santa Comba por Nadela á hora impresa. Preguntar no 010 ou a Monbus Urbanos.
-9. **A 3.2 ata Nadela** (rolda 142): aprobada o 18 de febreiro de 2026, sen fonte de que empezase. O mesmo acordo leva a 1.2 da fin de semana
-   por Infanta Elena e non por Benigno Rivera, e recorta a 5.2 e a 5DS en Ramón Ferreiro. Preguntar no 010 ou a Monbus Urbanos.
-10. **Cinco paradas que o PDF oficial e OSM dan e buslugo.com non** (rolda 144): a 1.2 en Rúa Industria (Arenal), que tamén está no contrato de 2022; a 2 en
-   «Xardín dos Conservatorios»; a 10 no Polígono Louzaneta (Monbus); a 11 a Calde en Ronda do Carme 52, e a 11 de volta de Bóveda en Estda. Fonsagrada (nova variante). Mirar no poste, ou preguntar.
+8. **A 5ES das 14:35** (roldas 142 e 145): sae do HULA «por Castelo, Sindicatos, Pza. Bretaña», o contrato ponna coas do persoal do
+   hospital e nas viaxes de decembro de 2026 non está. Non se amosa. Preguntar no 010 ou a Monbus Urbanos.
+9. **O que só di unha fonte** (rolda 145), a lista de viaxes que amosa Moovit, e por iso non se puxo: a última da 6, ás 22:05, por Camiño Real 61 ata Rda. Muralla 118;
+   a volta da 7, que remataría en Bolaño Ribadeneira 13; a das 21:45 da 11 desde Calde, sen as aldeas; a volta da 11 de Santa Comba pola N-VI, sen
+   Conturiz, Vilar nin Bosende; as voltas da 5.2, todas ata Rúa da Saúde, e a primeira volta da 3.2, ás 7:30, desde A Tolda. Preguntar no 010, ou subir ao bus.
+10. **Dúas paradas que o PDF oficial e OSM dan e nin buslugo.com nin esas viaxes teñen** (roldas 144 e 145): a 2 en «Xardín dos Conservatorios» e a 11 a Calde en Ronda do Carme 52.
+   Non se amosan. Mirar no poste, ou preguntar.
 11. **O 24 e o 31 de decembro** (rolda 144): non se atopou ningún horario especial publicado para Lugo, e a app amosa o do día que son. Se o Concello ou o operador o publican, vai como aviso.
 
 ## Feito dende que se escribiu isto

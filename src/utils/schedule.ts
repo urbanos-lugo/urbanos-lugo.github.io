@@ -86,21 +86,26 @@ export const secondsOfLeg = (legSeconds: number[], leg: number): number => (legS
 /** How much longer than the straight line the road is, where a run leaves a detour out and no road time was measured. */
 const ROAD_OVER_STRAIGHT = 1.3;
 
+const sum = (xs: number[] = []) => xs.reduce((a, b) => a + b, 0);
+
+/** From one stop a run calls at to the next, the ones between left out. */
+export function legBetween({ legSeconds, legMeters }: BusDirection, from: number, to: number, a?: BusStop, b?: BusStop): { seconds: number; meters: number } {
+  if (to === from + 1 || !a || !b) return { seconds: secondsOfLeg(legSeconds ?? [], to - 1), meters: legMeters?.[to - 1] ?? 400 };
+  const meters = metresBetween(a.lat, a.lng, b.lat, b.lng) * ROAD_OVER_STRAIGHT;
+  return { seconds: (meters * sum(legSeconds)) / (sum(legMeters) || 1) + 20, meters };
+}
+
 /**
  * Cumulative seconds from the first stop to each stop. A run that leaves some `out` goes straight
  * past them: the 4.1 climbs to the church in Muxa five times a day, eight minutes the others do not take.
  */
-function cumulativeSeconds(direction: BusDirection, stops: (BusStop | undefined)[], out: ReadonlySet<number> = new Set()): number[] {
-  const { legSeconds = [], legMeters = [] } = direction;
-  const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-  const pace = sum(legSeconds) / (sum(legMeters) || 1);
+export function cumulativeSeconds(direction: BusDirection, stops: (BusStop | undefined)[], out: ReadonlySet<number> = new Set()): number[] {
   const seconds = [0];
   let last = 0;
   for (let i = 1; i < direction.stops.length; i++) {
-    const [a, b] = [stops[last], stops[i]];
     if (out.has(i)) seconds.push(seconds[last]);
     else {
-      seconds.push(seconds[last] + (last === i - 1 || !a || !b ? secondsOfLeg(legSeconds, i - 1) : metresBetween(a.lat, a.lng, b.lat, b.lng) * ROAD_OVER_STRAIGHT * pace + 20));
+      seconds.push(seconds[last] + legBetween(direction, last, i, stops[last], stops[i]).seconds);
       last = i;
     }
   }
@@ -118,6 +123,8 @@ export interface ScheduledRun {
   to: number;
   /** Stop indices whose time is literally in the operator's table; everything else is derived. */
   publishedStopIndices: number[];
+  /** Where the timetable says it goes, for one of those only some runs of its way go to. */
+  towards?: string;
   /** Last stop pinned to a printed timing point; past it the clock is measured road time. */
   lastTimingPointIndex: number;
 }
@@ -348,19 +355,25 @@ export function buildRuns(line: BusLine, directionIndex: number, stops: BusStop[
 
     for (const pins of runs) {
       const stop = endOf.get(pins);
-      const from = pins[0].index === chain[0].index ? 0 : pins[0].index;
+      let from = pins[0].index === chain[0].index ? 0 : pins[0].index;
       // At the first stop and nowhere after it, no bus sets off: the 5.2 gets to Avda. Américas at 13:30 and goes home.
       const goes = pins.length > 1 || pins[0].index === chain.at(-1)!.index;
-      const to = stop?.index ?? (goes ? end : pins[0].index);
+      let to = stop?.index ?? (goes ? end : pins[0].index);
       if (to <= from) continue;
       if (stop?.at) pins.push({ index: stop.index, point: '', at: stop.at, published: stop.published });
       const out = new Set<number>();
-      for (const { stops: there, runs: these } of pattern?.only ?? []) {
-        direction.stops.forEach((id, i) => {
-          const calls = these.some(({ timingPoint, time }) => pins.some((p) => p.index < i && p.point === timingPoint && p.at === parseTimeToMinutes(time)));
-          if (there.includes(id) && !calls) out.add(i);
-        });
+      const [first] = pins;
+      for (const { way, stops: there, runs: these } of pattern?.only ?? []) {
+        if (way && way !== direction.id) continue;
+        const those = direction.stops.flatMap((id, i) => (there.includes(id) ? [i] : []));
+        const called = these.find(({ timingPoint, time }) => first.point === timingPoint && first.at === parseTimeToMinutes(time));
+        if (!called) those.forEach((i) => out.add(i));
+        else if (called.at && those.length) pins.push({ index: those.at(-1)!, point: '', at: parseTimeToMinutes(called.at), published: false });
       }
+      pins.sort((a, b) => a.index - b.index);
+      // A way that some runs begin or end further on is as long as theirs.
+      while (out.has(from)) from++;
+      while (out.has(to)) to--;
       const minutes = minutesThrough(pins, out.size ? cumulativeSeconds(direction, itsStops, out) : cum);
       const run: ScheduledRun = {
         lineId: line.id,
@@ -368,6 +381,7 @@ export function buildRuns(line: BusLine, directionIndex: number, stops: BusStop[
         minutesByStopIndex: minutes.map((m, i) => (i < from || i > to || out.has(i) ? NaN : m)),
         from,
         to,
+        towards: pattern?.only?.find((o) => (!o.way || o.way === direction.id) && o.stops.includes(direction.stops[to]))?.place,
         // A stop is published for a run only when its time is literally in the table for that
         // timing point: headway-filled runs are inferences.
         publishedStopIndices: pins.filter((p) => p.published).map((p) => p.index),

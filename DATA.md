@@ -44,30 +44,55 @@ published on the council's open-data site
 (<https://datosabertos.lugo.gal/sites/default/files/CONTRATACION/2a_modificacion_contrato_transporte_urbano.pdf>).
 It writes the 5.1's 19:50 at Sindicatos as 19:50. On 28 December 2026 every hour of the PDF was typed
 out by hand, its "every 30 min" written out and checked against the contract, and looked for in what the app shows at that place on each
-kind of day: 2,166 of 2,172 to the minute, and no bus of the app's leaves a timing point at an hour
-nobody prints. The six are two marks on three kinds of day: the 5ES of 14:35, below, and the 5.2's
-last arrival, which the PDF puts at Av. das Américas at 20:30 and the contract and buslugo.com end at Rúa da
-Saúde, one stop before, as here.
+kind of day: 2,169 of 2,172 to the minute, and no bus of the app's leaves a timing point at an hour
+nobody prints. The three are one mark on three kinds of day, the 5ES of 14:35, below.
 
-The stops of each line were compared too, with the PDF, the contract and the route surveyed in
-OpenStreetMap. Five lines have there a stop that buslugo.com does not give them: the 1.2 at Rúa Industria (Arenal), in all
-three; the 2 at «Xardín dos Conservatorios», the 10 at Polígono Louzaneta (Monbus), the 11 to Calde at
-Ronda do Carme 52 and the 11 from Bóveda at Estda. Fonsagrada (nova variante), in the PDF and in OSM. Which is current is not
-known, and a wait at a stop the bus no longer makes is worse than one not listed, so they are not here.
+A fourth is newer than all of them: what Moovit shows as «Urbanos de Lugo (Monbus)»
+(<https://moovitapp.com/index/en/public_transit-lines-Vigo-3841-3755394>), with every trip of every
+line and the stops it makes, dated 22 December 2026. Nobody publishes the file it is made from, nor
+terms for it, so it was read, line by line, to settle what the others disagreed on, and not taken in. One minute here
+is known from it alone: the 3.2's at Torre de Núñez, 24 past, which nobody prints and is shown as estimated. Where it is the only one to say something, it is not here (`design/NOTAS-fontes-e-autosuficiencia.md`, «Pendente»).
 
-Two newer notes from the council repeat it where they touch it. On 1 October 2026, announcing
+Two newer notes from the council repeat the timetable where they touch it. On 1 October 2026, announcing
 the San Froilán extensions, it gave the usual end of the 1.2 (22:37), the 1.4 (22:42), the 9
 and 12 (22:15) and the 10 and 13 (22:30): the same as the PDF. On 18 February 2026 it gave the 11's
-calls at Nadela, 10:00, 12:00, 17:00 and 20:50: the ones here. That February agreement also
-takes the 3.2 on to Nadela four times a day; no source found says it started, buslugo.com still
-turns it at Torre de Núñez, and it is not in this dataset.
+hours at Nadela, 10:00, 12:00, 17:00 and 20:50: the ones here.
+
+### Where the page is put right
+
+buslugo.com has some of a line's stops filed wrong, and has not taken in what the council agreed on 18 February 2026.
+Each of these stands on two sources at least; the stops and the 5.2's hour are in `tools/putRight.ts`, the rest in
+`tools/buildDataset.ts`. «Trips» is the December 2026 list above.
+
+| Line | The page | Here | Sources |
+| :--- | :--- | :--- | :--- |
+| 5.1 | Fonte dos Ranchos 42-43, Doutor Gasalla 3 and Ramón Ferreiro 26 at the start of the way back | on the way out | the page's own numbers, which follow the way out's; trips |
+| 1.2, way out | no stop at Rúa Industria (Arenal) | after Rúa Industria (esq. R. Vidro) | contract, PDF, OSM, trips |
+| 10, way out | no stop at Polígono Louzaneta (Monbus) | there | PDF, OSM, trips |
+| 11 from Bóveda | no stop at Estda. Fonsagrada (nova variante) | there | PDF, OSM, trips |
+| 5.2 and 5DS, way back | on to Ramón Ferreiro (Feminino) | turning one crossing before it | council, February 2026; trips |
+| 1.2, weekends | by Benigno Rivera | by Avda. Infanta Elena, like the 1.4 | council, February 2026; trips |
+| 3.2, weekdays | never past Torre de Núñez | on to Nadela at 08:00, 13:00, 15:00 and 18:00 | council, February 2026; trips |
+| 5.2, last bus | «ends at Rúa da Saúde», no hour | Avda. Américas at 20:30 | contract, PDF |
+
+The note about Rúa da Saúde is under the tables of the 5.2 and the 5ES both; in the contract it stands under
+the 5ES's 22:20, and the 5.2's 20:30 is in the column of Avda. Américas. This file said otherwise until 28 December 2026.
+
+At Nadela the 3.2 is at 25 past, as in the list of trips and in what El Progreso wrote of the agreement; the council's own
+note says half past, and of two hours a reader is better off with the earlier. Two hours the tables print stand
+elsewhere than their label suggests, by the same list: the 3.2's «Tolda», on its way back, is A Tolda (Cruce pista
+Bosende) and not the line's end, and the 11's «Nadela» is that end, in Santa Comba.
+
+Two stops the PDF and OSM have and neither the page nor the December trips do are left out: the 2 at «Xardín dos
+Conservatorios» and the 11 to Calde at Ronda do Carme 52.
 
 The marks beside the times are carried too, read from the line under each table: where a day's last
 trips end, the only trips that go in by Muxa (4.1) or the hospital (the 11 to Bóveda), and the first
 departure of a weekend. «Montirón» (3.1 and 3.2) is no stop's name on that site; the contract gives it to one pole,
 «Rúa Virxe da Esperanza fte. al nº 3, dir. Montirón», and the times printed for it are put there. One thing the
 tables print is left out: the 5ES of 14:35 from the hospital, which the page and the contract say takes
-another road («por Castelo, Sindicatos, Pza. Bretaña») and give no stops for.
+another road («por Castelo, Sindicatos, Pza. Bretaña») and give no stops for. The contract files it with the runs for the hospital's
+own staff, and the December trips do not have it.
 
 The **fares** are the concessionaire's too: the five prices here are the ones on
 <http://urbanoslugo.com/es/tarifas.html>, read that day, and buslugo.com/tarifas repeats them.
