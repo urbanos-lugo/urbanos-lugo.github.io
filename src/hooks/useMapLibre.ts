@@ -243,8 +243,9 @@ export function useMapLibre(containerRef: RefObject<HTMLDivElement | null>, { ce
       const fade = () => {
         if (gone) return;
         gone = true;
-        still.addEventListener('transitionend', () => still.remove(), { once: true });
         still.classList.add('map-still-gone');
+        // Not on `transitionend`, which never comes with the map behind another tab: the copy stayed over it, unseen, one for each change of theme.
+        void Promise.allSettled(still.getAnimations().map((a) => a.finished)).then(() => still.remove());
       };
       map.once('idle', fade);
       // A style that never finishes (offline, its tiles not kept) does not keep the old picture.

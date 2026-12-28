@@ -909,21 +909,6 @@
     }
   }
 
-  /**
-   * A row that scrolls sideways without saying so with a bar.
-   *
-   * The class was already being asked for on the line-category chips and was defined
-   * nowhere, so it did nothing and the bar showed under them. It is worth having for
-   * real now that the map's line chips need the same thing, and one rule covers both.
-   */
-  .no-scrollbar {
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-  }
-  .no-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-
   /* The map, themed. MapLibre's own sheet (mapStyle.ts imports it) is unlayered, and an
      unlayered rule beats anything in a layer however late it comes: every override here
      carries !important for that reason. Left to its sheet the map would paint a white

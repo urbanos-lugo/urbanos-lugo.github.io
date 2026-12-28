@@ -13,6 +13,7 @@ import { stopById } from '../data/transitData';
 import { BusStop } from '../types';
 import { walkHopsOf } from '../services/walkingPath';
 import { useWalkPaths } from '../hooks/useWalkPaths';
+import { measuredSteps } from './planner/walkCorrection';
 import { useClock } from '../hooks/useClock';
 import { useWide } from '../hooks/useWide';
 import { formatMinutes, minutesNow } from '../utils/schedule';
@@ -73,7 +74,7 @@ export function TripCompanionView({ companion }: { companion: TripCompanion }) {
   const segment = trip.plan.segments[leg];
   const times = legTimes(trip, leg);
   const asking = shouldAskIfMissed(trip, progress, now);
-  const finalWalk = [...trip.plan.segments].reverse().find((s) => s.type === 'walk');
+  const finalWalk = [...measuredSteps(trip.plan, { origin: trip.origin ?? undefined, destination: trip.destination ?? undefined }, walkPaths)].reverse().find((s) => s.type === 'walk');
   // What the map frames: the leg being made, or the walk to the door once the last bus is behind you.
   const lastSegment = trip.plan.segments.length - 1;
   const focusSegment = phase === 'walking' && trip.plan.segments[lastSegment]?.type === 'walk' ? lastSegment : leg;

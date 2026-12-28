@@ -194,8 +194,9 @@ export function TransitMap({ selectedStop, focus = 'line', place = null, selecte
   }, [map, geometryReady, pickedLineIds]);
 
   // Centre on the stop the reader asked for, and drop the line filter, or the stop arrives on somebody else's route.
+  // Not when it is a line they asked for: from a stop's board to its line and on to the map, the first time, the stop took the line's frame.
   useEffect(() => {
-    if (!selectedStop || !map || focus === 'place') return;
+    if (!selectedStop || !map || focus === 'place' || (focus === 'line' && selectedLine)) return;
     if (focus === 'stop') {
       setPickedLineIds([]);
       setPreset('all');

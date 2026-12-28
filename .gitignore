@@ -90,3 +90,6 @@ data/osm-walk-network.json
 # Working notes that are not documentation: the letter to the council and its tactics,
 # drafts. They stay on the machine; the repository is public.
 notes/
+
+# What a security scan leaves: findings, with paths of this machine.
+CLAUDE-SECURITY-*/

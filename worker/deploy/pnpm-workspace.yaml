@@ -1,0 +1,7 @@
+# What the job with the Cloudflare token runs, apart from the app's own lockfile: every package under
+# wrangler at the version and hash in pnpm-lock.yaml beside this, and none may run a script as it is
+# installed. Their binaries come as optional dependencies, as esbuild's does in the app.
+allowBuilds:
+  esbuild: false
+  sharp: false
+  workerd: false

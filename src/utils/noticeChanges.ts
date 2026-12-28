@@ -16,6 +16,8 @@ import { councilNews } from './operatorNotices';
 export interface LineChange {
   /** As the operator prints it: "1.2". */
   line: string;
+  /** The days its notice is for, `YYYY-MM-DD`; empty when it names none. */
+  days: string[];
   /** "Prolongación del recorrido hasta las 03:07 (Sindicatos)": its service runs until then. */
   until?: { time: string; to?: string };
   /** "Los días 5 y 12 de octubre el final del servicio tendrá lugar a la 1:00": those days, it ends then. */
@@ -27,11 +29,9 @@ export interface LineChange {
 }
 
 export interface NoticeChanges {
-  /** The days the notice is for, `YYYY-MM-DD`; empty when it names none. */
-  days: string[];
   lines: LineChange[];
-  /** The part for every other line ("Resto de líneas"): traffic cuts and provisional stops, as written. */
-  general: string[];
+  /** The part for every other line ("Resto de líneas"): traffic cuts and provisional stops, as written, with its notice's days. */
+  general: { text: string; days: string[] }[];
 }
 
 /** Lowercase, no accents, so «Bretaña» and «Bretana», «Femenino» and «Feminino» can meet. */
@@ -49,14 +49,14 @@ const MONTHS: Record<string, number> = {
 /** "los días 3, 4, 5, 9, 10, 11 y 12 de octubre", "os días 3, 4 e 5 de outubro", and a list that goes on: "los días 31 de diciembre y 1 de enero". */
 const DAYS = /\b(?:los|os)\s+dias\s+/g;
 // Each space has one place to go, or a long list that names no month takes a second and doubles with each day more.
-const OF_A_MONTH = /((?:\d{1,2}(?:\s*,\s*(?:[ye]\s+)?|\s+[ye]\s+))*\d{1,2})\s+de\s+([a-z]+)(?:\s+de\s+\d{4})?/y;
+const OF_A_MONTH = /((?:\d{1,2}(?:\s*,\s*(?:[ye]\s+)?|\s+[ye]\s+))*\d{1,2})\s+de\s+([a-z]+)(?:\s+de\s+(\d{4}))?/y;
 const AND_OF_ANOTHER = /\s*(?:,\s*(?:[ye]\s+)?|[ye]\s+)(?:(?:los|os)\s+dias\s+)?/y;
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /**
  * The days a text is for: the first list of them it gives, whatever months it runs to, each day in
- * the year nearest `near` (one in January read in December is next year's, and the other way
- * round). Read as far as the first month, "los días 31 de diciembre y 1 de enero" was over, and
+ * the year it says or the one nearest `near` (one in January read in December is next year's, and
+ * the other way round). Read as far as the first month, "los días 31 de diciembre y 1 de enero" was over, and
  * off every screen, at noon on the second of its two days. None when it names none.
  */
 function daysIn(text: string, near: Date): string[] {
@@ -73,7 +73,7 @@ function daysIn(text: string, near: Date): string[] {
       const month = named && MONTHS[named[2]];
       if (!named || !month) break;
       const gap = month - (near.getMonth() + 1);
-      const year = near.getFullYear() + (gap > 6 ? -1 : gap < -6 ? 1 : 0);
+      const year = named[3] ? Number(named[3]) : near.getFullYear() + (gap > 6 ? -1 : gap < -6 ? 1 : 0);
       for (const day of named[1].match(/\d+/g)!.map(Number)) if (day >= 1 && day <= 31) days.push(`${year}-${pad(month)}-${pad(day)}`);
       AND_OF_ANOTHER.lastIndex = OF_A_MONTH.lastIndex;
     } while (AND_OF_ANOTHER.test(said));
@@ -217,19 +217,23 @@ const MAX_LISTED = 40;
 export function readNoticeChanges(alerts: ServiceAlert[], near: Date): NoticeChanges | null {
   const notices = alerts.filter((a) => a.source !== 'concello' && (a.sections?.length ?? 0) > 0);
   if (!notices.length) return null;
-  const days = [...new Set(notices.flatMap((n) => daysIn(`${n.description} ${n.title}`, near)))];
   const lines: LineChange[] = [];
-  const general: string[] = [];
+  const general: NoticeChanges['general'] = [];
   let read = 0;
-  for (const section of notices.flatMap((n) => n.sections ?? [])) {
+  // Each notice with its own days: put together, the seven days of a festival were the only days works with no date were on.
+  const sections = notices.flatMap((n) => {
+    const days = daysIn(`${n.description} ${n.title}`, near);
+    return (n.sections ?? []).map((section) => ({ ...section, days }));
+  });
+  for (const section of sections) {
     if (!section.lines.length) {
-      general.push(...section.paragraphs);
+      general.push(...section.paragraphs.map((text) => ({ text, days: section.days })));
       continue;
     }
     for (const line of section.lines) {
       read += 1 + section.paragraphs.length;
       if (read > MAX_READ) break;
-      const change: LineChange = { line, closed: [], moved: [] };
+      const change: LineChange = { line, days: section.days, closed: [], moved: [] };
       const candidates = stopsOfLine(line);
       for (const paragraph of section.paragraphs.map(mask)) {
         const until = UNTIL.exec(paragraph);
@@ -258,7 +262,7 @@ export function readNoticeChanges(alerts: ServiceAlert[], near: Date): NoticeCha
   if (!lines.length && !general.length) return null;
   // In number order, as every list of lines here is: the notice put the 10 after the 12.
   lines.sort((a, b) => a.line.localeCompare(b.line, 'es', { numeric: true }));
-  return { days, lines, general };
+  return { lines, general };
 }
 
 /** The service night a moment belongs to: before five in the morning it is still the night before. */
@@ -305,10 +309,18 @@ export function noticeOver(alert: ServiceAlert, now: Date): boolean {
   return days.length > 0 && days.every((day) => day < today);
 }
 
-/** The changes that hold at this moment, or null on a day the notice does not name. */
+/** The changes that hold at this moment, a line's own in one, or null on a day no notice is for. */
 export function changesNow(changes: NoticeChanges | null, now: Date): NoticeChanges | null {
   if (!changes) return null;
-  return changes.days.length && !changes.days.includes(serviceDay(now)) ? null : changes;
+  const today = serviceDay(now);
+  const holds = ({ days }: { days: string[] }) => !days.length || days.includes(today);
+  const lines = new Map<string, LineChange>();
+  for (const change of changes.lines.filter(holds)) {
+    const other = lines.get(change.line);
+    lines.set(change.line, other ? { ...other, until: other.until ?? change.until, endsEarly: other.endsEarly ?? change.endsEarly, closed: [...other.closed, ...change.closed], moved: [...other.moved, ...change.moved] } : change);
+  }
+  const general = changes.general.filter(holds);
+  return lines.size || general.length ? { lines: [...lines.values()], general } : null;
 }
 
 /** Minutes into the service night, so 23:50 and 01:10 compare the way the night runs. */
@@ -423,15 +435,18 @@ export function setsOff(plan: { departureTime: string; daysAhead?: number }, fro
  * Plans under the notice of the night the trip is on, not of the moment it is asked: at
  * 01:00 on the 13th the night is still the 12th's, but the first bus of the morning calls at
  * Praza Bretaña again; at 23:50 on the 8th the first bus of the 9th already does not. Asked
- * with the moment planned from, and once more when the answer sets off on another night.
+ * with the moment planned from, and once more when the answer sets off on another night. The
+ * answer's first bus, not the walk: past the last bus walking it leads, tonight, and tomorrow's
+ * buses were left with tonight's stops closed.
  */
-export function underNotice<P extends { departureTime: string; daysAhead?: number }>(
+export function underNotice<P extends { departureTime: string; daysAhead?: number; segments?: { type: string }[] }>(
   changes: NoticeChanges | null,
   from: Date,
   plan: (skipsStop: ((lineId: string, stopId: string) => boolean) | undefined) => P[],
 ): P[] {
   const plans = plan(stopSkipper(changes, from));
-  const leaves = plans[0] && setsOff(plans[0], from);
+  const first = plans.find((p) => p.segments?.some((s) => s.type === 'bus')) ?? plans[0];
+  const leaves = first && setsOff(first, from);
   return !changes || !leaves || serviceDay(leaves) === serviceDay(from) ? plans : plan(stopSkipper(changes, leaves));
 }
 

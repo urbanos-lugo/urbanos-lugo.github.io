@@ -40,7 +40,6 @@ export const gl = {
     textNormal: 'Normal',
     textLarge: 'Grande',
     close: 'Pechar menú',
-    open: 'Menú',
     sourceTimetables: 'Horarios oficiais de Monbus Urbanos',
     sourceGeometry: 'Trazado levantado en OpenStreetMap',
     sourceAddresses: 'Números de portal da Dirección General del Catastro',
@@ -216,7 +215,6 @@ export const gl = {
     sourceOperator: 'Aviso de buslugo.com',
     /** buslugo.com prints no date on its notices; the only instant we have is our read. */
     seenAt: (d: string) => `Lido o ${d}`,
-    sourceConcello: 'Nota de prensa do Concello',
     readInFull: 'Ler a nova completa',
     reviewedOn: (d: string) => `Revisado o ${d}`,
     structuralStale: (months: number) =>
@@ -480,8 +478,6 @@ export const gl = {
     backToMap: 'Volver ao mapa',
     /** The close button of a map popup, which the map renderer names in English. */
     closePopup: 'Pechar',
-    expandLines: 'Ver todas as liñas dunha vez',
-    collapseLines: 'Amosar as liñas nunha fila',
     geolocationUnavailable: 'A xeolocalización non está dispoñible.',
     /* Coa precisión dentro: un punto só di «estás aquí» coa mesma seguridade viñas do GPS
        na rúa ou do wifi dentro dun edificio, onde pode errar centos de metros. */

@@ -362,15 +362,17 @@ export function RouteMap({ plan, origin, destination, walkPaths = {}, focusSegme
   // The reader, on its own marks so a fix every few seconds moves a dot instead of redrawing
   // the trip, and kept in view with the smallest pan rather than a recentre on every fix.
   const readerRef = useRef<ReaderMark | null>(null);
+  const given = position !== undefined;
   useEffect(() => {
-    if (!map || !styled) return;
+    // Left out, the dot is useFollowMe's: a second one listened to the compass for nothing, and took the other's circle with it.
+    if (!map || !styled || !given) return;
     const reader = readerMark(map, colors);
     readerRef.current = reader;
     return () => {
       reader.remove();
       readerRef.current = null;
     };
-  }, [map, styled, colors]);
+  }, [map, styled, colors, given]);
   useEffect(() => {
     const reader = readerRef.current;
     // Left out, the dot and its hold are useFollowMe's.

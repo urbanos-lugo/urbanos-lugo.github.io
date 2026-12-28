@@ -96,10 +96,9 @@ ok('what the workflows run is pinned, and none of them hands out more than it us
     for (const [spec] of commands.matchAll(/\b(?:jsr|npm):@?[\w./-]+(?:@[\w.^~-]+)?/g)) {
       assert(/@\d+\.\d+\.\d+$/.test(spec), `${file}: ${spec} is fetched at run time without an exact version`);
     }
-    // The same for a package run without installing it: the Cloudflare deploy runs wrangler so, with the token.
-    for (const [, spec] of commands.matchAll(/\b(?:pnpm dlx|npx(?: --yes| -y)?)\s+(\S+)/g)) {
-      assert(/@\d+\.\d+\.\d+$/.test(spec), `${file}: ${spec} is fetched at run time without an exact version`);
-    }
+    // Nor a package run without installing it: an exact version pins the package and nothing under it,
+    // and the Cloudflare deploy ran wrangler so, with the token. It has a lockfile of its own now (worker/deploy).
+    assert(!/\b(?:pnpm dlx|pnpx|npx)\b/.test(commands), `${file}: a package is run without a lockfile`);
     // Without this the token stays in .git/config for every later step, where an install
     // script could read it. Every checkout, not only the ones that deploy.
     const checkouts = text.split(/\n(?=\s*- )/).filter((step) => /uses:\s*actions\/checkout@/.test(step));

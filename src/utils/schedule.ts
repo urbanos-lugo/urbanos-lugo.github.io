@@ -57,8 +57,8 @@ export function dayKind(date: Date): DayKind {
 export function daysUntilKind(from: Date, kind: DayKind): number {
   const day = new Date(from);
   let ahead = 0;
-  // A Saturday that is a holiday runs Sunday's timetable, so the next Saturday's can be thirteen days off.
-  while (dayKind(day) !== kind && ahead < 14) {
+  // A Saturday that is a holiday runs Sunday's timetable, and Christmas and New Year's Day can be two in a row: up to twenty days.
+  while (dayKind(day) !== kind && ahead < 21) {
     day.setDate(day.getDate() + 1);
     ahead++;
   }

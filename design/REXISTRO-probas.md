@@ -8914,3 +8914,29 @@ empresa concesionaria». A app e estes documentos dábana por portal do operador
   as cousas gardadas, non doce.
 - **Comprobado:** as cinco portas (230 comprobacións, 26 de política). Quitado do motor cada un dos cambios (os finais, as viaxes que entran en Muxa, os comezos, a folga e o redondeo),
   as comprobacións novas caen. O planificador, nas mesmas 150 viaxes: de 11 a 12-14 ms de mediana saíndo agora, e de 200 a 220-250 «chegar antes». A auditoría no navegador, en CI.
+
+## Rolda 143: unha revisión de fóra, punto por punto — 28 de decembro de 2026
+
+Dezanove achados doutra ferramenta e algúns menores, cada un lido no código e, os da interface, reproducidos no navegador coa versión anterior e coa corrixida, lado a lado.
+
+- **Ruta, a resposta ao carón do formulario**: a barra da hora e «±15 min» lían o formulario. Escritas as 18:00 sen calcular, a resposta das 12:00 dicía ser das 18:00, e «+15 min»
+  levábaa ás 18:15. Dúas pulsacións seguidas de «+15 min» podían quedar nunha: a chegada da primeira resposta descartaba a segunda pregunta. Baleiro o campo da hora, a viaxe
+  planificábase para a medianoite. «Saír agora» deixaba o foco no aire.
+- **Ruta, o paso a paso**: a cabeceira dicía o camiñado medido e os pasos o da liña recta (Praza Bretaña → Benigno Rivera: 12 min e 0,9 km enriba, 13 min e 988 m embaixo). Agora
+  `measuredSteps` pon os pasos nas mesmas horas ca a cabeceira, tamén no último tramo da viaxe en marcha.
+- **Avisos**: os días de todos os avisos xuntábanse, así que cun de sete días e outro sen data, o segundo só valía neses sete; agora cada un leva os seus. O ano escrito nun aviso non se
+  lía. E pasado o último bus, a resposta mirábase polo camiñado de hoxe e non polo primeiro bus de mañá, que ía coas paradas pechadas de hoxe.
+- **Mapa**: pedida unha liña desde a ficha dunha parada, o mapa podía quedar na parada (só coas rúas xa cargadas, por exemplo despois dunha resposta de Ruta). «Preto de min» premido dúas veces
+  antes da primeira posición dicía aos oito segundos que non había permiso, seguindo xa o lector. Un clic nun control ou nun bus abría a parada cuxo nome quedaba debaixo. A parada
+  elixida co mapa afastado quedaba sen anel. Cada cambio de tema xusto antes de cambiar de pestana deixaba unha copia do mapa enriba. E detrás dunha viaxe retomada montábase un segundo mapa.
+- **Buscador**: «Rolda da Muralla» non atopaba nada; o operador escribe «Rda.» e o Concello «Rolda».
+- **O despregue da API**: `pnpm dlx` fixaba wrangler e non os paquetes que leva debaixo, que corrían co token. Agora teñen ficheiro de versións (`worker/deploy/`) e instálanse nun paso sen
+  token; `check:policy` xa non deixa correr un paquete sen el. Probado cun despregue en seco.
+- **Menores**: catro textos sen uso nos tres dicionarios e unha regra de CSS; o seguinte sábado, buscado ata 21 días e non 14 (o 19 de decembro de 2027 estará a 20, cando
+  `festivos.json` teña os de 2028: ata entón non cambia nada); se as rúas non cargan, o seguinte
+  mapa volve pedilas; en inglés, as etiquetas co nome que teñen na pantalla; `measure:browser` abría mal a hora de Ruta; `tools/cdp.ts` deixaba escoitas de páxinas pechadas.
+- **Non eran fallos**: as dúas oficinas da Seguridade Social con case o mesmo nome son dúas; «Ver onde está o bus» só podería saltarse un con dous buses no mesmo sentido, e ningunha liña os ten
+  en ningún momento do día, nos tres horarios.
+- **Comprobado:** as cinco portas (232 comprobacións, 26 de política) e a auditoría do navegador enteira, con dúas secuencias novas: a resposta ao carón dun formulario que segue cambiando, e o
+  mapa ao que se lle piden cousas unha tras outra. Na versión anterior atopan nove fallos, e na corrixida ningún. Quitado cada arranxo
+  do motor, a súa comprobación cae: a de «Rolda» non caía, porque usaba outra función, e corrixiuse.

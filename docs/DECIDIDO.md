@@ -761,6 +761,8 @@ no proxecto e o que mellor lle senta á app. As fotos de antes e despois están 
   Cloudflare compróbase no primeiro despregue.
 - **A telemetría de wrangler, apagada** (`WRANGLER_SEND_METRICS=false`), e wrangler fixado
   nunha versión de máis de dúas semanas, 4.158.0, que se descarga só no traballo que desprega.
+  Desde decembro de 2026 cun ficheiro de versións seu (`worker/deploy/`): `pnpm dlx` fixaba wrangler
+  e non os paquetes que leva debaixo, que corrían co token.
 - **As dúas APIs en paralelo** ata que `API_ORIGIN` nomee a nova; despois, fóra o traballo de
   Deno e o que o nomea (PRIVACY.md, SECURITY.md, CLAUDE.md, a arquitectura do README e o
   seu diagrama). `API_ORIGIN` cambiou o 22 de novembro de 2026 (1.8.2), e o traballo de

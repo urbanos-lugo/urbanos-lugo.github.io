@@ -36,7 +36,6 @@ export const en: Dict = {
     textNormal: 'Normal',
     textLarge: 'Large',
     close: 'Close menu',
-    open: 'Menu',
     sourceTimetables: 'Official Monbus Urbanos timetables',
     sourceGeometry: 'Routes surveyed in OpenStreetMap',
     sourceAddresses: 'House numbers from the Dirección General del Catastro',
@@ -188,7 +187,6 @@ export const en: Dict = {
       'Municipal press releases from the last week announcing a closure, a diversion, a restriction or a change to the buses. Not service notices: they may reach the buses, or they may not.',
     sourceOperator: 'Notice from buslugo.com',
     seenAt: (d: string) => `Read on ${d}`,
-    sourceConcello: 'Press release from the council',
     readInFull: 'Read the whole thing',
     reviewedOn: (d: string) => `Reviewed on ${d}`,
     structuralStale: (months: number) =>
@@ -354,7 +352,7 @@ export const en: Dict = {
       },
       realtime: {
         q: 'Where do the times come from and why is there no live GPS?',
-        a: 'No public feed publishes GPS positions for Lugo city buses. Every time comes from the official Monbus Urbanos timetable (HORARIO OFICIAL) or is worked out from it (~ ESTIMADO). Scanning a pole QR also queries that pole’s operator page, which has given no minutes since November 2026.',
+        a: 'No public feed publishes GPS positions for Lugo city buses. Every time comes from the official Monbus Urbanos timetable (SCHEDULED) or is worked out from it (~ ESTIMATED). Scanning a pole QR also queries that pole’s operator page, which has given no minutes since November 2026.',
       },
     },
     notices: [
@@ -421,8 +419,6 @@ export const en: Dict = {
     nearestStopOf: (stop: string) => `Nearest stop: ${stop}`,
     backToMap: 'Back to the map',
     closePopup: 'Close',
-    expandLines: 'See every line at once',
-    collapseLines: 'Show the lines in one row',
     geolocationUnavailable: 'Geolocation is not available.',
     stopFollowing: 'Stop following me',
     turnWithMe: 'Turn the map the way you face',
@@ -641,7 +637,7 @@ export const en: Dict = {
       `The next one is line ${line}${day ? ` ${day}` : ''} at ${time}, towards ${to}.`,
     publishedHint: 'A time the operator publishes for this stop.',
     estimatedHint:
-      'Worked out from the departure at the terminus plus the measured driving time. The bus reaches this stop a few minutes earlier.',
+      'Worked out from the departure at the terminus plus the measured driving time. Be at the stop a few minutes early.',
     positionChecked:
       'This stop sits where buslugo.com puts it, cross-checked against OpenStreetMap.',
     stopMapRegion:

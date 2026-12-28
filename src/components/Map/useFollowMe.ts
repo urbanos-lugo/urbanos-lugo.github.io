@@ -165,6 +165,8 @@ export function useFollowMe(map: MapLibre | null, styled: number, colors: MapCol
 
   const start = useCallback(() => {
     if (!navigator.geolocation) return setError(t.map.geolocationUnavailable);
+    // Already listening: asked twice, the first watch was never let go, and its eight seconds ran out over a dot being followed.
+    if (unsubscribeRef.current) return;
     requestHeadingPermission();
     setIsLocating(true);
     setError(null);

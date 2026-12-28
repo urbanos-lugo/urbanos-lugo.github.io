@@ -518,7 +518,7 @@ export default function App() {
                       go({ ...screen, ride: true }, true);
                     })}
                     changes={noticeChanges}
-                    visible={activeTab === 'plan'}
+                    visible={activeTab === 'plan' && !companion.trip}
                     recent={recentRoutes}
                     used={used}
                     onOpenAlerts={openAlerts}

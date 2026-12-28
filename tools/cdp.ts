@@ -116,13 +116,20 @@ class Connection {
     this.handlers.set(key, [...(this.handlers.get(key) ?? []), handler]);
   }
 
-  once(event: string, sessionId: string, handler: Handler): void {
+  /** Answers with the way to stop waiting. */
+  once(event: string, sessionId: string, handler: Handler): () => void {
     const key = `${sessionId}:${event}`;
+    const off = () => void this.handlers.set(key, (this.handlers.get(key) ?? []).filter((h) => h !== wrapped));
     const wrapped: Handler = (p) => {
-      this.handlers.set(key, (this.handlers.get(key) ?? []).filter((h) => h !== wrapped));
+      off();
       handler(p);
     };
     this.on(event, wrapped, sessionId);
+    return off;
+  }
+
+  forget(sessionId: string): void {
+    for (const key of this.handlers.keys()) if (key.startsWith(`${sessionId}:`)) this.handlers.delete(key);
   }
 
   close(): void {
@@ -199,8 +206,11 @@ export class Session {
 
   once(event: string, timeout = 30_000): Promise<Params> {
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error(`timed out waiting for ${event}`)), timeout);
-      this.conn.once(event, this.sessionId, (params) => {
+      const timer = setTimeout(() => {
+        off();
+        reject(new Error(`timed out waiting for ${event}`));
+      }, timeout);
+      const off = this.conn.once(event, this.sessionId, (params) => {
         clearTimeout(timer);
         resolve(params);
       });
@@ -235,6 +245,7 @@ export class Session {
 
   /** Closing is a browser-level command, keyed by target: sent through the page's own session it was refused, silently, and every page a run opened stayed open. */
   close(): Promise<unknown> {
+    this.conn.forget(this.sessionId);
     return this.conn.send('Target.closeTarget', { targetId: this.targetId }).catch(() => undefined);
   }
 }

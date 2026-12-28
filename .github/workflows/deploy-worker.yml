@@ -1,8 +1,8 @@
 name: Deploy the API worker
 
-# The two endpoints a static host cannot serve: the operator's service notices and the
-# minutes their own page shows behind a pole's QR. Neither site sends a CORS header, so a
-# browser is refused and something with a server has to ask for it.
+# What a static host cannot serve: buslugo.com's service notices, the minutes the operator's
+# own page shows behind a pole's QR, and the feedback form. Neither site sends a CORS header, so
+# a browser is refused and something with a server has to ask for it.
 #
 # It only exists if somebody deploys it. Without it the site is exactly what it is today:
 # the notices come from the copy the hourly job commits, and the QR block does not appear.
@@ -68,10 +68,17 @@ jobs:
       - run: pnpm test
       - run: pnpm run worker:build
 
-      # wrangler.toml says what goes up: the bundle just built, as it is. wrangler is fetched
-      # here at an exact version rather than kept in the lockfile, where its runtime binary
-      # would be installed by every other job for this one step. It runs with the token, so
-      # it is a release more than two weeks old, moved on purpose.
+      # wrangler, from a lockfile of its own (worker/deploy) and not the app's, where its runtime
+      # binary would be installed by every other job for this one step. It runs with the token, so
+      # it is a release more than two weeks old, moved on purpose, and so is every package under
+      # it: run with `pnpm dlx`, those were whatever was newest that minute. Installed in a step
+      # of its own, which has no token to give away.
+      - name: Install the deploy tool
+        if: env.HAS_TOKEN == 'true'
+        working-directory: worker/deploy
+        run: pnpm install --frozen-lockfile
+
+      # wrangler.toml says what goes up: the bundle just built, as it is.
       #
       # The origin is derived from the repository owner, so a fork is not left answering for
       # this one; the commit is what /api/version reports. Both go in on every deploy, and
@@ -89,7 +96,7 @@ jobs:
           # Nothing about this deploy goes to Cloudflare's usage statistics.
           WRANGLER_SEND_METRICS: 'false'
         run: |
-          pnpm dlx wrangler@4.158.0 deploy \
+          ./worker/deploy/node_modules/.bin/wrangler deploy \
             --var "ALLOWED_ORIGIN:https://${GITHUB_REPOSITORY_OWNER}.github.io" \
             --var "DEPLOY_SHA:${GITHUB_SHA}" \
             --var "FEEDBACK_REPO:${FEEDBACK_REPO}"

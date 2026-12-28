@@ -187,10 +187,7 @@ export function StopLayer({ map, styled, stops, visibleLineIds, selectedStop, sh
   useEffect(() => {
     const selectedId = selectedStop?.id;
     // At a thinning zoom the selected stop is kept only when the data is made; selected afterwards, it may have no dot.
-    if (selectedId && !drawnRef.current.has(selectedId) && !rung.label && showStops) {
-      setThinnedIn((n) => n + 1);
-      return;
-    }
+    if (selectedId && !drawnRef.current.has(selectedId) && !rung.label && showStops) setThinnedIn((n) => n + 1);
     if (map?.getLayer('app-stop-selected')) map.setFilter('app-stop-selected', selectedFilter(selectedId));
   }, [selectedStop?.id]);
 

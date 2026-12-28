@@ -33,7 +33,7 @@ import { ChoiceChip, CloseButton, Disclosure, Notice, NoticeDisclosure, Segmente
 import { PlaceField, suggestionsFor, type Suggestion } from './planner/PlaceField';
 import { TripOptions } from './planner/TripOptions';
 import { Itinerary } from './planner/Itinerary';
-import { answers, correctionFor, formatKm, measuredWalkFor, rankMeasured, shiftClock, withMeasuredWalk, type Endpoints } from './planner/walkCorrection';
+import { answers, correctionFor, formatKm, measuredSteps, measuredWalkFor, rankMeasured, shiftClock, withMeasuredWalk, type Endpoints } from './planner/walkCorrection';
 // The map renderer loads with this screen, not with the app; the map is built once it is on screen.
 const RouteMap = later(() => import('./Map/RouteMap').then((m) => m.RouteMap));
 // Lugo behind the form on a phone and beside it from lg up, and the map a point is picked on; MapLibre is the same chunk as the trip's map.
@@ -261,7 +261,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
   }, [touched, answerShown, planOptions]);
 
   /** A clock for the one thing here that changes on its own: whether the first bus is within ten minutes. */
-  const now = useClock(30_000);
+  const now = useClock(visible ? 30_000 : null);
 
   // Every walked hop of every option on offer, not only the open one, so the four are compared like for like.
   const allWalkHops = useMemo(() => {
@@ -356,6 +356,8 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
   };
 
   const [questions, setQuestions] = useState(0);
+  /** The trip on screen, or being worked out: the form beside it may already say another. */
+  const [askedTrip, setAskedTrip] = useState<Trip | null>(null);
   /** The question being worked out, so the same one asked again is dropped and another replaces it. */
   const calculatingRef = useRef<string | null>(null);
   /** `fold`: the answer takes the focus and the screen; not for the answer's own «±15 min», pressed again and again under one finger. */
@@ -366,6 +368,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
     // page's thread (askPlanner.ts), so the page stays usable meanwhile and a changed question
     // replaces the one still running. The button says «Calculando» in a frame of its own first.
     calculatingRef.current = question;
+    setAskedTrip({ from: orig.trim(), to: dest.trim(), mode: time.mode, at: time.at });
     setCalculating(true);
     afterPaint(async () => {
       try {
@@ -449,8 +452,10 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
   useEffect(() => {
     if (shownFor.current === answerShown) return;
     shownFor.current = answerShown;
-    if (!calculatingRef.current) return;
+    // The answer's own arrival is no change of screen: it lands a moment after it is drawn, and a «+15 min» pressed in between was dropped.
+    if (!calculatingRef.current || (answerShown && answerShown === lastTrip.current)) return;
     calculatingRef.current = null;
+    setAskedTrip(lastTrip.current);
     setCalculating(false);
   }, [answerShown]);
 
@@ -499,15 +504,16 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
    * where that is yet, as with a recent route from there: no position is kept, and without one
    * the token resolves to nothing -- "no route".
    */
-  const submit = (time = { mode: timeMode, at: timeValue }, fold = true) => {
-    if ((originQuery === 'my_location' || destQuery === 'my_location') && !userLocation) withGps((coords) => calculate(originQuery, destQuery, coords, fold, time));
-    else calculate(originQuery, destQuery, userLocation, fold, time);
+  const submit = ({ from, to, ...time }: Trip = { from: originQuery, to: destQuery, mode: timeMode, at: timeValue || clockNow() }, fold = true) => {
+    // A clock field left empty is now's: with none, the trip was planned for midnight. Not while it is typed in, or a digit rubbed out jumped to another hour.
+    setTimeValue(time.at);
+    if ((from === 'my_location' || to === 'my_location') && !userLocation) withGps((coords) => calculate(from, to, coords, fold, time));
+    else calculate(from, to, userLocation, fold, time);
   };
   /** The answer's «−15 min» / «+15 min»: the time asked for moves, and the answer with it, without going back to the form. */
-  const shiftTime = (minutes: number) => {
-    const at = shiftClock(timeValue || clockNow(), minutes);
-    setTimeValue(at);
-    submit({ mode: timeMode, at }, false);
+  const shiftTime = (trip: Trip, minutes: number) => {
+    setTimeMode(trip.mode);
+    submit({ ...trip, at: shiftClock(trip.at || clockNow(), minutes) }, false);
   };
 
   /** The GPS origin and a point picked on the map are tokens, not names: shown as what they mean wherever a place is shown. */
@@ -653,8 +659,11 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
   /** A time asked for: the clock field drawn, then the phone's own picker opened on it, where the browser lets a page. */
   const chooseWhen = (mode: 'now' | 'depart' | 'arrive') => {
     if (mode === 'now') {
-      setTimeMode('now');
-      setTimeOpen(false);
+      flushSync(() => {
+        setTimeMode('now');
+        setTimeOpen(false);
+      });
+      document.getElementById('btn-plan-when')?.focus();
       return;
     }
     flushSync(() => setTimeMode(mode));
@@ -1065,12 +1074,12 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
         <div ref={answerRef} tabIndex={-1} className={`anim-rise space-y-4 lg:animate-none lg:col-span-7 lg:block ${folded ? '' : 'hidden'} ${city ? 'min-h-map-tablet-min' : ''}`}>
           {/* The time asked for, moved from the answer, which changes with it: before, it was back
               to the form, another time and «Calcular ruta» again. Over a trip found or none. */}
-          {planOptions !== null && timeMode !== 'now' && (
+          {planOptions !== null && askedTrip && askedTrip.mode !== 'now' && (
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
               <span aria-live="polite" className="flex flex-wrap items-baseline gap-x-2 text-label font-semibold text-ink-2">
                 <Clock className="h-3.5 w-3.5 shrink-0 self-center text-accent" aria-hidden="true" />
-                {timeMode === 'arrive' ? t.planner.arriveByLabel : t.planner.departAtLabel}
-                <span className="tnum text-body text-ink">{timeValue}</span>
+                {askedTrip.mode === 'arrive' ? t.planner.arriveByLabel : t.planner.departAtLabel}
+                <span className="tnum text-body text-ink">{askedTrip.at}</span>
                 {calculating && (
                   <span className="calc-dots" aria-hidden="true">
                     <span>.</span>
@@ -1081,7 +1090,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
               </span>
               <span className="flex gap-2">
                 {[-TIME_STEP_MIN, TIME_STEP_MIN].map((minutes) => (
-                  <button key={minutes} type="button" onClick={() => shiftTime(minutes)} className="btn btn-secondary btn-dense">
+                  <button key={minutes} type="button" onClick={() => shiftTime(askedTrip, minutes)} className="btn btn-secondary btn-dense">
                     {minutes < 0 ? '−' : '+'}
                     {Math.abs(minutes)} {t.common.min}
                   </button>
@@ -1305,7 +1314,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
 
               <div ref={stepsRef} className="scroll-mt-3">
                 <SectionLabel className="mb-2">{t.planner.stepByStepTitle}</SectionLabel>
-                <Itinerary segments={planResult.segments} onSelectStop={onSelectStop} onSelectLine={onSelectLine} />
+                <Itinerary segments={measuredSteps(planResult, endpoints, walkPaths)} onSelectStop={onSelectStop} onSelectLine={onSelectLine} />
               </div>
 
               {/* The question as a link, after the trip it answers: whoever opens it gets it asked again from their own clock. */}
@@ -1328,7 +1337,7 @@ export function RoutePlannerView({ onSelectStop, onSelectLine, destinationReques
             </div>
           ) : (
             <EmptyState icon={AlertCircle}>
-              <p className="text-body text-ink-2">{timeMode === 'arrive' ? t.planner.noArriveOption : t.planner.noRouteFound}</p>
+              <p className="text-body text-ink-2">{askedTrip?.mode === 'arrive' ? t.planner.noArriveOption : t.planner.noRouteFound}</p>
             </EmptyState>
           )}
         </div>

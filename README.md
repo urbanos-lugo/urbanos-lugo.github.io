@@ -1745,8 +1745,9 @@ crer `X-Forwarded-For`, e cada visitante ten o seu. Sen el non se lle cre a ning
 **Integración continua.** Permisos mínimos por traballo (o de construír só le a árbore;
 só o de despregar escribe en Pages) e `persist-credentials: false` no checkout, para que
 o token non quede en `.git/config` durante o resto do traballo. Cada acción vai fixada ao
-seu commit, coa versión ao lado, e o traballo que ten o token de despregue corre `wrangler`
-nunha versión exacta: unha etiqueta pódese mover a outro código despois de revisada.
+seu commit, coa versión ao lado: unha etiqueta pódese mover a outro código despois de revisada. O
+traballo que ten o token de despregue corre `wrangler` desde un ficheiro de versións seu
+(`worker/deploy/`), con todo o que leva debaixo fixado, e instálao nun paso sen o token.
 
 **Scripts de instalación.** Ningunha dependencia executa un `postinstall` —que é onde
 correría primeiro unha comprometida—, e `pnpm-workspace.yaml` declárao explícitamente en

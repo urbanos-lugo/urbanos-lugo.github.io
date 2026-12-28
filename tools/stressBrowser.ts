@@ -530,6 +530,8 @@ async function planner(browser: Browser): Promise<void> {
       return;
     }
     if (mode === 'Chegar antes') {
+      await page.evaluate(`document.getElementById('btn-plan-when').click()`);
+      await sleep(200);
       await tap(page, 'main button', mode);
       await sleep(400);
       await page.call(`(value) => { const input = document.querySelector('main input[type=time]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value); input.dispatchEvent(new Event('input', { bubbles: true })); }`, hhmm);

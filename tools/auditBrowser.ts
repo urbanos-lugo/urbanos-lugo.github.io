@@ -2614,6 +2614,149 @@ export async function followedMap(browser: Browser): Promise<Finding[]> {
 }
 
 /**
+ * The answer on a computer, with the form still beside it. The bar over it says the time it was
+ * asked for, and moves that one: with another time typed and not asked for yet, the old answer
+ * stood under it. Two presses of «+15 min» are half an hour: the first one's answer arriving
+ * dropped the second. A clock field emptied is now's, never midnight's. And a ride going on,
+ * behind which the planner is, has no map of the planner's built under it.
+ */
+export async function heldAnswer(browser: Browser): Promise<Finding[]> {
+  const where = 'ruta, a resposta ao carón do formulario';
+  const findings: Finding[] = [];
+  const say = (detail: string) => findings.push({ kind: 'flow', where, detail });
+  const { page } = await worker(browser);
+  const T = words(gl);
+  const run = <R>(body: string) => page.call<R>(`async function (T) {${REACH}${body}}`, T);
+  /** The clock in the answer's bar, and the hour the answer sets off at. */
+  const read = `const bar = [...document.querySelectorAll('main [aria-live=polite]')].find((n) => n.getClientRects().length && /\\d\\d:\\d\\d/.test(n.textContent));
+    const step = (sign) => all().find((b) => b.closest('main') && b.textContent.trim().startsWith(sign + '15'));
+    const settled = () => until(() => !document.querySelector('main [aria-busy="true"], main .calc-dots'), 12000);
+    const asked = () => { const b = [...document.querySelectorAll('main [aria-live=polite]')].find((n) => n.getClientRects().length && /\\d\\d:\\d\\d/.test(n.textContent)); return b ? b.textContent.match(/\\d\\d:\\d\\d/)[0] : ''; };`;
+  try {
+    await page.send('Emulation.setDeviceMetricsOverride', DESKTOP);
+    await page.goto(`${BASE}/ruta/#audit=${encodeURIComponent(JSON.stringify({ clock: DAY, stored: { 'urbanos-lugo-lang': 'gl' }, geo: 'none', at: LUGO_CENTER } satisfies Prepared))}`);
+    await page.waitFor(`document.getElementById('input-origin-query')`);
+    await sleep(600);
+    const got = await run<true | string>(`await openWhen(); if (!press(seeText(T.depart))) return 'no depart-at mode'; await pause(300);
+      const clock = document.querySelector('main input[type=time]'); if (!clock) return 'no clock field'; fill(clock, '12:00'); await pause(200);
+      ${planned} return true;`);
+    if (got !== true) return [{ kind: 'reach', where, detail: String(got) }];
+    const [first, typed, moved] = await run<string[]>(`${read} const first = asked(); fill(document.querySelector('main input[type=time]'), '18:00'); await pause(400); const typed = asked();
+      press(step('+')); await pause(300); await settled(); await pause(600); return [first, typed, asked()];`);
+    if (first !== '12:00') findings.push({ kind: 'reach', where, detail: `asked for 12:00, the answer's bar says «${first}»` });
+    if (typed !== '12:00') say(`18:00 typed and not asked for, the 12:00 answer says it is for ${typed}`);
+    if (moved !== '12:15') say(`«+15 min» on the 12:00 answer made it ${moved}`);
+    // Pressed again at several moments of the first one's answer arriving.
+    for (const gap of [0, 90, 160, 220]) {
+      const [before, after, link] = await run<string[]>(`${read} const before = asked(); press(step('+')); await pause(${gap}); press(step('+')); await pause(300); await settled(); await pause(700); return [before, asked(), decodeURIComponent(location.search + ' ' + JSON.stringify(history.state))];`);
+      const [h, m] = before.split(':').map(Number);
+      const due = `${String(Math.floor((h * 60 + m + 30) / 60)).padStart(2, '0')}:${String((m + 30) % 60).padStart(2, '0')}`;
+      if (after !== due) say(`two presses of «+15 min», ${gap} ms apart, took ${before} to ${after}`);
+      else if (!link.includes(due)) say(`the bar says ${due} and the answer is for another time: ${link.slice(0, 200)}`);
+    }
+    const emptied = await run<string[]>(`${read} fill(document.querySelector('main input[type=time]'), ''); await pause(200); press(seeText(T.calculate)); await pause(300); await settled(); await pause(500); return [asked(), document.querySelector('main input[type=time]').value];`);
+    if (emptied.some((at) => at !== '09:12')) say(`with the clock field emptied at 09:12, the trip is for ${emptied.join(' and the field says ') || 'no time at all'}`);
+
+    // The phone, and a ride: «Saír agora» gives the focus back, and the planner behind the ride builds nothing.
+    await page.goto('about:blank');
+    await page.send('Emulation.setDeviceMetricsOverride', PHONE);
+    await page.goto(`${BASE}/ruta/#audit=${encodeURIComponent(JSON.stringify({ clock: DAY, stored: { 'urbanos-lugo-lang': 'gl' }, geo: 'granted', at: LUGO_CENTER } satisfies Prepared))}`);
+    await page.waitFor(`document.getElementById('btn-plan-when')`);
+    await sleep(600);
+    const focus = await run<string>(`await openWhen(); press([...document.querySelectorAll('#plan-when button')][0]); await pause(400); return document.activeElement.id || document.activeElement.tagName;`);
+    if (focus !== 'btn-plan-when') say(`«Saír agora» left the focus on ${focus}`);
+    const riding = await run<true | string>(`${planned} if (!press(all().find((b) => b.textContent.trim() === T.start))) return 'no ride button'; await pause(1200); return true;`);
+    if (riding !== true) return [...findings, { kind: 'reach', where, detail: String(riding) }];
+    // The browser closed and opened again: only what the device keeps, and no answer under the ride.
+    const ride = await page.evaluate<string | null>(`localStorage.getItem('urbanos-lugo-trip')`);
+    await page.goto('about:blank');
+    await page.goto(`${BASE}/ruta/#audit=${encodeURIComponent(JSON.stringify({ clock: DAY, stored: { 'urbanos-lugo-lang': 'gl', 'urbanos-lugo-trip': ride ?? '' }, geo: 'granted', at: LUGO_CENTER } satisfies Prepared))}`);
+    await page.waitFor(`document.querySelector('.maplibregl-map[data-idle]')`, 20_000);
+    await sleep(3500);
+    const hidden = await page.evaluate<number>(`[...document.querySelectorAll('.maplibregl-map')].filter((m) => !m.getClientRects().length).length`);
+    if (hidden) say(`under a ride taken up again there is ${hidden} map nobody sees`);
+    return findings;
+  } finally {
+    await page.close();
+  }
+}
+
+/**
+ * The network map asked for things one after another. A line asked for from a stop's board is
+ * framed: the stop chosen before took the map to itself. The reader's position asked for twice
+ * keeps one watch, not two with one never let go. A name under a button is the button's to answer.
+ */
+export async function askedOfMap(browser: Browser): Promise<Finding[]> {
+  const where = 'mapa, pedido unha cousa tras outra';
+  const findings: Finding[] = [];
+  const say = (detail: string) => findings.push({ kind: 'flow', where, detail });
+  const { page } = await worker(browser);
+  const T = words(gl);
+  const until = (what: string, ms = 15000) => page.waitFor(what, ms).then(() => true, () => false);
+  const map = `[...document.querySelectorAll('.maplibregl-map')].find((m) => m.querySelector('canvas').getAttribute('aria-label') === ${JSON.stringify(gl.map.networkRegion)})`;
+  const open = (path: string, geo: Prepared['geo'] = 'none') =>
+    page.goto(`${BASE}${path}#audit=${encodeURIComponent(JSON.stringify({ clock: DAY, stored: { 'urbanos-lugo-lang': 'gl' }, geo, at: LUGO_CENTER } satisfies Prepared))}`);
+  try {
+    // The position comes when the check says, as inside a building: the second press lands while the first still waits.
+    await page.onNewDocument(`navigator.geolocation.watchPosition = (ok) => { window.__fix = () => ok({ coords: { latitude: ${LUGO_CENTER[0]}, longitude: ${LUGO_CENTER[1]}, accuracy: 10 }, timestamp: Date.now() }); return 1; }; navigator.geolocation.clearWatch = () => {};`);
+    await page.send('Emulation.setDeviceMetricsOverride', { ...DESKTOP, height: 900 });
+    /** From a line's page to the map: the view it opens on. */
+    const view = async () => {
+      await page.evaluate(`document.getElementById('btn-view-line-map').click()`);
+      await until(`(${map})?.dataset.idle`, 30000);
+      await sleep(1500);
+      return page.evaluate<string>(`(${map})?.dataset.view ?? ''`);
+    };
+    const onLine = `location.pathname.includes('/linhas/') && document.getElementById('btn-view-line-map')`;
+    // By way of an answer: its map brings the streets a line is framed by, which otherwise come after the network map and hide the fault.
+    await open('/ruta/');
+    await page.waitFor(`document.getElementById('input-origin-query')`);
+    await sleep(600);
+    const line = await page.call<string>(`async function (T, board, see) {${REACH}${planned}
+      await until(() => document.querySelector('main .maplibregl-map[data-idle]'), 15000);
+      const stop = all().find((b) => b.closest('main') && b.parentElement.textContent.trim().startsWith(board)); if (!stop) return 'no stop to open in the answer'; stop.click();
+      const badge = () => all().find((b) => b.closest('main') && (b.getAttribute('aria-label') || '').startsWith(see + ' '));
+      if (!(await until(badge))) return 'no line on the stop’s board'; const b = badge(); b.click(); return b.getAttribute('aria-label').slice(see.length + 1);}`, T, gl.planner.board, gl.arrivals.seeLine);
+    if (!(await until(onLine, 6000))) findings.push({ kind: 'reach', where, detail: `from a trip to a stop, a line and the map: ${line}` });
+    else {
+      const asked = await view();
+      const path = `/linhas/${BUS_LINES.find((l) => l.number === line)?.id}/`;
+      await page.goto('about:blank');
+      await open(path);
+      if (!(await until(onLine))) return [{ kind: 'reach', where, detail: `no page at ${path}` }];
+      const framed = await view();
+      const [a, b] = [framed, asked].map((v) => v.split(',').map(Number));
+      if (!(getDistanceMeters(a[1], a[0], b[1], b[0]) < 200) || Math.abs(a[2] - b[2]) > 0.3) say(`the ${line} asked for from a stop's board is not framed: the map is at ${asked}, and from the line's own page at ${framed}`);
+    }
+
+    await page.goto('about:blank');
+    await open('/mapa/');
+    if (!(await until(`(${map})?.dataset.idle`, 30000))) return [...findings, { kind: 'reach', where, detail: 'the network map never drew' }];
+    const nearby = `[...document.querySelectorAll('button[aria-pressed]')].find((b) => b.getClientRects().length && b.textContent.trim() === ${JSON.stringify(gl.map.nearbyFilter)})`;
+    if (!(await page.evaluate<boolean>(`(() => { const b = ${nearby}; b?.click(); return !!b; })()`))) return [...findings, { kind: 'reach', where, detail: 'no «nearby» beside the map' }];
+    await sleep(700);
+    await page.evaluate(`${nearby}?.click()`);
+    await sleep(700);
+    await page.evaluate(`window.__fix?.()`);
+    await sleep(9000);
+    const [following, refused] = await page.evaluate<boolean[]>(`[!!document.querySelector('.map-reader-dot'), document.querySelector('main').textContent.includes(${JSON.stringify(gl.map.locationDenied)})]`);
+    if (!following && !refused) findings.push({ kind: 'reach', where, detail: 'the reader was never put on the map' });
+    if (refused) say('asked for twice, the position came, and nine seconds later the map said it was refused');
+
+    // Every spot of the map, clicked on one of the boxes that lie over it, then on the map itself: the names are drawn, not elements.
+    const tapped = (on: string) => page.evaluate<boolean>(`(async () => { const m = ${map}, r = m.getBoundingClientRect(), el = m.querySelector('${on}');
+      const open = () => !!document.querySelector('.map-sheet-up');
+      for (let y = r.top + 90; y < r.bottom - 90; y += 14) { for (let x = r.left + 40; x < r.right - 40; x += 14) el.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: y })); await new Promise((d) => setTimeout(d)); if (open()) return true; }
+      return false; })()`);
+    if (await tapped('.maplibregl-control-container')) say('a click on what lies over a stop’s name opened the stop under it');
+    else if (!(await tapped('canvas.maplibregl-canvas'))) findings.push({ kind: 'reach', where, detail: 'no stop’s name on the map answered a click, so the one over it proves nothing' });
+    return findings;
+  } finally {
+    await page.close();
+  }
+}
+
+/**
  * The app with site data refused -- Chrome's "don't allow sites to save data", which some
  * readers turn on and some webviews ship with. Reading `window.localStorage` then throws,
  * and one read left outside a try blanked the whole page. A browser of its own, because the
@@ -2824,6 +2967,8 @@ if (process.argv[1] && /auditBrowser\.ts$/.test(process.argv[1])) {
       await sequence('motion: a list thrown to its end, a button pressed, and neither with less motion', () => handAnswers(browser));
       await sequence('map: left as it was behind another tab', () => hiddenMapKept(browser));
       await sequence('map: beside the planner’s form, with a mouse', () => cityMap(browser));
+      await sequence('the planner’s answer, beside a form that goes on changing', () => heldAnswer(browser));
+      await sequence('map: the line asked for after a stop, the reader asked for twice, and a control over a name', () => askedOfMap(browser));
       await sequence('map: there on a second visit', () => mapOnReturn(browser));
       await sequence('map: drawn whole, from this site alone', () => ownMap(browser));
       await sequence('map: its shaders linked aside, and drawn whole', () => ownMap(browser, true));

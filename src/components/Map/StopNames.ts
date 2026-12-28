@@ -221,7 +221,8 @@ export function stopNamesLayer(map: MapLibre, options: StopNamesOptions): StopNa
   let down: { x: number; y: number } | null = null;
   const onDown = (e: PointerEvent) => (down = { x: e.clientX, y: e.clientY });
   const onClick = (e: MouseEvent) => {
-    if (!options.onTap || (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > TAP_SLOP_PX)) return;
+    // On the map itself: a bus, a popup or a zoom button over a name has its own answer.
+    if (!options.onTap || e.target !== map.getCanvas() || (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > TAP_SLOP_PX)) return;
     const box = map.getContainer().getBoundingClientRect();
     const stop = nameAt(written, e.clientX - box.left, e.clientY - box.top, REACH_PX);
     if (!stop) return;

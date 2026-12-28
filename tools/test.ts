@@ -55,7 +55,7 @@ import { badgeHtml } from '../src/components/Map/popupHtml';
 import { STORAGE_KEYS, readJson, readString, writeJson, writeString } from '../src/utils/storage';
 import { HULA, LANG_PREFIX, PATHS, SLUGS, isCrawler, lineSlug, parsePath, pathFor, pickLang } from '../src/routes';
 import { fetchWalkingPath, hopFromOrigin, walkHopKey, walkHopsOf, type WalkPaths } from '../src/services/walkingPath';
-import { correctionFor, rankMeasured, withMeasuredWalk } from '../src/components/planner/walkCorrection';
+import { correctionFor, measuredSteps, rankMeasured, withMeasuredWalk } from '../src/components/planner/walkCorrection';
 import { projectOnto, routeOnFoot } from '../src/utils/walkRouter';
 import { AROUND_LUGO, TILE_ZOOMS, accuracyCircle, headingFromOrientation, metresBetween, turnToward } from '../src/utils/geo';
 import { giveWay, nameAt, nameBox, namedAt, placeNames, placeOn, sideOf } from '../src/components/Map/nameLayout';
@@ -164,6 +164,8 @@ ok('regex metacharacters in a query do not throw', () => {
 });
 
 ok('accents and abbreviations still match', () => {
+  // The council writes «Rolda da Muralla» and the operator «Rda.» and «Ronda»: asked for in Galician, nothing was found.
+  for (const stop of BUS_STOPS.filter((b) => /^Rda\. Muralla/.test(b.name))) assert(calculateRelevanceScore(stop.name, stop.code ?? '', stop.id, 'Rolda da Muralla', '') > 0, `«Rolda da Muralla» does not find ${stop.name}`);
   assert(normalizeText('Rúa Muralla') === 'rua muralla');
   assert(calculateRelevanceScore('Avda. Coruña 102', '515', 's22', 'coruna', '') > 0);
   assert(calculateRelevanceScore('Rda. Muralla 56 (Sindicatos)', '101', 's19', 'ronda muralla', '') > 0);
@@ -2292,8 +2294,8 @@ ok('an operator notice becomes changes the app uses: stops closed and moved, lin
   // the 1.2 and the 1.4 did not call at.
   const changes = readNoticeChanges([SAN_FROILAN], new Date(2026, 9, 1));
   assert(changes, 'a notice with three lines of changes read as none');
-  assert(changes.days.join(' ') === '2026-10-03 2026-10-04 2026-10-05 2026-10-09 2026-10-10 2026-10-11 2026-10-12', `the notice's days came out as ${changes.days.join(' ')}`);
   const line = (n: string) => changes.lines.find((c) => c.line === n);
+  for (const { days } of [...changes.lines, ...changes.general]) assert(days.join(' ') === '2026-10-03 2026-10-04 2026-10-05 2026-10-09 2026-10-10 2026-10-11 2026-10-12', `the notice's days came out as ${days.join(' ')}`);
   assert(line('1.2')?.until?.time === '03:07' && line('1.2')?.until?.to === 'Sindicatos', 'the 1.2 lost its 03:07 to Sindicatos');
   assert(
     line('1.2')?.closed[0]?.stopId === 's15' && line('1.2')?.closed[0]?.instead === 'Celso Emilio Ferreiro esquina Avda. Ramón Ferreiro',
@@ -2331,7 +2333,7 @@ ok('an operator notice becomes changes the app uses: stops closed and moved, lin
     stop.lines
       .map((id) => BUS_LINES.find((l) => l.id === id)!)
       .filter((l) => l.directions.every((d) => !d.stops.includes(stop.id) || d.stops.indexOf(stop.id) === d.stops.length - 1))
-      .map((l) => ({ stop, change: { line: l.number, until: { time: '03:00' }, closed: [], moved: [] } })),
+      .map((l) => ({ stop, change: { line: l.number, days: [], until: { time: '03:00' }, closed: [], moved: [] } })),
   );
   assert(onlyEnds.length > 0, 'no line only ends its run anywhere, so the next line checks nothing');
   for (const { stop, change } of onlyEnds) assert(!pastTimetable(change, stop.id, new Date(2026, 9, 10, 13, 0)), `the ${change.line} ran past its timetable at ${stop.name}, where it only ends its run`);
@@ -2418,6 +2420,25 @@ ok('a notice that closes stops in a list closes each one it names clearly, and n
   assert(skips && BUS_LINES.filter((l) => l.number === '12').every((l) => skips(l.id, montevideo.id)) && !skips('7', montevideo.id), 'the planner was not kept off the 12 at Montevideo');
 });
 
+ok('two notices up at once each hold on their own days, and a line in both keeps what each says', () => {
+  // The days of all of them were put together: with San Froilán's seven up beside works that name
+  // no day, the 12 went back to its three closed stops on every day the festival did not name.
+  const both = readNoticeChanges([SAN_FROILAN, { ...OBRAS_NOV_2026, id: 'nav-notice-2' }], new Date(2026, 9, 1));
+  const lines = (at: Date) => (changesNow(both, at)?.lines ?? []).map((c) => c.line).join(' ');
+  assert(lines(new Date(2026, 9, 8, 12, 0)) === '7 12', `on a day the festival does not name, the works change ${lines(new Date(2026, 9, 8, 12, 0)) || 'nothing'}`);
+  assert(lines(new Date(2026, 9, 10, 12, 0)) === '1.2 7 10 12 13', `on a festival day the two notices change ${lines(new Date(2026, 9, 10, 12, 0))}`);
+  assert(changesNow(both, new Date(2026, 9, 8, 12, 0))?.general.length === 0 && changesNow(both, new Date(2026, 9, 10, 12, 0))?.general.length === 2, 'the festival\'s cuts were told on a day it does not name');
+  // The same line in both: the first notice's hours and the second's closed stop, in one.
+  const until = { ...OBRAS_NOV_2026, sections: [{ heading: 'Línea 12', lines: ['12'], paragraphs: ['Prolongación del recorrido hasta las 01:00'] }] };
+  const twelve = changesNow(readNoticeChanges([until, OBRAS_NOV_2026], new Date(2026, 10, 1)), new Date(2026, 10, 18, 10, 0))?.lines.filter((c) => c.line === '12');
+  assert(twelve?.length === 1 && twelve[0].until?.time === '01:00' && twelve[0].closed.length === 2, `the 12 under two notices came out as ${JSON.stringify(twelve)}`);
+
+  // The year a notice says is the year it is for: last October's, still up in September, was read as this October's.
+  const dated = (words: string) => ({ ...SAN_FROILAN, title: 'Aviso', description: `Servicio especial ${words}` });
+  assert(noticeOver(dated('los días 3 y 4 de octubre de 2026'), new Date(2027, 8, 20, 12, 0)), 'a notice for October 2026 was still to come in September 2027');
+  assert(!noticeOver(dated('los días 31 de diciembre de 2026 y 1 de enero de 2027'), new Date(2027, 0, 1, 12, 0)), 'a notice over New Year, with both its years, was over on its last day');
+});
+
 ok('a dropped stretch closes its first end and the stops before the road it names, nothing past it', () => {
   // The same rule as the 7's, read where it reaches further. On the 7's outward way Bolaño
   // Ribadeneira 1, Rda. Muralla 95 and 118, then Obras Públicas: a stretch to «Obras Públicas»
@@ -2463,6 +2484,13 @@ ok('the planner never boards or leaves a line at a stop the notice closes', () =
   assert(asked(new Date(2026, 9, 13, 1, 0), '07:10', 0).seen === 'true false', 'a trip the morning after the festival was planned with the festival night closed');
   assert(asked(new Date(2026, 9, 8, 23, 50), '07:00', 1).seen === 'false true', 'the first bus of a festival day was planned with the stop open');
   assert(asked(new Date(2026, 9, 10, 10, 0), '10:15', 0).seen === 'true', 'a trip on the night it is asked was planned twice');
+  // Past the last bus the walk leads, tonight's, and the first bus under it is tomorrow's: it is the bus the notice is about.
+  const walkFirst: boolean[] = [];
+  underNotice(changes, new Date(2026, 9, 8, 23, 50), (skipsStop) => {
+    walkFirst.push(!!skipsStop?.('1.2', 's15'));
+    return [{ departureTime: '23:50', daysAhead: 0, segments: [{ type: 'walk' }] }, { departureTime: '07:00', daysAhead: 1, segments: [{ type: 'walk' }, { type: 'bus' }] }];
+  });
+  assert(walkFirst.join(' ') === 'false true', 'with the walk first, the first bus of a festival day was planned with the stop open');
   assert(setsOff({ departureTime: '00:10', daysAhead: 0 }, new Date(2026, 9, 10, 23, 50)).getDate() === 11, 'a departure past midnight was read as the morning of the day asked');
 });
 
@@ -4252,6 +4280,8 @@ ok('the board at another time reads the day whose timetable was asked for, a hol
   // Friday 14 August: Saturday 15 is a holiday, which runs Sunday's, and the next Saturday's is the 22nd.
   const eve = new Date(2026, 7, 14, 22, 0);
   assert(daysUntilKind(eve, 'domingo') === 1, 'a holiday Saturday does not run the Sunday timetable');
+  // Christmas 2027 and New Year's Day 2028 are both Saturdays: from the 19th the next one is twenty days off, once the holidays of 2028 are in.
+  if ((HOLIDAY_YEARS as readonly string[]).includes('2028')) assert(daysUntilKind(new Date(2027, 11, 19, 12, 0), 'sabado') === 20, 'the next Saturday timetable was looked for no further than two weeks');
   assert(daysUntilKind(eve, 'sabado') === 8, `the next Saturday timetable after a holiday Saturday is ${daysUntilKind(eve, 'sabado')} days off, not 8`);
 });
 
@@ -5363,6 +5393,30 @@ await okAsync('asked to be there by a time, the first answer is in time on the w
   assert(!withMeasuredWalk(twoBuses, between(13)).reachable, 'a change that takes longer than there is is offered');
 });
 
+await okAsync('the steps of an answer add up to its heading once the walks are measured', async () => {
+  // The heading said "18 min · 1,3 km" and the step under it 14 min and 980 m: the straight line's.
+  const ends = (from: string, to: string) => ({ origin: { ...resolveLocationQuery(from)!, name: from }, destination: { ...resolveLocationQuery(to)!, name: to } });
+  let moved = 0;
+  for (const [from, to, arriveBy] of [['Praza Bretaña', 'Benigno Rivera (H. Ferreiro)'], ['Avenida de Magoi', 'Rúa da Raiña'], ['Intercentros Campus Universitario USC', 'Avenida de Magoi', 14 * 60], ['Fonte dos Ranchos', 'Hospital Lucus Augusti (HULA)']] as const) {
+    const at = ends(from, to);
+    for (const plan of planTrips(from, to, { now: new Date(2026, 9, 14, 12, 10), ...(arriveBy && { arriveBy }) }).slice(0, 4)) {
+      const paths: WalkPaths = {};
+      for (const [a, b] of walkHopsOf(plan, at.origin, at.destination)) paths[walkHopKey(a, b)] = await routeOnFoot(a, b);
+      const steps = measuredSteps(plan, at, paths);
+      const shown = withMeasuredWalk(plan, correctionFor(plan, at, paths));
+      const walks = steps.filter((s) => s.type === 'walk');
+      const said = JSON.stringify([shown.departure, shown.arrival, steps.map((s) => [s.type, s.departureTime, s.arrivalTime, s.durationMinutes, s.walkMeters])]);
+      if (steps[0].type === 'walk') assert(steps[0].departureTime === shown.departure, `${from} -> ${to}: the first step does not set off with the heading: ${said}`);
+      if (steps.at(-1)!.type === 'walk') assert(steps.at(-1)!.arrivalTime === shown.arrival, `${from} -> ${to}: the last step does not arrive with the heading: ${said}`);
+      for (const s of walks) assert((parseTimeToMinutes(s.arrivalTime!) - parseTimeToMinutes(s.departureTime!) + 1440) % 1440 === s.durationMinutes, `${from} -> ${to}: a walk's clocks are not its minutes: ${said}`);
+      assert(steps.every((s) => s.durationMinutes > 0), `${from} -> ${to}: a step of no minutes: ${said}`);
+      if (walks.some((s, i) => s.walkMeters !== plan.segments.filter((p) => p.type === 'walk')[i].walkMeters)) moved++;
+      assert.deepStrictEqual(measuredSteps(plan, at, {}), plan.segments, 'with no walk measured the steps are not the plan\'s own');
+    }
+  }
+  assert(moved > 4, `only ${moved} answers had a walk the router measured otherwise, so this checks little`);
+});
+
 ok('a time to be there by is held to across midnight', () => {
   // The arrival was compared by its clock, so a walk ending at 00:30 was before 23:50: asked at
   // 23:00 for 23:50, the one answer was to set off at 23:50. And a deadline just past midnight
@@ -6274,7 +6328,7 @@ ok('the line filters keep what runs today, what the timetable has on the road, w
   // A notice's own section names the 7; a change read out of one names the 12. The standing note on
   // the old town's terminus is no notice in force and names nothing here.
   const notice = { id: 'n', title: '', severity: 'warning' as const, linesAffected: [], date: '', description: '', active: true, sections: [{ heading: 'Línea 7', lines: ['7'], paragraphs: [] }] };
-  const changes = { days: [], lines: [{ line: '12', closed: [], moved: [] }], general: [] } as unknown as NoticeChanges;
+  const changes: NoticeChanges = { lines: [{ line: '12', days: [], closed: [], moved: [] }], general: [] };
   const named = lineFacts(BUS_LINES, new Date('2026-12-21T10:30:00'), [notice], changes, null);
   assert.deepEqual([...named.notices].sort(), ['12', '7'], 'lines a notice names');
   assert.equal(lineFacts(BUS_LINES, new Date('2026-12-21T10:30:00'), [], null, null).notices.size, 0, 'lines with a notice when none is in force');

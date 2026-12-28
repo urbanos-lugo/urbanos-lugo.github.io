@@ -105,7 +105,7 @@ const ABBREVIATIONS: [RegExp, string][] = [
   [/\bsta\b/g, 'santa'],
   [/\bsto\b/g, 'santo'],
   [/\bavda?\b|\bav\b/g, 'avenida'],
-  [/\brda\b/g, 'ronda'],
+  [/\brda\b|\brolda\b/g, 'ronda'],
   [/\bestda\b|\bctra\b|\bcarretera\b/g, 'estrada'],
   [/\bczda\b/g, 'calzada'],
   [/\bplz\b|\bpza\b|\bplaza\b/g, 'praza'],

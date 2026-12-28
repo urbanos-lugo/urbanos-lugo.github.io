@@ -27,11 +27,13 @@ let inFlight: Promise<void> | null = null;
 function loadRouteGeometry(): Promise<void> {
   if (loaded) return Promise.resolve();
   inFlight ??= import('./route-geometry.json')
-    .then((module) => applyRouteGeometry((module.default ?? module) as unknown as RouteGeometry))
-    // The app still works without it: lists, timetables and boards do not touch geometry.
+    .then((module) => {
+      applyRouteGeometry((module.default ?? module) as unknown as RouteGeometry);
+      loaded = true;
+    })
+    // The app still works without it: lists, timetables and boards do not touch geometry. The next map asks again.
     .catch((err) => console.error('Route geometry could not be loaded; maps will draw straight lines.', err))
     .finally(() => {
-      loaded = true;
       inFlight = null;
     });
   return inFlight;

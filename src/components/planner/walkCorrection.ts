@@ -1,4 +1,4 @@
-import type { RoutePlanResult } from '../../types';
+import type { RoutePlanResult, TripSegment } from '../../types';
 import { MINUTES_PER_DAY, formatMinutes, parseTimeToMinutes } from '../../utils/schedule';
 import { estimateWalk } from '../../utils/places';
 import { byRank } from '../../utils/planner';
@@ -126,6 +126,41 @@ export function measuredWalkFor(plan: RoutePlanResult | null, endpoints: Endpoin
   const found = hops.map(([a, b]) => walkPaths[walkHopKey(a, b)]).filter((w): w is WalkingPath => !!w);
   if (!found.length || found.length !== hops.length) return null;
   return { minutes: found.reduce((n, w) => n + w.minutes, 0), meters: found.reduce((n, w) => n + w.meters, 0) };
+}
+
+/**
+ * The plan's steps with every walk as the router measured it, on the clocks its heading prints:
+ * "18 min · 1,3 km" over a step that said 14 min and 980 m was two answers. The first walk is set
+ * off on sooner, as far as there is time to; a later one eats the wait after it. All or nothing,
+ * as the heading's own figures.
+ */
+export function measuredSteps(plan: RoutePlanResult, endpoints: Endpoints, walkPaths: WalkPaths): TripSegment[] {
+  const { origin, destination } = endpoints;
+  const hops = walkHopsOf(plan, origin, destination);
+  if (!origin || !destination || hops.some(([a, b]) => !walkPaths[walkHopKey(a, b)])) return plan.segments;
+  const steps: TripSegment[] = [];
+  let at: { lat: number; lng: number } = origin;
+  let late = 0;
+  plan.segments.forEach((seg, i) => {
+    if (seg.type === 'bus') {
+      at = seg.toStop ?? at;
+      late = 0;
+      return void steps.push(seg);
+    }
+    if (seg.type === 'wait') {
+      if (seg.durationMinutes > late) steps.push(late ? { ...seg, departureTime: seg.departureTime && shiftClock(seg.departureTime, late), durationMinutes: seg.durationMinutes - late } : seg);
+      return;
+    }
+    const next = plan.segments.slice(i).find((s) => s.type === 'bus');
+    const to = next?.fromStop ?? destination;
+    const path = walkPaths[walkHopKey([at.lat, at.lng], [to.lat, to.lng])];
+    if (!path) return void steps.push(seg);
+    const longer = path.minutes - seg.durationMinutes;
+    const sooner = i === 0 && (next || plan.arriveBy !== undefined) ? Math.min(longer, plan.slackMinutes) : 0;
+    late = longer - sooner;
+    steps.push({ ...seg, durationMinutes: path.minutes, walkMeters: path.meters, departureTime: seg.departureTime && shiftClock(seg.departureTime, -sooner), arrivalTime: seg.arrivalTime && shiftClock(seg.arrivalTime, late) });
+  });
+  return steps;
 }
 
 /** "0,5 km" — the way a distance is printed on this screen. */

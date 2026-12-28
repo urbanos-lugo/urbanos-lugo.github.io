@@ -87,7 +87,8 @@ install script: `pnpm-workspace.yaml` rules on the one that has one (esbuild, re
 and a new one stops the install until somebody decides. Every workflow installs with
 `--frozen-lockfile`, and both deploys run the type check and the test suite before they
 build anything. Every action is pinned to a commit, with its version beside it, and the
-job that holds the deploy token runs an exact `wrangler`, in the `cloudflare` environment.
+job that holds the deploy token runs a `wrangler` locked with everything under it
+(`worker/deploy/`), installed in a step without the token, in the `cloudflare` environment.
 That is where the token belongs, and Settings → Environments lets only `main` deploy from it. `pnpm run check:policy` fails if any of that comes loose
 in the workflows.
 
