@@ -30,7 +30,7 @@ o hospital— e dá o traxecto: canto camiñas, que liña colles, onde baixas e 
 chegas.
 
 **Queres ver por onde pasan.** O mapa amosa as 24 liñas cos seus percorridos reais polas
-rúas, as 417 paradas, e a túa posición se lla dás.
+rúas, as 427 paradas, e a túa posición se lla dás.
 
 **Vaste baixar nunha parada que non coñeces.** Pon unha alarma e o móbil avísate cando
 estás preto, para non ir mirando pola ventá.
@@ -76,7 +76,7 @@ querías consultar o bus, o enlace está arriba.
 | **Que é** | Unha aplicación web progresiva que le os cadros horarios publicados do bus urbano de Lugo e calcula no navegador chegadas, traxectos e onde debería ir cada bus. Ningunha hora é unha medición, e cada unha di se é a publicada ou unha estimada. |
 | **Arquitectura** | Sitio estático en GitHub Pages: todo o cálculo ocorre no cliente, sobre JSON xerados no build. Só dúas cousas precisan servidor, polo CORS —os avisos de buslugo.com e os minutos detrás do QR dun poste—, e sírveas un worker en Cloudflare Workers ou o `server.ts` de Express. |
 | **Pila** | React 19, Vite 8, Tailwind 4, MapLibre GL e TypeScript estrito; pnpm e Node 22 ou superior. |
-| **Datos** | 24 liñas, 48 sentidos, 417 paradas (271 co código no poste) e 436 km de rede, xerados desde buslugo.com, OpenStreetMap e OSRM por un pipeline reproducible, coas fontes gardadas como instantáneas. |
+| **Datos** | 24 liñas, 48 sentidos, 427 paradas (275 co código no poste) e 436 km de rede, xerados desde buslugo.com, OpenStreetMap e OSRM por un pipeline reproducible, coas fontes gardadas como instantáneas. |
 | **Sen conexión** | Service Worker. Os horarios, a rede peonil de Lugo (21.175 cruces, con altitude) e o enrutador A\* van dentro: un traxecto calcúlase no teléfono, sen rede e sen terceiros. |
 | **Calidade** | Cinco portas en cada push —tipos, a suite de comprobacións, a política do repositorio, varreduras sobre o dataset enteiro e o build— e unha auditoría WCAG 2.2 A e AA nun navegador real, estado por estado e tarefa por tarefa co dedo. `main` só acepta un commit coa CI verde. |
 | **Idiomas** | Galego, castelán e inglés, cun enderezo por idioma. |
@@ -137,7 +137,7 @@ ao espertar o teléfono, e un bus que marcha sube todas as filas: os botóns da 
 chegaban baixo o dedo que ía tocar a de enriba. Mentres hai un dedo no taboleiro, a
 lectura agarda a que se levante, ata un refresco.
 
-Nas paradas que non son punto horario publicado —392 das 417— todas as horas son
+Nas paradas que non son punto horario publicado —402 das 427— todas as horas son
 estimadas, e o taboleiro explica por que en lugar de deixalo a interpretación.
 
 **As accións levan o seu nome á vista.** Gardar, Mapa, Como chegar, Avisarme e Compartir:
@@ -319,7 +319,7 @@ seu globo e pecha a folla que houbese: **unha cousa aberta de cada vez**.
 
 Desde a folla dunha parada podes deixar no mapa **só as liñas que pasan por aí** — as
 que paran nese poste e as que pasan a menos de 400 m a pé. A pregunta é da parada, así
-que se fai desde a parada. Redúcelle a lista a algo máis pequeno nas 417
+que se fai desde a parada. Redúcelle a lista a algo máis pequeno nas 427
 paradas: catro liñas das 24 en As Termas, unha en Nadela, dezaoito en Rda. Muralla 56,
 que é o máis concorrido que hai en Lugo.
 
@@ -358,7 +358,7 @@ vista, o mapa non le o GPS nin o compás.
 **Os nomes das paradas non se pisan.** Desde o zoom 15 escríbense á dereita do punto, á
 esquerda, enriba ou debaixo, onde non tapen outro nome, outra parada nin a túa posición; o
 que non colle non se escribe. **No mapa da rede, ao 15 só levan nome as paradas de tres
-liñas ou máis**, 154 das 417; as outras 263 quedan en punto ata o 16, e ningún nome as tapa.
+liñas ou máis**, 154 das 427; as outras 273 quedan en punto ata o 16, e ningún nome as tapa.
 Cun nome en cada parada, nos corredores os nomes tapaban todo o demais. Cunha liña escollida
 van todas desde o 15. Van a 12 px e peso 500, na segunda tinta da app: 7,7:1 sobre o seu
 halo de noite e 11,1:1 de día. E **tocar un nome é tocar a súa
@@ -390,7 +390,7 @@ lista cada unha coa distancia á súa parada máis próxima.
 As paradas son unha capa do estilo, debuxada na GPU, e non todas á vez: afastado gañan o
 sitio as máis servidas, e ningunha se pinta a menos de 24 px doutra que xa está, así que a
 vista de cidade é un reparto uniforme que se enche ao achegarse; cunha liña escollida
-están todas as súas, e desde o zoom 15 as 417, cos nomes pintados nun lenzo propio en lugar de 417 nodos
+están todas as súas, e desde o zoom 15 as 427, cos nomes pintados nun lenzo propio en lugar de 427 nodos
 DOM. As capas fanse unha vez por estilo e despois só cambian os seus datos.
 
 Os vehículos que se ven proveñen do cadro horario: unha expedición que xa saíu e aínda
@@ -487,7 +487,7 @@ abreviaturas desfeitas, e un lugar con nome repetido en varias parroquias leva a
 «A Estrada (Coeo)». Os portais son un ficheiro á parte, 128 KB en gzip, que se pide só
 cando unha busca nomea unha rúa e un número; despois queda no móbil, como o resto, para
 cando non hai rede. Ruta resólveo na páxina e pásallo ao seu worker, que non garda outra
-copia. Das 417 paradas, a metade ten un portal a menos de 19 m.
+copia. Das 427 paradas, a metade ten un portal a uns 19 m ou menos.
 
 **O que xa usaches, primeiro.** No buscador e nos campos de Ruta, o que casa co
 escrito e xa usaches sobe ao principio, co reloxo de «Vistas hai pouco» e «No teu historial»
@@ -922,9 +922,8 @@ Non hai datos escritos a man. `stops.json` e `lines.json` xéranse a partir de:
    cadro horario non fixa. Segue sendo o trazado de reserva onde OSM non chega.
 
 4. **OpenStreetMap** — cartografía base do mapa e, vía Overpass, os equipamentos
-   levantados en cada poste (marquesiña, banco). O operador non publica eses datos; 399
-   das 417 paradas están emparelladas cun poste de OSM —398 a menos de 45 m e unha polo
-   nome— e o que ninguén levantou queda como `null`, non como "non".
+   levantados en cada poste (marquesiña, banco). O operador non publica eses datos; 408
+   das 427 paradas están emparelladas cun poste de OSM a menos de 45 m, e o que ninguén levantou queda como `null`, non como "non".
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/datos-dark.png">
@@ -954,7 +953,7 @@ implica o trazado si — e acurta o itinerario drasticamente — repárase a ord
 log. Hoxe: **45 sentidos co itinerario topografiado, 3 con OSRM**, e o 99% do que se
 debuxa cae sobre o itinerario de OSM.
 
-Efecto medido: os tramos cun desvío viario superior a 4x son **2 de 1136**.
+Efecto medido: os tramos cun desvío viario superior a 4x son **3 de 1147**.
 
 **O que isto non resolve.** Unha relación de OSM di por onde vai o bus; as etiquetas de
 acceso das rúas son outro levantamento distinto, e nese remate do casco histórico
@@ -1025,8 +1024,8 @@ para que calquera enlace QR antigo siga resolvendo.
 | :--- | ---: |
 | Liñas | 24 |
 | Sentidos | 48 |
-| Paradas (postes físicos) | 417 |
-| Paradas cun código QR no poste | 271 |
+| Paradas (postes físicos) | 427 |
+| Paradas cun código QR no poste | 275 |
 | Sentidos co itinerario topografiado en OSM | 45 / 48 |
 | Sentidos debuxados coa ruta dun coche | 3 / 48 |
 | Liñas con horario oficial | 24 / 24 |
@@ -1377,8 +1376,8 @@ impresa no cadro. Dúas cousas farían que se sobre-anunciase:
   lese como o extremo do percorrido, que é onde o bus dá a volta. O nome do poste é outro, así
   que a hora úsase para situar o bus pero leva `~`.
 
-Cobertura real hoxe (`pnpm validate:times`): **614 paradas** teñen a súa hora suxeita
-por horas do cadro a ambos os lados, e **570** quedan fóra delas e dependen do modelo de
+Cobertura real hoxe (`pnpm validate:times`): **619 paradas** teñen a súa hora suxeita
+por horas do cadro a ambos os lados, e **576** quedan fóra delas e dependen do modelo de
 estrada. Nos 34 tramos que se poden contrastar, o erro do modelo fronte ao impreso ten mediana
 de 1,0 min, chega a 9,4 min no peor caso lento e a −8,6 no peor rápido, e só o 29% cae dentro de
 dous minutos. Por iso o `~` non é decorativo.
@@ -2339,7 +2338,7 @@ perdeu o bus.
 
 Cada unha naceu dun fallo real, e o comentario de arriba di cal. Que dous postes non
 compartan punto; que a rede siga tendo
-417 paradas, 24 liñas e 271 postes cun código impreso; que un nome que o operador
+427 paradas, 24 liñas e 275 postes cun código impreso; que un nome que o operador
 aínda imprime siga sendo buscable despois de fusionar; que un trazado feito coa ruta
 dun coche o diga; e que ningún traxecto propoña coller o bus para unha soa parada.
 
@@ -2384,21 +2383,21 @@ poste contra a súa propia páxina de parada en buslugo.com, a fusión de identi
 itinerario de cada sentido, o nome, as liñas que anuncia cada parada e o cadro horario.
 Con `--fresh-stops` volve ler tamén as 1.187 páxinas de parada (~20 min).
 
-Estado a 20/08/2026, contra buslugo.com no mesmo día:
+Estado a 28/12/2026, coas páxinas das liñas lidas ese día e as das paradas, do disco:
 
 | Comprobación | Resultado |
 | :--- | :--- |
-| Posición fronte á páxina de cada parada | 1186 ids, desvío p50 **0 m**, p99 4 m, peor 37 m |
-| Postes que funden varios ids | 251, dispersión máxima **50 m** |
+| Posición fronte á páxina de cada parada | 1182 ids, desvío p50 **0 m**, p99 8 m, peor 37 m; fóra as dúas que van onde di OSM |
+| Postes que funden varios ids | 252, dispersión máxima **50 m** |
 | Itinerarios (que paradas) | **0 diferenzas** |
 | Itinerarios (en que orde) | **47/48** idénticos; 1 sentido con 3 paradas movidas |
 | Cadros horarios | **24/24** coinciden |
-| Liñas que anuncia cada parada | **417/417** |
-| Nomes | **417/417** usan un nome que o operador imprime |
-| Fronte ás paradas levantadas en OSM | 413/417 a menos de 120 m (mediana **7 m**) |
+| Liñas que anuncia cada parada | **427/427** |
+| Nomes | **427/427** usan un nome que o operador imprime |
+| Fronte ás paradas levantadas en OSM | 423/427 a menos de 120 m (mediana **7 m**) |
 
 As 4 restantes son postes rurais que ninguén cartografou en OSM; a peor, `A Brea`, está a
-**0 m** da coordenada que publica o propio operador. E hai 8 postes que o operador nomea
+**0 m** da coordenada que publica o propio operador. E hai 10 postes que o operador nomea
 de dous xeitos entre os seus propios ids (`A Tolda (UNED)` / `(Gasolinera)`): amósase o
 maioritario.
 
@@ -2629,18 +2628,19 @@ artefacto, para que unha regresión non dependa de que alguén se lembre.
 - **Non hai posición GPS real da flota.** Non existe fonte pública. Os vehículos que
   amosa o mapa son as expedicións do cadro horario situadas sobre o trazado: onde
   *debería* estar o bus, non onde está. A aplicación nunca di "en tempo real".
-- **2 tramos de 1136 (0,2%)** teñen un desvío viario superior a 4x fronte á liña recta,
+- **3 tramos de 1147 (0,3%)** teñen un desvío viario superior a 4x fronte á liña recta,
   é dicir: o camiño por rúa entre dúas paradas consecutivas é máis de catro veces a
   distancia en liña recta. Adoita significar que o itinerario lista os dous postes
   opostos da mesma rúa dentro do mesmo sentido (o bus tería que dar a volta), ou que
   hai sentidos únicos no casco histórico. `pnpm data:audit` lístaos un a un.
-- **12 paradas sen coordenadas** na fonte quedan fóra do conxunto de datos.
-- **As coordenadas son as do operador, agás dúas**, que caían onde non hai poste:
+- **As coordenadas son as do operador, agás doce.** Dúas caían onde non hai poste:
   «Estda. Nova Santiago (Monte Segade)», cun pin a cinco metros da parada anterior da súa
   liña e a 1,1 km do poste do mesmo nome, e «Rúa Industria (Aula 9)», a 43 m do poste que
   se ve na rúa. As dúas toman a posición de OpenStreetMap e lévano escrito
   (`positionSource: "osm"`); os outros pares que o operador publica a menos de 30 m quedan
-  como están, e `pnpm data:build` di cales son. Un check garda que sexan esas dúas.
+  como están, e `pnpm data:build` di cales son. As outras dez o operador lístaas sen
+  coordenadas: catro da 13 en Rúa Venancio Senra e seis da 11 de volta de Calde. Van onde as ten
+  OpenStreetMap, co mesmo nome e no percorrido da mesma liña. Un check garda que sexan esas doce.
 - **Os festivos corren como domingos, e caducan cada ano.** Un festivo entre semana corre
   co cadro de domingos e festivos, que é o que imprime o operador. Os días van en
   `src/data/festivos.json`, por ano e coa súa fonte no DOG —o calendario laboral galego e
@@ -2747,7 +2747,7 @@ operativo.
 
 Quen agarda en Sindicatos tamén pode coller un autocar da Xunta desde a mesma beirarrúa,
 e hoxe iso obriga a abrir a web do operador. **É factible**: comprobado que 129 das 417
-paradas urbanas teñen unha interurbana a menos de 150 m, con emparellamentos claros
+paradas urbanas que había entón teñen unha interurbana a menos de 150 m, con emparellamentos claros
 (`Rda. Muralla 56 (Sindicatos)` ↔ `Ronda da Muralla 56 (sindicatos)`). Tamén aparecen
 ALSA e Renfe, nas estacións.
 
@@ -2820,7 +2820,7 @@ O que depende de nós para os buscadores está feito: título, descrición e can
 pestana e idioma, pestanas como ligazóns, `og:image`, datos estruturados, `robots.txt` e
 sitemap na raíz do dominio, o sitio dado de alta en Search Console e en Bing, e desde a
 1.7.10 cada liña co seu enderezo, nos tres idiomas. O paso seguinte sería o mesmo para as
-417 paradas, e espera ao export de decembro: antes hai que ver se as páxinas de liña se indexan e
+427 paradas, e espera ao export de decembro: antes hai que ver se as páxinas de liña se indexan e
 levan as buscas polo número. Hoxe, ademais, un rastrexador non chegaría ás paradas: na
 páxina dunha liña non son ligazóns. Nada diso cambia as regras: ningún título prometerá
 tempo real, e «non oficial» vai na descrición.

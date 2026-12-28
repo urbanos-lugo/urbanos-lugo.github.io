@@ -222,7 +222,7 @@ function buildLeg(lang: Lang, candidateLineIds: string[], fromStop: BusStop, toS
   return { arrivalMinutes: arriveTime, arrivalPrecision, segments, totalWaitMinutes: waitMinutes, isServiceActive: departure.isServiceActive, serviceNotice: departure.serviceNotice, daysAhead: departure.daysAhead };
 }
 
-/** What stands a short walk from a stop depends on the network alone: worked out once. Keyed by stop, so it cannot outgrow the 417. */
+/** What stands a short walk from a stop depends on the network alone: worked out once. Keyed by stop, so it cannot outgrow the 427. */
 const nearbyCache = new Map<string, [BusStop, number][]>();
 
 /** The other poles within a transfer's walk of `stop`, in dataset order, with the metres. */
@@ -340,13 +340,15 @@ interface Question {
   changes: { first: Way; i: number; from: BoardingCandidate; onto: Change[] }[];
 }
 
-/** A line one way, and for a bus of it at each stop, by their place in its list, where best to have boarded it and where best to get off; -1 where there is nowhere. */
+/** A line one way, by one kind of its runs, and for a bus of it at each stop, by their place in its list, where best to have boarded it and where best to get off; -1 where there is nowhere. */
 interface Way {
   line: BusLine;
   /** Which of the line's ways it is. */
   index: number;
-  /** When its first run of the day is at each stop; every other run keeps its gaps. */
+  /** When one run of the kind is at each stop; every other keeps its gaps. */
   at: number[];
+  /** The stops the timetable prints that run's minute at. */
+  printed: number[];
   on: number[];
   off: number[];
 }
@@ -526,8 +528,7 @@ function waysThere(near: BoardingCandidate[], far: BoardingCandidate[], day: Day
   const ways = new Map<BusLine, Way[]>();
   const rides: Question['rides'] = [];
   for (const line of BUS_LINES) {
-    ways.set(line, line.directions.map(({ stops }, index): Way => {
-      const { minutesByStopIndex: at = [], publishedStopIndices: printed = [] } = wholeRun(line, index, day) ?? {};
+    ways.set(line, line.directions.flatMap(({ stops }, index) => kindsOfRun(line, index, day).map(({ minutesByStopIndex: at, publishedStopIndices: printed }): Way => {
       const pole = (poles: Map<string, BoardingCandidate>, i: number) => (Number.isFinite(at[i]) && !skips(line.id, stops[i]) ? poles.get(stops[i]) : undefined);
       // In the minutes the reader is told, so that of two poles in the same one the shorter walk is taken: on,
       // the last minute to set off and catch it, then the one it would say to, its margin kept; off, the minute there.
@@ -553,20 +554,21 @@ function waysThere(near: BoardingCandidate[], far: BoardingCandidate[], day: Day
       const poles = [...new Set(on)].filter((i) => off[i] >= 0);
       const arrives = (i: number) => alighting(off[i], offs.get(stops[off[i]])!)[0];
       poles.forEach((i, n) => {
-        if (n + 1 === poles.length || arrives(i) < arrives(poles[n + 1])) rides.push({ lineId: line.id, from: ons.get(stops[i])!, to: offs.get(stops[off[i]])! });
+        if (n + 1 < poles.length && arrives(i) >= arrives(poles[n + 1])) return;
+        const [from, to] = [ons.get(stops[i])!, offs.get(stops[off[i]])!];
+        if (!rides.some((ride) => ride.lineId === line.id && ride.from === from && ride.to === to)) rides.push({ lineId: line.id, from, to });
       });
-      return { line, index, at, on, off };
-    }));
+      return { line, index, at, printed, on, off };
+    })));
   }
 
   const changes: Question['changes'] = [];
   for (const first of [...ways.values()].flat()) {
     const { stops } = first.line.directions[first.index];
     const boarded = new Map<number, { from: BoardingCandidate; onto: Map<string, Change & { need: number }> }>();
-    const printed = wholeRun(first.line, first.index, day)?.publishedStopIndices ?? [];
     stops.forEach((id, j) => {
       const i = first.on[j];
-      if (i < 0 || skips(first.line.id, id)) return;
+      if (i < 0 || !Number.isFinite(first.at[j]) || skips(first.line.id, id)) return;
       const from = ons.get(stops[i])!;
       let leg = boarded.get(i);
       if (!leg) boarded.set(i, (leg = { from, onto: new Map() }));
@@ -576,15 +578,16 @@ function waysThere(near: BoardingCandidate[], far: BoardingCandidate[], day: Day
         for (const [line, way, k] of callsOf(hubOut.id)) {
           // Getting off a bus to wait for the same line is never the answer ("5.1 -> 5.1").
           if (line === first.line || skips(line.id, hubOut.id)) continue;
-          const second = ways.get(line)![way];
-          const m = second.off[k];
-          if (m < 0) continue;
-          // Side by side with the other line for a mile, one place to change catches whatever any does: where
-          // the second bus may have set off earliest. Of those at one pole, and of those with a walk.
-          const need = first.at[j] + walk.minutes + bufferFor(printed.includes(j) ? 'published' : 'estimated') - second.at[k];
-          const key = `${line.id}/${way}/${m}/${metres > 0}`;
-          const known = leg.onto.get(key);
-          if (!known || need < known.need) leg.onto.set(key, { first, second, from, to: offs.get(line.directions[way].stops[m])!, hubIn, hubOut, j, k, m, walk, need });
+          for (const [n, second] of ways.get(line)!.entries()) {
+            const m = second.index === way && Number.isFinite(second.at[k]) ? second.off[k] : -1;
+            if (m < 0) continue;
+            // Side by side with the other line for a mile, one place to change catches whatever any does: where
+            // the second bus may have set off earliest. Of those at one pole, and of those with a walk.
+            const need = first.at[j] + walk.minutes + bufferFor(first.printed.includes(j) ? 'published' : 'estimated') - second.at[k];
+            const key = `${line.id}/${n}/${m}/${metres > 0}`;
+            const known = leg.onto.get(key);
+            if (!known || need < known.need) leg.onto.set(key, { first, second, from, to: offs.get(line.directions[way].stops[m])!, hubIn, hubOut, j, k, m, walk, need });
+          }
         }
       }
     });
@@ -643,14 +646,25 @@ function bestChanges(changes: Question['changes'], now: Date): TimedChange[] {
   return [...best.values()];
 }
 
-/** The run of a way that calls at most of its stops: the others keep its gaps. Another day's, when it does not run that day. */
-function wholeRun(line: BusLine, way: number, day: DayKind): ScheduledRun | undefined {
-  const kinds: DayKind[] = [day, 'laborable', 'sabado', 'domingo'];
+/** Whether a run calls at the stops another does, or at part of them, as long after one another. */
+const keepsPace = ({ minutesByStopIndex: at, from, to }: ScheduledRun, { minutesByStopIndex: other }: ScheduledRun): boolean =>
+  at.every((minute, i) => i < from || i > to || (Number.isFinite(minute) ? Math.abs(minute - at[from] - other[i] + other[from]) < 0.01 : !Number.isFinite(other[i])));
+
+/**
+ * One run of each kind a way has, the others of a kind keeping its pace. Of the 4.1's eighteen from the
+ * hospital five go in by Muxa: judged by one of those alone, the pole to be on it from was one the other
+ * thirteen pass by, and the answer from Pista Muxa was 52 minutes on foot. Another day's, when it does not run that day.
+ */
+function kindsOfRun(line: BusLine, way: number, day: DayKind): ScheduledRun[] {
   const calls = (run: ScheduledRun) => run.minutesByStopIndex.filter(Number.isFinite).length;
-  for (const kind of kinds) {
-    const runs = buildRuns(line, way, BUS_STOPS, kind);
-    if (runs.length) return runs.reduce((best, run) => (calls(run) > calls(best) ? run : best));
+  const days: DayKind[] = [day, 'laborable', 'sabado', 'domingo'];
+  for (const kind of days) {
+    const found: ScheduledRun[] = [];
+    // The longest first, so that one that sets out half way or ends sooner is of the kind it is part of.
+    for (const run of [...buildRuns(line, way, BUS_STOPS, kind)].sort((a, b) => calls(b) - calls(a))) if (!found.some((other) => keepsPace(run, other))) found.push(run);
+    if (found.length) return found;
   }
+  return [];
 }
 
 /** Just walking the whole way. Always offered; it only leads when it deserves to. */

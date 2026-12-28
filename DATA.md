@@ -38,6 +38,23 @@ in the PDF of lines and timetables that Monbus Urbanos S.A. links from its own s
 5.2, whose 13:30 at Av. Américas the PDF gives as the end of the trip and not in the row. The
 PDF is three years old, so it says where the times come from, not that nothing has changed since.
 
+A third document has the tables of nine lines in full (1.2, 1.4, 3.1, 3.2, 5.1, 5.2, 5DS, 5ES and 12): the
+second amendment of the contract between the council and Monbus Urbanos, signed on 5 July 2022 and
+published on the council's open-data site
+(<https://datosabertos.lugo.gal/sites/default/files/CONTRATACION/2a_modificacion_contrato_transporte_urbano.pdf>).
+It writes the 5.1's 19:50 at Sindicatos as 19:50. On 28 December 2026 every hour of the PDF was typed
+out by hand, its "every 30 min" written out and checked against the contract, and looked for in what the app shows at that place on each
+kind of day: 2,166 of 2,172 to the minute, and no bus of the app's leaves a timing point at an hour
+nobody prints. The six are two marks on three kinds of day: the 5ES of 14:35, below, and the 5.2's
+last arrival, which the PDF puts at Av. das Américas at 20:30 and the contract and buslugo.com end at Rúa da
+Saúde, one stop before, as here.
+
+The stops of each line were compared too, with the PDF, the contract and the route surveyed in
+OpenStreetMap. Five lines have there a stop that buslugo.com does not give them: the 1.2 at Rúa Industria (Arenal), in all
+three; the 2 at «Xardín dos Conservatorios», the 10 at Polígono Louzaneta (Monbus), the 11 to Calde at
+Ronda do Carme 52 and the 11 from Bóveda at Estda. Fonsagrada (nova variante), in the PDF and in OSM. Which is current is not
+known, and a wait at a stop the bus no longer makes is worse than one not listed, so they are not here.
+
 Two newer notes from the council repeat it where they touch it. On 1 October 2026, announcing
 the San Froilán extensions, it gave the usual end of the 1.2 (22:37), the 1.4 (22:42), the 9
 and 12 (22:15) and the 10 and 13 (22:30): the same as the PDF. On 18 February 2026 it gave the 11's
@@ -47,9 +64,10 @@ turns it at Torre de Núñez, and it is not in this dataset.
 
 The marks beside the times are carried too, read from the line under each table: where a day's last
 trips end, the only trips that go in by Muxa (4.1) or the hospital (the 11 to Bóveda), and the first
-departure of a weekend. Two things the tables print are left out: the times at «Montirón» (3.1 and 3.2), a
-name none of those lines' stops has, and the 5ES of 14:35 from the hospital, which the page says takes
-another road («por Castelo, Sindicatos, Pza. Bretaña») and gives no stops for.
+departure of a weekend. «Montirón» (3.1 and 3.2) is no stop's name on that site; the contract gives it to one pole,
+«Rúa Virxe da Esperanza fte. al nº 3, dir. Montirón», and the times printed for it are put there. One thing the
+tables print is left out: the 5ES of 14:35 from the hospital, which the page and the contract say takes
+another road («por Castelo, Sindicatos, Pza. Bretaña») and give no stops for.
 
 The **fares** are the concessionaire's too: the five prices here are the ones on
 <http://urbanoslugo.com/es/tarifas.html>, read that day, and buslugo.com/tarifas repeats them.
@@ -78,8 +96,10 @@ shelter and bench, and one coordinate, from OpenStreetMap; both are covered belo
   it reads the pages a passenger reads, at the rate a passenger would, identifies itself
   in its User-Agent, links back to the source on every screen, and points anyone who needs
   certainty at the operator.
-- **Coordinates are buslugo.com's, with two exceptions, and both are OSM's.**
-  Each pole's position is read from that site's page for it. For one stop,
+- **Coordinates are buslugo.com's, with twelve exceptions, all of them OSM's.** Ten are poles that site lists
+  with none: four of the 13's in Rúa Venancio Senra and six of the 11's on the way back from Calde. Each is
+  at the OSM node with its name on that line's surveyed route (`UNPINNED_AT_OSM` in `tools/lib.ts`).
+  Every other pole's position is read from that site's page for it. Of the other two exceptions, for one,
   "Estda. Nova Santiago (Monte Segade)", that page places the pin five metres from the
   previous stop of the same direction and 1.1 km from the pole OpenStreetMap surveys under
   the same name — a mis-entered coordinate, not a position. `tools/buildDataset.ts` takes
@@ -88,7 +108,7 @@ shelter and bench, and one coordinate, from OpenStreetMap; both are covered belo
   touching it. The other, "Rúa Industria (Aula 9)", was looked at on Street View: the pole
   stands on the north pavement where OSM puts it, 43 m from buslugo.com's pin, and the stop
   takes the OSM node's position (listed with what was seen in `POLE_SEEN_AT_OSM`,
-  `tools/lib.ts`); the imagery only confirmed it, and no coordinate comes from it. Those two
+  `tools/lib.ts`); the imagery only confirmed it, and no coordinate comes from it. Those twelve
   coordinates are OSM data and carry ODbL and its attribution like the rest of
   `data/stop-amenities.json`, where they are recorded; `tools/test.ts` holds the list at
   those two.

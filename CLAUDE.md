@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Unofficial web app for the Lugo urban bus network: 24 lines, 417 stops, timetables and
+Unofficial web app for the Lugo urban bus network: 24 lines, 427 stops, timetables and
 route geometry, computed in the browser and served as a static site. React 19 + Vite 8 +
 Tailwind 4 + MapLibre, TypeScript throughout, pnpm, Node >= 22.
 
@@ -99,7 +99,7 @@ under `.cache/`) then `tools/buildDataset.ts` (reshape, fast, offline), reading 
 snapshots in `data/`. To change what ships, change the generator and re-run
 `pnpm run data:build`.
 
-State the resulting counts and why they are plausible — 417 stops, 24 lines, 271 poles
+State the resulting counts and why they are plausible — 427 stops, 24 lines, 275 poles
 with a printed code. A silent change in a count is the failure this dataset has.
 
 `DATA.md` records the provenance and licence of every file here. Route geometry is ODbL,

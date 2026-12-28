@@ -8,7 +8,7 @@
 import { existsSync } from 'node:fs';
 import { getDistanceMeters as haversine } from '../src/utils/geo';
 import { anchorIndex } from '../src/utils/schedule';
-import { at, POLE_SEEN_AT_OSM, readJson, writeJson } from './lib';
+import { at, POLE_SEEN_AT_OSM, readJson, UNPINNED_AT_OSM, writeJson } from './lib';
 
 const raw = readJson(at('data', 'official-raw.json'));
 // Optional: written by tools/importStopAmenities.ts from OpenStreetMap surveys.
@@ -88,6 +88,7 @@ const ZONES: { name: string; lat: number; lng: number }[] = [
   { name: 'A Ponte', lat: 42.9975, lng: -7.5741 }, // San Lázaro, across the river
   // San Froilán's, by the Friol road: at 43.0325, -7.5812 it named 16 stops of the N-VI, the nearest 5.4 km from it.
   { name: 'Cemiterio', lat: 42.9855, lng: -7.5807 },
+  { name: 'Rural', lat: 42.9718, lng: -7.5811 }, // Esperante and Fontao, villages the cemetery reached as far as
 ];
 
 function zoneFor(lat: number, lng: number): string {
@@ -250,8 +251,9 @@ function categoryFor(line: any): string {
 
 // ---- stops -------------------------------------------------------------------
 
-const located = raw.stops.filter((s: any) => Array.isArray(s.coords));
-const dropped = raw.stops.length - located.length;
+/** Where a listing stands: the operator's pin or, where it gives none, the surveyed pole. */
+const standsAt = (s: any): [number, number] | undefined => s.coords ?? (UNPINNED_AT_OSM[s.ps]?.stop ? undefined : UNPINNED_AT_OSM[s.ps]?.at);
+const located = raw.stops.filter((s: any) => standsAt(s));
 
 // The operator numbers a stop once per line and direction, so one pole shows up under many
 // `ps` ids (one interchange appears 20 times). Collapse by identity: the live-panel token
@@ -263,7 +265,7 @@ const clusters: any[] = [];
 const byToken = new Map<string, any>();
 
 for (const s of located) {
-  const [lat, lng] = s.coords;
+  const [lat, lng] = standsAt(s)!;
   let stop = s.token ? byToken.get(s.token) : undefined;
   if (!stop) {
     // Identical coordinates mean the same pole even under another label (Galician and
@@ -285,6 +287,7 @@ for (const s of located) {
       lat,
       lng,
       samples: 0,
+      ...(s.coords ? {} : { positionSource: 'osm' as const }),
       lines: [] as string[], // filled from the itineraries below: one source of truth
       zone: '',
       // null = nobody has surveyed it. The dataset used to invent step-free access and no shelter.
@@ -315,20 +318,25 @@ for (const s of located) {
 }
 
 /**
- * Poles published with no coordinates but with a live-panel token that a clustered pole
- * already carries are that pole listed again on another itinerary. Dropping all twelve
- * such listings cost line 13's return the busiest interchange in the city. Only the token
- * match is safe; the rest have no position and no known identity. tools/test.ts pins the count.
+ * Twelve poles are published with no coordinates. One carries the live-panel token of a pole
+ * already here, and is that pole listed again on another itinerary; the rest are where
+ * UNPINNED_AT_OSM says. Dropping them cost line 13's return the busiest interchange in the
+ * city and four more stops, and the bus from Calde six. tools/test.ts pins the count.
  */
-const RECOVERED_BY_TOKEN = new Set<number>();
+let dropped = 0;
 for (const s of raw.stops) {
-  if (Array.isArray(s.coords) || !s.token) continue;
-  const pole = byToken.get(s.token);
-  if (!pole) continue;
+  if (canonicalByPs.has(s.ps)) continue;
+  const pole = (s.token && byToken.get(s.token)) || clusters.find((c) => c.id === UNPINNED_AT_OSM[s.ps]?.stop);
+  if (!pole) {
+    dropped++;
+    continue;
+  }
   pole.officialIds.push(s.ps);
+  if (s.name !== pole.name && !pole.aliases.includes(s.name)) pole.aliases.push(s.name);
   canonicalByPs.set(s.ps, pole.id);
-  RECOVERED_BY_TOKEN.add(s.ps);
 }
+/** The router was fed only the listings that had the operator's coordinates. */
+const routedPs = new Set<number>(raw.stops.filter((s: any) => s.coords).map((s: any) => s.ps));
 
 // ---- the operator's pin against the surveyed pole ------------------------------------
 
@@ -415,17 +423,17 @@ const lines = raw.lines.map((line: any) => {
 
     // Map the itinerary's per-line ids onto the collapsed physical stops. The router was
     // fed only the stops that had coordinates, so its arrays are indexed against THAT
-    // subset: `geoPos` walks it separately, and a pole recovered by its token (never sent
+    // subset: `geoPos` walks it separately, and a pole recovered since (never sent
     // to the router) must not advance it.
     const kept: number[] = []; // positions in the router's arrays
+    const routedLeg: number[] = []; // for each stop, the router's leg the bus is on when it leaves it
     let stopIds: string[] = [];
     let geoPos = -1;
-    let recovered = false;
     const twice: { stop: string; after: string; before: string | undefined }[] = [];
     dir.stops.forEach((ps: number, at: number) => {
       const canonical = canonicalByPs.get(ps);
       if (!canonical) return; // no coordinates: the router never saw it either
-      const routed = !RECOVERED_BY_TOKEN.has(ps);
+      const routed = routedPs.has(ps);
       if (routed) geoPos++;
       // Kept once, or the leg indices break; a pole the route comes back by is noted on the side.
       if (stopIds.includes(canonical)) {
@@ -433,7 +441,7 @@ const lines = raw.lines.map((line: any) => {
         return;
       }
       if (routed) kept.push(geoPos);
-      else recovered = true;
+      routedLeg.push(kept.length - 1);
       stopIds.push(canonical);
     });
 
@@ -447,10 +455,9 @@ const lines = raw.lines.map((line: any) => {
     if (surveyed) osmCount++;
     else if (geo) osrmCount++;
 
-    // A repaired order, or a recovered stop the router never saw, means the router's legs
-    // no longer line up one-for-one: they are dropped rather than silently mismatched, and
-    // the direction's own average speed stands in.
-    const reordered = Boolean(surveyed && surveyed.order.some((v, k) => v !== k)) || recovered;
+    // A repaired order means the router's legs no longer line up with the stops: they are
+    // dropped rather than silently mismatched, and the direction's own average speed stands in.
+    const reordered = Boolean(surveyed && surveyed.order.some((v, k) => v !== k));
     if (surveyed && reordered) {
       stopIds = surveyed.order.map((i: number) => stopIds[i]);
       dirStops = surveyed.order.map((i: number) => dirStops[i]);
@@ -476,7 +483,10 @@ const lines = raw.lines.map((line: any) => {
     const legMeters: number[] = surveyed ? stopPathIndex.slice(0, -1).map((v, k) => Math.round(pathLength(path, v, stopPathIndex[k + 1]))) : osrmMeters;
     const metresPerSecond = sum(osrmSeconds) > 0 ? sum(osrmMeters) / sum(osrmSeconds) : 6;
     const legSeconds: number[] = surveyed
-      ? legMeters.map((m, k) => (!reordered && osrmMeters[k] > 0 ? Math.round((osrmSeconds[k] * m) / osrmMeters[k]) : Math.round(m / metresPerSecond)))
+      ? legMeters.map((m, k) => {
+          const leg = routedLeg[k];
+          return Math.round(!reordered && osrmMeters[leg] > 0 ? (osrmSeconds[leg] * m) / osrmMeters[leg] : m / metresPerSecond);
+        })
       : osrmSeconds;
 
     return {
@@ -523,7 +533,9 @@ function placed(id: string, services: any[], directions: { stops: string[] }[]) 
   };
   // The 6 has no stop called Obras Públicas: the network's own plan writes its last bus in at "Fogar Sta. María", the stop beside it.
   // And the 5.1 passes two others of Ramón Ferreiro before the one at Fonte do Rei.
-  const ELSEWHERE: Record<string, string> = { '6 Obras Públicas': 's68', '5.1 R. Ferreiro (Fte. Rei)': 's390' };
+  // Montirón is the pole the council's contract with the operator writes as "Rúa Virxe da Esperanza fte. al nº 3, dir. Montirón",
+  // the only one it gives that name; the road gets the 3.1 there within a minute of the printed time, both ways.
+  const ELSEWHERE: Record<string, string> = { '6 Obras Públicas': 's68', '5.1 R. Ferreiro (Fte. Rei)': 's390', '3.1 Montirón': 's417', '3.2 Montirón': 's417' };
   const names = directions.map(({ stops }) => stops.map((s) => (stopById.get(s) as any).name as string));
   const known = (place: string): string[] | undefined => {
     const there = ELSEWHERE[`${id} ${place}`];

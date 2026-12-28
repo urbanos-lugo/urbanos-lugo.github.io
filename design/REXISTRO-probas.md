@@ -8940,3 +8940,30 @@ Dezanove achados doutra ferramenta e algúns menores, cada un lido no código e,
 - **Comprobado:** as cinco portas (232 comprobacións, 26 de política) e a auditoría do navegador enteira, con dúas secuencias novas: a resposta ao carón dun formulario que segue cambiando, e o
   mapa ao que se lle piden cousas unha tras outra. Na versión anterior atopan nove fallos, e na corrixida ningún. Quitado cada arranxo
   do motor, a súa comprobación cae: a de «Rolda» non caía, porque usaba outra función, e corrixiuse.
+
+## Rolda 144: cada hora impresa, contra o que amosa a app — 28 de decembro de 2026
+
+O horario é a base de todo, e ata aquí comprobábase coa mesma lectura que o traía. Esta vez as horas do PDF da concesionaria (abril de 2023) escribíronse a man, e as nove liñas do contrato que o
+Concello publica nos seus datos abertos (segunda modificación, xullo de 2022) son un segundo papel, asinado polas dúas partes, coas táboas enteiras da 3.1, da 3.2 e da 12.
+
+- **Do impreso á app**: 2.172 horas, unha por liña, lugar e tipo de día. Ao minuto, 2.076 antes da rolda e 2.166 despois. As seis que quedan son dúas, en tres tipos de día: a 5ES das 14:35, xa en
+  «Pendente», e o remate da 5.2, que o PDF pon en Av. das Américas ás 20:30 e o contrato e buslugo.com na Rúa da Saúde, unha parada antes, como a app.
+- **Da app ao impreso**: 1.601 viaxes nos tres tipos de día e ningunha saída dun punto horario a unha hora que non estea impresa ou na cadencia. Os 55 finais de servizo, coma no papel agás o da 5.2.
+- **Montirón**: o cadro da 3.1 e da 3.2 imprímeo á ida e á volta, e ningunha parada se chama así. O contrato si: «Rúa Virxe da Esperanza fte. al nº 3, dir. Montirón». Na 3.1 a estrada chega alí a 0,3 min da hora
+  impresa na ida e a 0,2 na volta, sen que ninguén lla dese. Na 3.2 a volta pasaba tres minutos e medio máis tarde do impreso, e quen fose á hora da app perdía o bus. Agora está posta
+  (`buildDataset.ts`), e `buildRuns` le cada unha das dúas filas no sentido que lle toca. Só se moven a 3.1 e a 3.2.
+- **Once paradas sen horario**: buslugo.com lista doce sen coordenadas, e a app só recuperaba unha. A 13 pasaba polas catro de Rúa Venancio Senra, dúas con marquesiña e todas con código no poste, sen
+  dicilo; a 11, por seis aldeas de volta de Calde; e a 5.1, por Estda. Fonsagrada 196, que xa estaba no mapa pola 11 de Bóveda. OSM téñenas todas, co mesmo nome, no percorrido da mesma
+  liña e na mesma orde, e a menos de 10 m do trazado que xa se debuxaba (`UNPINNED_AT_OSM`). De 417 a 427 paradas, e de 271 a 275 con código. Coas paradas novas, as de despois
+  móvense: a 11 de Calde, 2 minutos máis tarde desde o Cemiterio, e a 13, ata 1,3. As horas impresas, onde estaban.
+  Google Maps, mirado a man e sen coller nada del, ten un poste a 2 m do de Rúa Venancio Senra coa Czda. Gándaras, e catro lugares do mesmo nome de 20 a 170 m do poste de cada aldea; a de Amieiros non a ten.
+- **As paradas de cada liña**, contra as que debuxa o PDF e o percorrido de OSM: as mesmas, con nomes postos ao día, agás cinco que buslugo.com non dá; en «Pendente», sen poñelas.
+- **buslugo.com, lido hoxe** (`reconcile --fresh`): as 24 liñas levan o cadro que imprime a páxina, e os 427 postes as liñas que paran neles. Sen `--fresh` le as páxinas do disco, que eran do 7 de setembro.
+- **O Nadal**: nin o Concello nin a concesionaria publican nada, que se atopase, sobre o 24 e o 31 de decembro; o 25, o 1 e o 6 van co horario de festivo.
+- **O planificador**, un fallo da rolda 142, sen publicar: escollía onde subir e onde baixar mirando unha soa viaxe de cada sentido, a que para en máis sitios. Na 4.1 son as cinco que entran en Muxa, e desde
+  alí a resposta das 11:04 era ir 52 minutos a pé, cun bus a tres minutos que chega ás 11:22; na 4.2, a primeira do día, que chega á última parada dez minutos antes ca as outras. Agora mira unha de cada clase, segundo
+  onde paran e canto tardan (`kindsOfRun`): 64 para os 48 sentidos. Viuno a terceira varrida de `check:deep`, que coas paradas novas pregunta por outros pares. Con 2.271 preguntas en vez de 345, once respostas
+  melloraban e agora ningunha; e en 426 viaxes, tres chegan antes (2, 4 e 29 minutos) e ningunha despois. Nas mesmas 60 viaxes, de 12 a 16 ms de mediana.
+- **Comprobado:** as cinco portas (232 comprobacións, 26 de política). A que mira que cada minuto impreso estea no seu sitio admitía Montirón como excepción, e xa non admite ningunha; co motor
+  de antes e os datos novos, a 3.2 volve quedar fóra do minuto. A das paradas sen coordenadas pedía que once quedasen fóra; agora pide que cada unha estea no seu nodo, no trazado da liña e
+  despois da parada que o operador lista antes.

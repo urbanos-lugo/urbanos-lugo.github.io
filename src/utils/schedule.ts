@@ -318,9 +318,14 @@ export function buildRuns(line: BusLine, directionIndex: number, stops: BusStop[
     const cum = cumulativeSeconds(direction, itsStops);
 
     const anchors: Anchor[] = [];
-    for (const row of pattern?.rows || []) {
-      const index = timingPointIndex(row, direction.stops, stopNames);
+    const rows = pattern?.rows ?? [];
+    const passes = rows.map((row) => timingPointIndex(row, direction.stops, stopNames));
+    for (const [i, row] of rows.entries()) {
+      const index = passes[i];
       if (index < 0 || anchors.some((a) => a.index === index)) continue;
+      // Printed twice, on the way out and on the way back. The table goes as the bus does, so a row is about
+      // the way that gets there from the row before.
+      if (passes.filter((p) => p === index).length > 1 && !(passes[i - 1] >= 0 && passes[i - 1] < index)) continue;
       const printed = row.times.map(parseTimeToMinutes);
       // With a stated cadence the operator prints only the first and last departure.
       const times = pattern!.headwayMinutes ? expandHeadway(printed[0], printed.at(-1)!, pattern!.headwayMinutes) : printed;

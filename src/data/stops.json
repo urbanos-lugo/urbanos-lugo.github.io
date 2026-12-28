@@ -8103,14 +8103,18 @@
     "id": "s1044",
     "code": "1044",
     "officialIds": [
-      1044
+      1044,
+      739
     ],
     "officialToken": null,
     "name": "Estda. Fonsagrada 196",
-    "aliases": [],
+    "aliases": [
+      "Estda. Fonsagrada 196 (Tiendas)"
+    ],
     "lat": 43.0128784,
     "lng": -7.522106,
     "lines": [
+      "5.1",
       "11-Igrexa de Bóveda"
     ],
     "zone": "HULA",
@@ -8186,6 +8190,120 @@
     "aliases": [],
     "lat": 42.9549118,
     "lng": -7.6013503,
+    "lines": [
+      "11-Calde"
+    ],
+    "zone": "Rural",
+    "shelter": false,
+    "bench": null
+  },
+  {
+    "id": "s1070",
+    "code": "1070",
+    "officialIds": [
+      1070
+    ],
+    "officialToken": null,
+    "name": "As Travesas",
+    "aliases": [],
+    "lat": 42.9565195,
+    "lng": -7.5908106,
+    "positionSource": "osm",
+    "lines": [
+      "11-Calde"
+    ],
+    "zone": "Rural",
+    "shelter": false,
+    "bench": null
+  },
+  {
+    "id": "s1071",
+    "code": "1071",
+    "officialIds": [
+      1071
+    ],
+    "officialToken": null,
+    "name": "Eirexe",
+    "aliases": [],
+    "lat": 42.9621077,
+    "lng": -7.5884733,
+    "positionSource": "osm",
+    "lines": [
+      "11-Calde"
+    ],
+    "zone": "Rural",
+    "shelter": false,
+    "bench": null
+  },
+  {
+    "id": "s1072",
+    "code": "1072",
+    "officialIds": [
+      1072
+    ],
+    "officialToken": null,
+    "name": "Amieiros",
+    "aliases": [],
+    "lat": 42.9622973,
+    "lng": -7.571,
+    "positionSource": "osm",
+    "lines": [
+      "11-Calde"
+    ],
+    "zone": "Rural",
+    "shelter": true,
+    "bench": null
+  },
+  {
+    "id": "s1073",
+    "code": "1073",
+    "officialIds": [
+      1073
+    ],
+    "officialToken": null,
+    "name": "Fonte Mouro",
+    "aliases": [],
+    "lat": 42.9655564,
+    "lng": -7.5739814,
+    "positionSource": "osm",
+    "lines": [
+      "11-Calde"
+    ],
+    "zone": "Rural",
+    "shelter": true,
+    "bench": null
+  },
+  {
+    "id": "s1074",
+    "code": "1074",
+    "officialIds": [
+      1074
+    ],
+    "officialToken": null,
+    "name": "Esperante",
+    "aliases": [],
+    "lat": 42.9685625,
+    "lng": -7.5841365,
+    "positionSource": "osm",
+    "lines": [
+      "11-Calde"
+    ],
+    "zone": "Rural",
+    "shelter": false,
+    "bench": null
+  },
+  {
+    "id": "s1075",
+    "code": "1075",
+    "officialIds": [
+      1075
+    ],
+    "officialToken": null,
+    "name": "Fontao",
+    "aliases": [],
+    "lat": 42.9750271,
+    "lng": -7.5780023,
+    "positionSource": "osm",
     "lines": [
       "11-Calde"
     ],
@@ -8984,6 +9102,82 @@
     ],
     "zone": "As Gándaras",
     "shelter": true,
+    "bench": null
+  },
+  {
+    "id": "s1193",
+    "code": "YXEh",
+    "officialIds": [
+      1193
+    ],
+    "officialToken": "YXEh",
+    "name": "Rúa Venancio Senra (esq. Czda. Gándaras)",
+    "aliases": [],
+    "lat": 43.0222584,
+    "lng": -7.5515605,
+    "positionSource": "osm",
+    "lines": [
+      "13"
+    ],
+    "zone": "As Gándaras",
+    "shelter": true,
+    "bench": null
+  },
+  {
+    "id": "s1194",
+    "code": "SAzG",
+    "officialIds": [
+      1194
+    ],
+    "officialToken": "SAzG",
+    "name": "Rúa Venancio Senra (Col. Sdo. Corazón)",
+    "aliases": [],
+    "lat": 43.0192369,
+    "lng": -7.5495526,
+    "positionSource": "osm",
+    "lines": [
+      "13"
+    ],
+    "zone": "Sagrado Corazón",
+    "shelter": false,
+    "bench": null
+  },
+  {
+    "id": "s1195",
+    "code": "JqIX",
+    "officialIds": [
+      1195
+    ],
+    "officialToken": "JqIX",
+    "name": "Rúa Venancio Senra (cr. Polígono Sdo. Corazón)",
+    "aliases": [],
+    "lat": 43.0173419,
+    "lng": -7.5496595,
+    "positionSource": "osm",
+    "lines": [
+      "13"
+    ],
+    "zone": "Sagrado Corazón",
+    "shelter": true,
+    "bench": true
+  },
+  {
+    "id": "s1196",
+    "code": "zeJP",
+    "officialIds": [
+      1196
+    ],
+    "officialToken": "zeJP",
+    "name": "Rúa Venancio Senra 1 (esq. Adolfo Suárez)",
+    "aliases": [],
+    "lat": 43.016447,
+    "lng": -7.5489226,
+    "positionSource": "osm",
+    "lines": [
+      "13"
+    ],
+    "zone": "Sagrado Corazón",
+    "shelter": false,
     "bench": null
   }
 ]

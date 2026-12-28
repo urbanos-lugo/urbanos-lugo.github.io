@@ -16,7 +16,7 @@ import { getNextLineDeparture } from './arrivals';
 
 /**
  * How close counts as having reached a stop: wider than the vehicle, since a bus pulls in
- * beside the pole and a phone in a pocket is not a survey instrument. Ten of the 1,136
+ * beside the pole and a phone in a pocket is not a survey instrument. Nine of the 1,147
  * consecutive pairs sit closer than this; there the count can drop a stop early and
  * corrects itself at the next pole. The alert is untouched, it fires at ALARM_RADIUS_M.
  */

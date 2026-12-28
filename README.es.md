@@ -24,7 +24,7 @@ pasan, en una web ligera que funciona sin cobertura.
 - **No sabes qué bus coger.** Escribes de dónde sales y a dónde vas —una calle, una
   plaza, el hospital— y te da el trayecto entero.
 - **Quieres ver por dónde pasan.** El mapa muestra las 24 líneas con sus recorridos
-  reales por las calles y las 417 paradas.
+  reales por las calles y las 427 paradas.
 - **Te bajas en una parada que no conoces.** Pones una alarma y el móvil te avisa cuando
   estás cerca.
 - **Vas en el bus y no quieres pasarte.** Pulsa **«Voy en esta»** en el trayecto y la

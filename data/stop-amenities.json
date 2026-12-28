@@ -1789,6 +1789,56 @@
     "bench": null,
     "tactilePaving": null
   },
+  "s1070": {
+    "shelter": false,
+    "bench": null,
+    "tactilePaving": null
+  },
+  "s1071": {
+    "shelter": false,
+    "bench": null,
+    "tactilePaving": null,
+    "position": [
+      42.9621077,
+      -7.5884733
+    ],
+    "osmNode": 11238397382
+  },
+  "s1072": {
+    "shelter": true,
+    "bench": null,
+    "tactilePaving": null,
+    "position": [
+      42.9622973,
+      -7.571
+    ],
+    "osmNode": 11238397383
+  },
+  "s1073": {
+    "shelter": true,
+    "bench": null,
+    "tactilePaving": null
+  },
+  "s1074": {
+    "shelter": false,
+    "bench": null,
+    "tactilePaving": null,
+    "position": [
+      42.9685625,
+      -7.5841365
+    ],
+    "osmNode": 11238397385
+  },
+  "s1075": {
+    "shelter": false,
+    "bench": null,
+    "tactilePaving": null,
+    "position": [
+      42.9750271,
+      -7.5780023
+    ],
+    "osmNode": 11238397386
+  },
   "s1078": {
     "shelter": false,
     "bench": null,
@@ -1998,5 +2048,40 @@
     "shelter": true,
     "bench": null,
     "tactilePaving": null
+  },
+  "s1193": {
+    "shelter": true,
+    "bench": null,
+    "tactilePaving": null,
+    "position": [
+      43.0222584,
+      -7.5515605
+    ],
+    "osmNode": 11220651641
+  },
+  "s1194": {
+    "shelter": false,
+    "bench": null,
+    "tactilePaving": null,
+    "position": [
+      43.0192369,
+      -7.5495526
+    ],
+    "osmNode": 11220651642
+  },
+  "s1195": {
+    "shelter": true,
+    "bench": true,
+    "tactilePaving": null
+  },
+  "s1196": {
+    "shelter": false,
+    "bench": null,
+    "tactilePaving": null,
+    "position": [
+      43.016447,
+      -7.5489226
+    ],
+    "osmNode": 11220651644
   }
 }

@@ -71,7 +71,7 @@ import { tilesRenewalDue } from './checkTilesRenewed';
 import { refusedToEveryone } from './checkParsersUnchanged';
 import { NOTICE_META } from '../src/data/structuralNotices';
 import { poleToRecord } from './importStopAmenities';
-import { POLE_SEEN_AT_OSM, at, councilRow } from './lib';
+import { POLE_SEEN_AT_OSM, UNPINNED_AT_OSM, at, councilRow } from './lib';
 import { suggestionsFor } from '../src/components/planner/PlaceField';
 import { byRank, fareFor, planTrips, MAX_HEADLINE_WALK_MIN, MAX_OPTIONS, TRANSFER_BUFFER_MIN, TRANSFER_BUFFER_ESTIMATED_MIN, WALK_MUST_BEAT_BUS_BY_MIN } from '../src/utils/planner';
 import { answerJob, rejoin } from '../src/utils/plannerJob';
@@ -173,13 +173,13 @@ ok('accents and abbreviations still match', () => {
 
 console.log('\ndata integrity');
 
-ok('the dataset holds 417 stops, 24 lines and 271 poles with a printed code', () => {
+ok('the dataset holds 427 stops, 24 lines and 275 poles with a printed code', () => {
   // A silent change in a count is the failure this dataset has (CLAUDE.md): a generator that
   // drops a line or loses the codes still builds, and every other check passes on less.
   // A real change to the network changes these numbers here, on purpose, with the README.
-  assert.strictEqual(BUS_STOPS.length, 417, 'stops');
+  assert.strictEqual(BUS_STOPS.length, 427, 'stops');
   assert.strictEqual(BUS_LINES.length, 24, 'lines');
-  assert.strictEqual(BUS_STOPS.filter((s) => poleCode(s)).length, 271, 'poles with a printed code');
+  assert.strictEqual(BUS_STOPS.filter((s) => poleCode(s)).length, 275, 'poles with a printed code');
 });
 
 ok('stop ids and codes are unique', () => {
@@ -395,8 +395,9 @@ ok('measured leg distances are at least the straight-line distance', () => {
 
 ok('a leg that drives far further than the crow flies is the route, not a bad snap', () => {
   // Legs driving four times the straight line are either a real detour (a terminus loop, a
-  // one-way system) or a stop snapped to the wrong vertex. Both survivors are detours, and
-  // the count is pinned so each has to keep proving it by sitting on the drawn line.
+  // one-way system) or a stop snapped to the wrong vertex. The three survivors are detours, and
+  // the count is pinned so each has to keep proving it by sitting on the drawn line. The third
+  // is the 5.1's: it goes on past one side of the road, turns round and calls at the other.
   const SNAP_M = 30;
   const far: string[] = [];
   for (const line of BUS_LINES) {
@@ -424,7 +425,7 @@ ok('a leg that drives far further than the crow flies is the route, not a bad sn
       });
     }
   }
-  assert(far.length === 2, `${far.length} legs drive over four times the straight line, not 2:\n    ${far.join('\n    ')}`);
+  assert(far.length === 3, `${far.length} legs drive over four times the straight line, not 3:\n    ${far.join('\n    ')}`);
 });
 
 ok('a line ends each direction where the other one starts', () => {
@@ -475,7 +476,8 @@ ok('a coordinate is the operator’s unless its pin duplicates the next stop’s
   // Two consecutive stops six metres apart is a mis-entered pin, not a position: the generator
   // takes the same-named surveyed pole for exactly that case and marks it `positionSource`.
   // The one other is a pole seen standing where OSM puts it (POLE_SEEN_AT_OSM, in lib.ts).
-  const moved = BUS_STOPS.filter((s) => s.positionSource === 'osm');
+  // Where the operator gives no pin at all there is nothing to keep: the check below has those.
+  const moved = BUS_STOPS.filter((s) => s.positionSource === 'osm' && !UNPINNED_AT_OSM[Number(s.id.slice(1))]);
   assert.deepStrictEqual(moved.map((s) => s.id).sort(), ['s1065', 's133'], `the stops with an OSM position are ${moved.map((s) => s.id).join(', ')}; two are known (s1065, s133), any other needs looking at`);
   const segade = moved.find((s) => s.id === 's1065')!;
   assert(/Monte Segade/.test(segade.name), `the repositioned stop is ${segade.id} ${segade.name}`);
@@ -843,8 +845,8 @@ ok('every minute the timetable prints is in the app, at the place it is printed 
       compared++;
     }
   }
-  // No stop of those lines goes by that name, and which one it is nobody says.
-  assert.deepEqual([...unplaced], ['3.1 Montirón', '3.2 Montirón'], 'timing points with no stop');
+  // «Montirón», printed on the way out and on the way back of the 3.1 and the 3.2, was at no stop: the 3.2 came back by it three and a half minutes late.
+  assert.deepEqual([...unplaced], [], 'timing points with no stop');
   assert(compared > 800, `only ${compared} printed minutes were compared`);
 });
 
@@ -1650,8 +1652,9 @@ ok('the trip companion counts stops against the list, and never backwards', () =
   assert(end.stopsRemaining === 0, `${end.stopsRemaining} stops left while standing at the last one`);
   assert(end.metresToAlighting !== null && end.metresToAlighting < AT_STOP_RADIUS_M, 'the distance is wrong at the pole');
 
-  // The radius is wider than eight of the published gaps, and that is known rather than
-  // tuned away; what must not happen is the count growing quietly after a re-import.
+  // The radius is wider than nine of the published gaps, and that is known rather than
+  // tuned away; what must not happen is the count growing quietly after a re-import. The ninth
+  // is the two sides of one road, where the 5.1 turns round between them.
   let tight = 0;
   for (const line of BUS_LINES) {
     for (const direction of line.directions) {
@@ -1662,7 +1665,7 @@ ok('the trip companion counts stops against the list, and never backwards', () =
       }
     }
   }
-  assert(tight <= 8, `${tight} consecutive pairs are closer than the ${AT_STOP_RADIUS_M} m radius, up from 8`);
+  assert(tight <= 9, `${tight} consecutive pairs are closer than the ${AT_STOP_RADIUS_M} m radius, up from 9`);
 
   // Six directions double back along their own avenue, so two stops far apart in the list
   // sit within the radius of each other. Taking the furthest in range ticked nine stops at
@@ -2817,10 +2820,11 @@ await okAsync('the capped read returns every byte under the cap, whatever the ch
   assert(many.length === MAX_BODY_BYTES, `chunked, the read stopped at ${many.length} bytes, not the cap`);
 });
 
-ok('a pole with no coordinates is recovered only when its token says which pole it is', () => {
+ok('a pole with no coordinates is where its token or its surveyed node says, and on the road its line takes', () => {
   // Twelve listings arrive with no coordinates; dropping all twelve cost a fourteen-line pole.
-  // One is recovered because its live-panel token names a located pole; the others cannot be
-  // placed from this source. Pinned so a thirteenth is noticed.
+  // One is recovered because its live-panel token names a located pole. The other eleven stayed
+  // out for months, and the 13, the 11 from Calde and the 5.1 called at them with no time shown.
+  // Pinned so a thirteenth is noticed.
   const raw = JSON.parse(read('data/official-raw.json'));
   const listings = raw.stops as { ps: number; token?: string; coords?: unknown }[];
   assert(listings.length === 1198, `the operator now lists ${listings.length} poles, not 1198`);
@@ -2829,7 +2833,7 @@ ok('a pole with no coordinates is recovered only when its token says which pole 
   const unplaced = listings.filter((s) => !Array.isArray(s.coords));
   assert(unplaced.length === 12, `${unplaced.length} listings have no coordinates, not 12`);
 
-  const recovered = unplaced.filter((s) => s.token && placed.has(s.token));
+  const recovered = unplaced.filter((s) => s.token && placed.has(s.token) && !UNPINNED_AT_OSM[s.ps]);
   assert(recovered.length === 1, `${recovered.length} of them are recoverable by token, not 1`);
 
   // And the one that is recoverable is actually on the stop it belongs to, by its own
@@ -2839,12 +2843,32 @@ ok('a pole with no coordinates is recovered only when its token says which pole 
     assert(stop.officialIds?.includes(listing.ps), `${stop.name} does not carry the recovered operator number ${listing.ps}`);
   }
 
-  // The eleven that stay out must stay out: none of them may have reached a stop.
-  const numbers = new Set(BUS_STOPS.flatMap((s) => s.officialIds ?? []));
+  // The other eleven stand at the node recorded for each, which is where their line passes:
+  // on its drawn road, and after the stop the operator lists before them.
+  const itineraries = JSON.parse(read('data/official-raw.json')).lines as { id: string; directions: { stops: number[] }[] }[];
+  const stopOf = (ps: number) => BUS_STOPS.find((s) => s.officialIds?.includes(ps));
+  let checked = 0;
   for (const listing of unplaced) {
     if (recovered.includes(listing)) continue;
-    assert(!numbers.has(listing.ps), `${listing.ps} was placed with neither coordinates nor a known token`);
+    const surveyed = UNPINNED_AT_OSM[listing.ps];
+    const stop = stopOf(listing.ps);
+    assert(surveyed && stop, `${listing.ps} has neither coordinates, a known token nor a surveyed node`);
+    assert(getDistanceMeters(stop.lat, stop.lng, ...surveyed.at) < 10, `${stop.name} is not at the node recorded for it`);
+    assert(surveyed.stop ? stop.id === surveyed.stop : stop.positionSource === 'osm', `${stop.name} does not say where its position comes from`);
+    for (const line of itineraries) {
+      line.directions.forEach((itinerary, i) => {
+        const at = itinerary.stops.indexOf(listing.ps);
+        if (at < 0) return;
+        const direction = BUS_LINES.find((l) => l.id === line.id)!.directions[i];
+        const index = direction.stops.indexOf(stop.id);
+        assert(index > 0 && direction.stops[index - 1] === stopOf(itinerary.stops[at - 1])!.id, `${line.id} ${direction.id} does not call at ${stop.name} after the stop listed before it`);
+        const off = Math.min(...direction.pathCoordinates!.map(([lat, lng]) => getDistanceMeters(stop.lat, stop.lng, lat, lng)));
+        assert(off < 60, `${stop.name} is ${Math.round(off)} m from the road the ${line.id} takes`);
+        checked++;
+      });
+    }
   }
+  assert.strictEqual(checked, 11, 'listings placed by a surveyed node');
 });
 
 ok('a name the operator still prints is still findable after merging', () => {
@@ -3003,7 +3027,17 @@ ok('a line that goes there is offered whole, and a bus more only where it earns 
   // seconds short of it unrounded, it was a bus missed, and the answer came 27 minutes later.
   const conturiz = planTrips('Rúa Río Eume 8', 'Conturiz (Iglesia)', { now: new Date(2026, 7, 19, 10, 42) })[0];
   assert(conturiz.arrivalTime <= '11:37', `to Conturiz from 10:42: there at ${conturiz.arrivalTime}`);
+  // Where to be on a line and off it was judged by one run for all it has. Five of the 4.1's go in by Muxa, so from
+  // there the answer was 52 minutes on foot with a bus three minutes away; and the 4.2's first of the day is at its last stop ten minutes sooner than the rest.
+  const muxa = planTrips('Pista Muxa 8 *', 'Adolfo Suárez 81', { now: new Date(2026, 7, 19, 11, 4) })[0];
+  assert(muxa.arrivalTime <= '11:22', `from Pista Muxa at 11:04: there at ${muxa.arrivalTime}`);
+  const montevideo = planTrips('HULA (Ent. Personal)', 'Rúa Montevideo 7 (Sanatorio NSOG)', { now: new Date(2026, 7, 19, 10, 38) })[0];
+  assert(montevideo.arrivalTime <= '11:08', `from the hospital at 10:38: there at ${montevideo.arrivalTime}`);
+  const magoi = planTrips('N-640 (Taller Tractores)', 'Avda. Magoi 12', { now: new Date(2026, 7, 19, 17, 8), arriveBy: 20 * 60 + 8 })[0];
+  assert(magoi.departureTime >= '19:30', `to be there by 20:08: leaving at ${magoi.departureTime}`);
   // Nothing on the list but what gets there five minutes sooner than a simpler trip, or spares five of walking.
+  // The first of them answers to the one that would lead without it and to the walk, not to one that comes later:
+  // that is the trip above, and this sample had met none until the 13 got its four stops back (2 in 1,248 before them).
   const walked = (plan: RoutePlanResult) => plan.segments.reduce((sum, seg) => sum + (seg.type === 'walk' ? seg.durationMinutes : 0), 0);
   const reached = (plan: RoutePlanResult) => plan.slackMinutes + plan.durationMinutes;
   const at = (plan: RoutePlanResult, id: string) => buses(plan).some((seg) => seg.fromStop?.id === id || seg.toStop?.id === id);
@@ -3016,7 +3050,8 @@ ok('a line that goes there is offered whole, and a bus more only where it earns 
     changes += plans.filter((plan) => buses(plan).length > 1 && at(plan, 's19')).length;
     assert(!planTrips(stop.name, other.name, { now, skipsStop: (_, id) => id === 's19' }).some((plan) => at(plan, 's19')), `${stop.name} -> ${other.name}: a bus is changed at a closed stop`);
     for (const plan of plans) {
-      const simpler = plans.find((p) => p.isServiceActive && buses(p).length < buses(plan).length && reached(p) - reached(plan) < 5 && walked(p) - walked(plan) < 5);
+      const rivals = plan === plans[0] ? plans.filter((p, k) => k === 1 || !buses(p).length) : plans;
+      const simpler = rivals.find((p) => p.isServiceActive && buses(p).length < buses(plan).length && reached(p) - reached(plan) < 5 && walked(p) - walked(plan) < 5);
       if (simpler) assert(false, `${stop.name} -> ${other.name}: ${buses(plan).map((seg) => seg.line?.number).join(' > ')} at ${plan.departureTime} earns nothing over ${buses(simpler).map((seg) => seg.line?.number).join(' > ') || 'walking'} at ${simpler.departureTime}`);
     }
   }
@@ -4806,8 +4841,8 @@ ok('the published timing points still anchor as many stops as they can', () => {
 
   assert(directions === 48, `${directions} directions have a weekday pattern, not 48`);
   assert(anchored === 30, `${anchored} directions are anchored at both ends, not 30 — run pnpm validate:times`);
-  assert(bracketed === 614, `${bracketed} stops have their time pinned at both ends, not 614`);
-  assert(extrapolated === 570, `${extrapolated} stops sit beyond the last published point, not 570`);
+  assert(bracketed === 619, `${bracketed} stops have their time pinned at both ends, not 619`);
+  assert(extrapolated === 576, `${extrapolated} stops sit beyond the last published point, not 576`);
 });
 
 ok('a line runs on the days the operator says it runs, and on no others', () => {
@@ -4843,10 +4878,11 @@ ok('a line runs on the days the operator says it runs, and on no others', () => 
   assert(everyDay === 16, `${everyDay} lines run every day in the scrape, not 16`);
 });
 
-ok('every stop the operator lists is on the route, or dropped for a stated reason', () => {
+ok('every stop the operator lists is on the route, but for a pole its line lists twice', () => {
   // The audit reported directions whose halves differ with no way to tell a one-way itinerary
-  // from lost stops. Rebuilt from the scrape, every listed stop is kept or dropped for one of
-  // two countable reasons; it found a fourteen-line pole missing from line 13's return.
+  // from lost stops. Rebuilt from the scrape, every listed stop is kept or is a pole the way
+  // already has; it found a fourteen-line pole missing from line 13's return. Eleven more were
+  // counted here as impossible to place, until each was found surveyed in OSM.
   const raw = JSON.parse(read('data/official-raw.json'));
   const source = new Map<string, { directions: { stops: number[] }[] }>((raw.lines as { id: string; directions: { stops: number[] }[] }[]).map((l) => [l.id, l]));
 
@@ -4883,10 +4919,9 @@ ok('every stop the operator lists is on the route, or dropped for a stated reaso
     });
   }
 
-  // Both numbers are the whole of the asymmetry. Anything else dropping a stop moves one
-  // of them, and a stop that quietly stops being placeable moves the second.
+  // The first is the whole of the asymmetry, and a stop that stops being placeable moves the second.
   assert(repeatedPole === 3, `${repeatedPole} stops were dropped as a repeated pole, not 3`);
-  assert(unplaceable === 11, `${unplaceable} stops could not be placed at all, not 11`);
+  assert(unplaceable === 0, `${unplaceable} stops the operator lists are at no pole`);
 
   // The one the token recovered, named rather than counted: it is the busiest interchange
   // in the city and it went missing from a line that calls there.

@@ -24,7 +24,7 @@ site that works with no signal.
 - **You do not know which bus to take.** Type where you are and where you are going — a
   street, a square, the hospital — and it gives you the whole trip.
 - **You want to see where they run.** The map shows all 24 lines along their real street
-  routes, and all 417 stops.
+  routes, and all 427 stops.
 - **You are getting off somewhere you do not know.** Set an alarm and the phone tells you
   when you are close.
 - **You are on the bus and do not want to miss your stop.** Tap **"I am taking this one"** on the trip

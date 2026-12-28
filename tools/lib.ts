@@ -78,6 +78,25 @@ export const POLE_SEEN_AT_OSM: Record<string, string> = {
 };
 
 /**
+ * Poles the operator lists with no coordinates, by its own number, and the OpenStreetMap node that is each of them:
+ * the same name, on the same line's route, between the same two stops. Read from the importers' copies of 20 August
+ * and 22 November 2026. The one with a `stop` is a pole the dataset already has, listed again by another line.
+ */
+export const UNPINNED_AT_OSM: Record<number, { node: number; at: [number, number]; stop?: string }> = {
+  739: { node: 7862645057, at: [43.0128912, -7.5220654], stop: 's1044' },
+  1070: { node: 11238397381, at: [42.9565195, -7.5908106] },
+  1071: { node: 11238397382, at: [42.9621077, -7.5884733] },
+  1072: { node: 11238397383, at: [42.9622973, -7.571] },
+  1073: { node: 11238397384, at: [42.9655564, -7.5739814] },
+  1074: { node: 11238397385, at: [42.9685625, -7.5841365] },
+  1075: { node: 11238397386, at: [42.9750271, -7.5780023] },
+  1193: { node: 11220651641, at: [43.0222584, -7.5515605] },
+  1194: { node: 11220651642, at: [43.0192369, -7.5495526] },
+  1195: { node: 11220651643, at: [43.0173419, -7.5496595] },
+  1196: { node: 11220651644, at: [43.016447, -7.5489226] },
+};
+
+/**
  * One line per kind of problem, however many times it happens, and the first detail
  * seen. `report()` prints `clean` when there were none, else every kind, and sets the
  * exit code.
